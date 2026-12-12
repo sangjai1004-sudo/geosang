@@ -1574,6 +1574,107 @@
         list.appendChild(item);
       });
       card.appendChild(list);
+
+      // 🌟 특별 보상(칭찬) 요청 — 자녀는 '요청'만, 지급은 부모 승인으로만
+      const bonusBox = document.createElement('div');
+      bonusBox.style.cssText = 'margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--border);';
+      const bh = document.createElement('h4');
+      bh.className = 'section-title';
+      bh.style.cssText = 'margin:0 0 6px;font-size:14.5px;';
+      bh.textContent = '🌟 특별 보상(칭찬) 요청';
+      bonusBox.appendChild(bh);
+
+      const bDesc = document.createElement('div');
+      bDesc.className = 'bingo-hint';
+      bDesc.style.textAlign = 'left';
+      bDesc.style.marginBottom = '8px';
+      bDesc.textContent = '칭찬받고 싶은 일을 직접 적어 보내면 엄마·아빠가 확인하고 보상을 정해 줘요. (금액은 부모님만 정할 수 있어요)';
+      bonusBox.appendChild(bDesc);
+
+      const bonusIn = document.createElement('textarea');
+      bonusIn.rows = 2;
+      bonusIn.maxLength = 120;
+      bonusIn.placeholder = '예: 오늘 동생 숙제를 끝까지 도와줬어요';
+      bonusIn.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:12px;border:1.5px solid var(--border);font-family:inherit;font-size:13.5px;resize:vertical;margin-bottom:8px;background:var(--bg);color:var(--text);';
+      bonusBox.appendChild(bonusIn);
+
+      const bonusSend = document.createElement('button');
+      bonusSend.type = 'button';
+      bonusSend.className = 'btn btn-primary';
+      bonusSend.style.width = '100%';
+      bonusSend.textContent = '🌱 칭찬 요청 보내기';
+      bonusSend.onclick = () => {
+        const text = (bonusIn.value || '').trim().replace(/\s+/g, ' ');
+        if (text.length < 2) { showToast('칭찬받고 싶은 일을 2자 이상 적어 주세요'); return; }
+        const BKEY = `gs_bonus_req_${activeChild.id}`;
+        const listNow = readKey(BKEY, []);
+        if (listNow.some(r => r.status === 'pending' && r.text === text)) {
+          showToast('같은 내용을 이미 보냈어요. 엄마·아빠 확인을 기다려 주세요!');
+          return;
+        }
+        if (listNow.filter(r => r.status === 'pending').length >= 3) {
+          showToast('대기 중인 요청이 3개예요. 하나가 처리된 뒤에 다시 보내 주세요');
+          return;
+        }
+        const lastTs = listNow.reduce((m, r) => Math.max(m, Number(r.ts || 0)), 0);
+        if (Date.now() - lastTs < 60000) {
+          showToast('요청은 1분에 한 번만 보낼 수 있어요');
+          return;
+        }
+        listNow.unshift({
+          id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          text,
+          status: 'pending',
+          date: todayStr(),
+          ts: Date.now()
+        });
+        writeKey(BKEY, listNow.slice(0, 30));
+        render();
+        burstCelebration(false);
+        showToast('🌟 칭찬 요청을 보냈어요! 엄마·아빠 확인을 기다려 주세요');
+      };
+      bonusBox.appendChild(bonusSend);
+
+      const myReqs = readKey(`gs_bonus_req_${activeChild.id}`, []);
+      if (myReqs.length > 0) {
+        const his = document.createElement('div');
+        his.className = 'stat-k';
+        his.style.margin = '10px 0 4px';
+        his.textContent = '내가 보낸 칭찬 요청';
+        bonusBox.appendChild(his);
+        myReqs.slice(0, 5).forEach(r => {
+          const row = document.createElement('div');
+          row.className = 'log-row';
+          const left = document.createElement('div');
+          const t = document.createElement('div');
+          t.style.fontWeight = '600';
+          t.style.fontSize = '13px';
+          t.textContent = r.text;
+          const meta = document.createElement('div');
+          meta.className = 'log-meta';
+          meta.textContent = `${r.date} · 부모님 확인 대기`;
+          left.appendChild(t);
+          left.appendChild(meta);
+          const right = document.createElement('strong');
+          right.style.fontSize = '12px';
+          if (r.status === 'approved') {
+            right.style.color = 'var(--jade)';
+            right.textContent = `+${won(r.amount || 0)}`;
+            meta.textContent = `${r.date} · 승인됨 (+30 EXP)`;
+          } else if (r.status === 'rejected') {
+            right.style.color = 'var(--text-muted)';
+            right.textContent = '보류';
+            meta.textContent = `${r.date} · 이번엔 보류`;
+          } else {
+            right.style.color = 'var(--gold)';
+            right.textContent = '대기중';
+          }
+          row.appendChild(left);
+          row.appendChild(right);
+          bonusBox.appendChild(row);
+        });
+      }
+      card.appendChild(bonusBox);
     } else if (activeTab === 'games') {
       renderGamesArena(card, activeChild);
     } else if (activeTab === 'chat') {
@@ -2518,10 +2619,116 @@
       });
     });
 
+    // 🌟 특별 보상(칭찬) 요청 — 금액은 부모가 직접 정해 승인
+    children.forEach(ch => {
+      const BKEY = `gs_bonus_req_${ch.id}`;
+      const reqs = readKey(BKEY, []);
+      reqs.filter(r => r.status === 'pending').forEach(r => {
+        totalPending++;
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        row.style.flexDirection = 'column';
+        row.style.alignItems = 'stretch';
+        row.style.gap = '8px';
+
+        const left = document.createElement('div');
+        const title = document.createElement('div');
+        title.style.fontWeight = '700';
+        title.textContent = `[특별보상] ${ch.name}: ${r.text}`;
+        const meta = document.createElement('div');
+        meta.className = 'log-meta';
+        meta.textContent = `${r.date} · 칭찬 요청 · 승인 시 +30 EXP`;
+        left.appendChild(title);
+        left.appendChild(meta);
+        row.appendChild(left);
+
+        const ctrl = document.createElement('div');
+        ctrl.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
+
+        const amtIn = document.createElement('input');
+        amtIn.type = 'number';
+        amtIn.min = '1';
+        amtIn.step = '10';
+        amtIn.value = '200';
+        amtIn.style.cssText = 'width:86px;padding:6px 8px;border-radius:9px;border:1.5px solid var(--border);font-weight:800;text-align:right;background:var(--bg);color:var(--text);';
+
+        [100, 300, 500].forEach(a => {
+          const qb = document.createElement('button');
+          qb.type = 'button';
+          qb.className = 'btn btn-sm btn-soft';
+          qb.textContent = won(a);
+          qb.onclick = () => { amtIn.value = String(a); };
+          ctrl.appendChild(qb);
+        });
+        ctrl.appendChild(amtIn);
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'btn btn-primary btn-sm';
+        okBtn.textContent = '🎁 승인·지급';
+        okBtn.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 보상을 지급할 수 있어요'); return; }
+          const amount = Math.round(Number(String(amtIn.value).replace(/[^0-9]/g, '')) || 0);
+          if (!amount || amount <= 0) { showToast('보상 금액을 1원 이상 입력해 주세요'); return; }
+          const capped = Math.min(amount, 100000);
+          const listNow = readKey(BKEY, []);
+          const target = listNow.find(x => x.id === r.id);
+          if (!target || target.status !== 'pending') return;
+          target.status = 'approved';
+          target.amount = capped;
+          target.approvedOn = todayStr();
+          writeKey(BKEY, listNow);
+
+          const p = getProfile(ch.id);
+          const prevLevel = getRankForExp(p.exp, ch.gender).level;
+          p.asset = Number(p.asset || 0) + capped;
+          p.exp = Number(p.exp || 0) + 30;
+          saveProfile(ch.id, p);
+
+          const led = getLedger(ch.id);
+          led.unshift({
+            title: `[특별보상] ${r.text}`,
+            note: `부모님 칭찬 보상 · +30 EXP · ${todayStr()}`,
+            delta: capped
+          });
+          saveLedger(ch.id, led);
+          const newRank = getRankForExp(p.exp, ch.gender);
+          render();
+          burstCelebration(newRank.level > prevLevel);
+          if (newRank.level > prevLevel) {
+            showToast(`🎁 ${ch.name} ${won(capped)} 특별 보상! [${newRank.info.name}]으로 진급했어요`);
+          } else {
+            showToast(`🎁 ${ch.name}에게 ${won(capped)} 특별 보상 지급! (+30 EXP)`);
+          }
+        };
+
+        const holdBtn = document.createElement('button');
+        holdBtn.type = 'button';
+        holdBtn.className = 'btn btn-soft btn-sm';
+        holdBtn.textContent = '보류';
+        holdBtn.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 처리할 수 있어요'); return; }
+          const listNow = readKey(BKEY, []);
+          const target = listNow.find(x => x.id === r.id);
+          if (!target || target.status !== 'pending') return;
+          target.status = 'rejected';
+          target.amount = 0;
+          writeKey(BKEY, listNow);
+          render();
+          showToast('이번 칭찬 요청은 보류했어요 (지급 없음)');
+        };
+
+        ctrl.appendChild(okBtn);
+        ctrl.appendChild(holdBtn);
+        row.appendChild(ctrl);
+        approvalCard.appendChild(row);
+      });
+    });
+
     if (totalPending === 0) {
       const emp = document.createElement('div');
       emp.className = 'empty-state';
-      emp.textContent = '승인 대기 중인 미션이 없어요.';
+      emp.textContent = '승인 대기 중인 미션·칭찬 요청이 없어요.';
       approvalCard.appendChild(emp);
     }
     container.appendChild(approvalCard);
