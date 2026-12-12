@@ -2563,10 +2563,10 @@
   if (splashSoundBtn) splashSoundBtn.addEventListener('click', toggleSound);
   if (soundToggleBtn) soundToggleBtn.addEventListener('click', toggleSound);
 
-  const splashEl = document.getElementById('splash');
-  if (splashEl) {
+  const splashTapEl = document.getElementById('splashScreen');
+  if (splashTapEl) {
     ['pointerdown', 'click', 'touchstart'].forEach(ev => {
-      splashEl.addEventListener(ev, () => {
+      splashTapEl.addEventListener(ev, () => {
         if (!soundMuted) tryStartBgm();
       }, { passive: true });
     });
