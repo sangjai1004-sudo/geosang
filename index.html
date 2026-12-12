@@ -2560,13 +2560,29 @@
     syncSoundUi();
   }
 
-  if (splashSoundBtn) splashSoundBtn.addEventListener('click', toggleSound);
+  // 스플래시의 '배경음 듣기' 버튼: 처음 누르면 재생, 재생 중이면 일시정지 (음소거 상태면 켜면서 재생)
+  function toggleSplashSound(e) {
+    if (e) e.stopPropagation();
+    if (soundMuted) {
+      soundMuted = false;
+      sessionStorage.setItem('gs_sound_muted', '0');
+      tryStartBgm();
+      syncSoundUi();
+      return;
+    }
+    if (bgmEl && !bgmEl.paused) { bgmEl.pause(); syncSoundUi(); return; }
+    tryStartBgm();
+    syncSoundUi();
+  }
+
+  if (splashSoundBtn) splashSoundBtn.addEventListener('click', toggleSplashSound);
   if (soundToggleBtn) soundToggleBtn.addEventListener('click', toggleSound);
 
   const splashTapEl = document.getElementById('splashScreen');
   if (splashTapEl) {
     ['pointerdown', 'click', 'touchstart'].forEach(ev => {
-      splashTapEl.addEventListener(ev, () => {
+      splashTapEl.addEventListener(ev, (e) => {
+        if (e && e.target && e.target.closest && e.target.closest('#splashSoundBtn')) return;
         if (!soundMuted) tryStartBgm();
       }, { passive: true });
     });
