@@ -1903,26 +1903,17 @@
 
   let activeGame = sessionStorage.getItem('gs_active_game') || 'omok';
   let activeWager = Number(sessionStorage.getItem('gs_active_wager') || 50);
-  // 🛡️ 어뷰징 방지: 혼자 1P/2P 역할을 오가며 판을 끝내지 못하도록, 1수라도 둔 판이 남아 있으면
-  //    (이 기기의 어느 방이든) 그 판이 끝나거나 새 판을 시작할 때까지 내 폰 역할 전환을 잠근다.
+  // 🛡️ 어뷰징 방지: 혼자 1P/2P 역할을 오가며 판을 끝내지 못하도록, 이 방에서 1수라도 둔 판이
+  //    남아 있으면 그 판이 끝나거나 새 판을 시작할 때까지 내 폰 역할 전환을 잠근다.
   const GONU_INIT_BOARD = ['1','1','1','','','','','','2','2','2'];
   function matchProgress(roomCode) {
-    const codes = new Set([roomCode || '1234']);
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        const m = k.match(/^gs_room_(?:omok|hobak_gonu|bingo)_(.+)$/);
-        if (m && m[1]) codes.add(m[1]);
-      }
-    } catch {}
-    for (const code of codes) {
-      const omok = readKey(`gs_room_omok_${code}`, null);
-      if (omok && !omok.winner && Array.isArray(omok.board) && omok.board.some(v => v)) return '1:1 오목';
-      const gonu = readKey(`gs_room_hobak_gonu_${code}`, null);
-      if (gonu && !gonu.winner && Array.isArray(gonu.board) && gonu.board.join('') !== GONU_INIT_BOARD.join('')) return '1:1 호박고누';
-      const bingo = readKey(`gs_room_bingo_${code}`, null);
-      if (bingo && !bingo.winner && Array.isArray(bingo.called) && bingo.called.length > 0) return '1:1 빙고';
-    }
+    const code = roomCode || '1234';
+    const omok = readKey(`gs_room_omok_${code}`, null);
+    if (omok && !omok.winner && Array.isArray(omok.board) && omok.board.some(v => v)) return '1:1 오목';
+    const gonu = readKey(`gs_room_hobak_gonu_${code}`, null);
+    if (gonu && !gonu.winner && Array.isArray(gonu.board) && gonu.board.join('') !== GONU_INIT_BOARD.join('')) return '1:1 호박고누';
+    const bingo = readKey(`gs_room_bingo_${code}`, null);
+    if (bingo && !bingo.winner && Array.isArray(bingo.called) && bingo.called.length > 0) return '1:1 빙고';
     return '';
   }
 
@@ -1943,8 +1934,13 @@
     // 4-digit Room Code & Device Role Lock
     let roomCode = sessionStorage.getItem('gs_room_code') || '1234';
     // 🛡️ 내 폰 역할은 1P/2P만 허용 — 예전 '한 폰 같이두기(both)' 값이 남아 있으면 1P로 보정
-    let mySeat = sessionStorage.getItem('gs_my_seat') === '2' ? '2' : '1';
-    if (sessionStorage.getItem('gs_my_seat') !== mySeat) sessionStorage.setItem('gs_my_seat', mySeat);
+    const lastSeat = sessionStorage.getItem('gs_my_seat') === '2' ? '2' : '1';
+    sessionStorage.setItem('gs_my_seat', lastSeat);
+    // 🛡️ 역할은 방마다 따로 기억한다: 다른 방으로 잠깐 나갔다 와도 그 판의 역할이 바뀌지 않게
+    const seatKey = 'gs_my_seat_' + roomCode;
+    const savedSeat = sessionStorage.getItem(seatKey);
+    let mySeat = savedSeat === '1' || savedSeat === '2' ? savedSeat : lastSeat;
+    sessionStorage.setItem(seatKey, mySeat);
     const roomBar = document.createElement('div');
     roomBar.style.cssText = 'background:rgba(139,94,43,0.08);border:1px solid rgba(139,94,43,0.22);border-radius:12px;padding:10px;margin-bottom:10px;';
     const rcRow = document.createElement('div');
@@ -1979,7 +1975,8 @@
 
     const seatRow = document.createElement('div');
     seatRow.style.cssText = 'display:flex;gap:6px;';
-    const lockSwitch = !!matchProgress(roomCode);
+    const liveMatch = matchProgress(roomCode);
+    const lockSwitch = !!liveMatch;
     [{id:'1',label:'내 폰: 1P'},{id:'2',label:'내 폰: 2P'}].forEach(s => {
       const sb = document.createElement('button');
       sb.type = 'button';
@@ -1987,11 +1984,13 @@
       sb.style.flex = '1';
       sb.textContent = lockSwitch ? `${s.label} 🔒` : s.label;
       sb.onclick = () => {
-        if (matchProgress(sessionStorage.getItem('gs_room_code') || '1234')) {
+        const code = sessionStorage.getItem('gs_room_code') || '1234';
+        if (matchProgress(code)) {
           showToast('대결 중에는 역할을 바꿀 수 없어요');
           return;
         }
         sessionStorage.setItem('gs_my_seat', s.id);
+        sessionStorage.setItem('gs_my_seat_' + code, s.id);
         render();
       };
       seatRow.appendChild(sb);
@@ -2019,7 +2018,7 @@
       const lockNote = document.createElement('div');
       lockNote.className = 'finance-note';
       lockNote.style.marginBottom = '10px';
-      lockNote.textContent = '🔒 대결이 진행 중이라 내 폰 역할(1P/2P)을 바꿀 수 없어요. 이 판이 끝나거나 새 판을 시작하면 바꿀 수 있어요.';
+      lockNote.textContent = `🔒 ${liveMatch} 대결이 진행 중이라 내 폰 역할(1P/2P)을 바꿀 수 없어요. 이 판이 끝나거나 새 판을 시작하면 바꿀 수 있어요.`;
       card.appendChild(lockNote);
     }
 
