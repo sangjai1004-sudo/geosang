@@ -677,6 +677,17 @@
     margin: 6px 0 0;
   }
 
+  /* 🌙 오늘의 미션 · 자정 리셋 안내 */
+  .mission-day-hint {
+    text-align: center;
+    margin: 8px 0 12px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
   .gonu-svg-wrap {
     max-width: 270px;
     margin: 8px auto;
@@ -1024,26 +1035,58 @@
     }
   ];
 
+  // 자녀 표시 순서: 용성 → 용준 → 하영 (id와 저장된 자산·장부는 그대로 두고 보이는 순서만 바꾼다)
+  const CHILD_ORDER = ['yongseong', 'yongjun', 'hayoung'];
   const DEFAULT_CHILDREN = [
+    { id: 'yongseong', name: '용성', gender: 'M' },
     { id: 'yongjun', name: '용준', gender: 'M' },
-    { id: 'hayoung', name: '하영', gender: 'F' },
-    { id: 'yongseong', name: '용성', gender: 'M' }
+    { id: 'hayoung', name: '하영', gender: 'F' }
   ];
+  function orderChildren(list) {
+    if (!Array.isArray(list)) return JSON.parse(JSON.stringify(DEFAULT_CHILDREN));
+    const rank = id => { const i = CHILD_ORDER.indexOf(id); return i < 0 ? CHILD_ORDER.length : i; };
+    return list.map((c, i) => ({ c, i }))
+      .sort((a, b) => (rank(a.c.id) - rank(b.c.id)) || (a.i - b.i))
+      .map(x => x.c);
+  }
 
+  // 📜 하루 미션 6가지 — 전부 매일 반복(daily). 매일 자정(00:00, 한국 시간)에 새로 열린다.
   const DEFAULT_MISSIONS = [
-    { id: 'm1', title: '내 방 정리하고 이불 개기', exp: 30, freq: 'daily' },
-    { id: 'm2', title: '식사 후 설거지·식탁 닦기', exp: 40, freq: 'daily' },
-    { id: 'm3', title: '책 30분 이상 읽기', exp: 50, freq: 'daily' },
-    { id: 'm4', title: '재활용 분리수거 돕기', exp: 30, freq: 'daily' },
-    { id: 'm5', title: '아빠 엄마에게 안부 인사하기', exp: 50, freq: 'once' }
+    { id: 'dm1', title: '내방 정리하고 나갈 때 불끄기', exp: 40, freq: 'daily' },
+    { id: 'dm2', title: '식사 후 식탁정리', exp: 30, freq: 'daily' },
+    { id: 'dm3', title: '독서 10분', exp: 50, freq: 'daily' },
+    { id: 'dm4', title: '엄마 아빠에게 안부인사', exp: 30, freq: 'daily' },
+    { id: 'dm5', title: '자기 빨래정리', exp: 40, freq: 'daily' },
+    { id: 'dm6', title: '몽 보살핌 활동', exp: 50, freq: 'daily' }
   ];
+  // 예전 기본 세트 — 저장된 미션이 이것과 똑같을 때만 새 6가지로 바꿔 준다(부모가 직접 고친 미션은 그대로 둔다)
+  const LEGACY_DEFAULT_MISSIONS = [
+    { id: 'm1', title: '내 방 정리하고 이불 개기' },
+    { id: 'm2', title: '식사 후 설거지·식탁 닦기' },
+    { id: 'm3', title: '책 30분 이상 읽기' },
+    { id: 'm4', title: '재활용 분리수거 돕기' },
+    { id: 'm5', title: '아빠 엄마에게 안부 인사하기' }
+  ];
+  const MISSIONS_VER_KEY = 'geosang_missions_ver'; // 기기 안에서만 쓰는 표시(동기화되지 않음)
+  const MISSIONS_VER = 'daily6-v1';
+  const MISSION_RESET_HINT = '매일 자정(00:00)에 미션이 새로 열려요';
 
   const MISSION_BONUS = 100; // 미션 해결 시 +100원 상승, 미해결 시 그대로
 
-  function todayStr() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // 🇰🇷 한국 시간(Asia/Seoul) 기준 날짜 — 기기 시간대 설정과 상관없이 자정 00:00에 하루가 바뀐다
+  function seoulDateStr(d) {
+    const now = d || new Date();
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(now);
+      const pick = t => ((parts.find(p => p.type === t) || {}).value || '');
+      const y = pick('year'), mo = pick('month'), da = pick('day');
+      if (y && mo && da) return `${y}-${mo}-${da}`;
+    } catch (_) {}
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
+  function todayStr() { return seoulDateStr(new Date()); }
   function currentMonthStr() { return todayStr().slice(0, 7); }
   function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
 
@@ -1163,12 +1206,45 @@
   function getSettings() {
     return readKey('gs_settings', { baseSalary: 1000, taxRate: 10 });
   }
-  function getChildren() { return readKey('gs_child_list', DEFAULT_CHILDREN); }
+  function getChildren() { return orderChildren(readKey('gs_child_list', DEFAULT_CHILDREN)); }
   function getProfile(id) {
     return readKey(`gs_profile_${id}`, { exp: 0, asset: 0, monthBonus: 0 });
   }
   function saveProfile(id, p) { writeKey(`gs_profile_${id}`, p); }
-  function getMissions() { return readKey('gs_missions', DEFAULT_MISSIONS); }
+  // 미션이 아직 예전 기본 세트 그대로면 새 6가지 세트로 한 번만 바꿔 준다(완료 기록·장부는 건드리지 않음)
+  function migrateMissionSet() {
+    let ver = '';
+    try { ver = localStorage.getItem(MISSIONS_VER_KEY) || ''; } catch (_) {}
+    if (ver === MISSIONS_VER) return;
+    const cur = readKey('gs_missions', null);
+    const isLegacy = !Array.isArray(cur) || (
+      cur.length === LEGACY_DEFAULT_MISSIONS.length &&
+      cur.every((m, i) => m && m.id === LEGACY_DEFAULT_MISSIONS[i].id && m.title === LEGACY_DEFAULT_MISSIONS[i].title)
+    );
+    if (isLegacy) writeKey('gs_missions', JSON.parse(JSON.stringify(DEFAULT_MISSIONS)));
+    try { localStorage.setItem(MISSIONS_VER_KEY, MISSIONS_VER); } catch (_) {}
+  }
+  function getMissions() {
+    migrateMissionSet();
+    return readKey('gs_missions', DEFAULT_MISSIONS);
+  }
+
+  // 📅 오늘의 미션 상태: 매일 미션은 '오늘 날짜'로 보고한 기록만 인정한다.
+  //     → 어제 완료·승인된 미션은 오늘 자정(00:00)에 다시 '해결 보고!' 상태로 열린다.
+  function claimsForMission(claims, mission, day) {
+    const list = Array.isArray(claims) ? claims : [];
+    const d = day || todayStr();
+    if (!mission) return [];
+    return mission.freq === 'once'
+      ? list.filter(c => c.missionId === mission.id)
+      : list.filter(c => c.missionId === mission.id && c.date === d);
+  }
+  function missionStateToday(claims, mission, day) {
+    const m = claimsForMission(claims, mission, day);
+    if (m.some(c => c.status === 'pending')) return 'pending';
+    if (m.some(c => c.status === 'approved')) return 'done';
+    return 'open';
+  }
   function getClaims(id) { return readKey(`gs_claims_${id}`, []); }
   function saveClaims(id, list) { writeKey(`gs_claims_${id}`, list); }
   function getLedger(id) { return readKey(`gs_ledger_${id}`, []); }
@@ -1295,7 +1371,7 @@
     splashEl.classList.remove('hidden');
   };
 
-  let selectedChildId = sessionStorage.getItem('gs_selected_child') || getChildren()[0]?.id || 'yongjun';
+  let selectedChildId = sessionStorage.getItem('gs_selected_child') || getChildren()[0]?.id || 'yongseong';
   let activeTab = sessionStorage.getItem('gs_active_tab') || 'missions';
   // 🛡️ 보안: 관리자 모드는 화면을 새로 열 때마다 PIN을 다시 입력해야 진입 (자녀가 몰래 켜 둔 상태로 남지 않음)
   let isParentMode = false;
@@ -1416,7 +1492,7 @@
       selectedChildId = children[0].id;
     }
     sessionStorage.setItem('gs_selected_child', selectedChildId);
-    const activeChild = children.find(c => c.id === selectedChildId) || { id: 'yongjun', name: '용준', gender: 'M' };
+    const activeChild = children.find(c => c.id === selectedChildId) || { id: 'yongseong', name: '용성', gender: 'M' };
     const profile = getProfile(activeChild.id);
     const missions = getMissions();
     const claims = getClaims(activeChild.id);
@@ -1884,9 +1960,21 @@
       h.textContent = `${activeChild.name}의 미션 (해결 시 +100원)`;
       card.appendChild(h);
 
+      const today = todayStr();
+      const dailyMissions = missions.filter(m => m.freq !== 'once');
+      const todayClaims = claims.filter(c => c.date === today);
+      const doneToday = dailyMissions.filter(m => todayClaims.some(c => c.missionId === m.id && c.status === 'approved')).length;
+      const waitToday = dailyMissions.filter(m => todayClaims.some(c => c.missionId === m.id && c.status === 'pending')).length;
+
+      const dayHint = document.createElement('div');
+      dayHint.className = 'bingo-hint mission-day-hint';
+      dayHint.textContent = `🌙 ${MISSION_RESET_HINT} · 오늘 ${doneToday}/${dailyMissions.length} 완료`
+        + (waitToday > 0 ? ` (승인 대기 ${waitToday})` : '')
+        + ((doneToday + waitToday) >= dailyMissions.length && dailyMissions.length > 0 ? ' · 오늘 미션 모두 해냈어요! 🎉' : '');
+      card.appendChild(dayHint);
+
       const list = document.createElement('div');
       list.className = 'mission-list';
-      const today = todayStr();
 
       if (missions.length === 0) {
         const emp = document.createElement('div');
@@ -1926,9 +2014,9 @@
         info.appendChild(top);
         info.appendChild(rew);
 
-        const matchingClaims = claims.filter(c => c.missionId === m.id && (m.freq === 'once' || c.date === today));
-        const hasPending = matchingClaims.some(c => c.status === 'pending');
-        const hasApproved = matchingClaims.some(c => c.status === 'approved');
+        const stateToday = missionStateToday(claims, m, today);
+        const hasPending = stateToday === 'pending';
+        const hasApproved = stateToday === 'done';
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -2371,7 +2459,7 @@
     });
     card.appendChild(picker);
 
-    const p1Default = children[0]?.id || 'yongjun';
+    const p1Default = children[0]?.id || 'yongseong';
     const p2Default = children[1]?.id || children[0]?.id || 'hayoung';
 
     if (activeGame === 'gonu') {
@@ -2989,7 +3077,8 @@
         title.textContent = `[미션] ${ch.name}: ${c.title}`;
         const meta = document.createElement('div');
         meta.className = 'log-meta';
-        meta.textContent = `${c.date} · 해결 시 +${c.exp} EXP · +100원 상승`;
+        meta.textContent = `${c.date} · 해결 시 +${c.exp} EXP · +100원 상승`
+          + (c.date !== todayStr() ? ' · 지난 날짜 보고' : '');
         left.appendChild(title);
         left.appendChild(meta);
 
@@ -3378,6 +3467,12 @@
     mh.textContent = '📝 미션 제시·관리 (해결 시 +100원)';
     mCard.appendChild(mh);
 
+    const mHint = document.createElement('div');
+    mHint.className = 'bingo-hint';
+    mHint.style.cssText = 'text-align:left;margin:-2px 0 10px;';
+    mHint.textContent = '매일 미션은 자정(00:00)마다 자동으로 다시 열려요. 1회성 미션은 한 번 해결하면 계속 완료로 남아요.';
+    mCard.appendChild(mHint);
+
     const form = document.createElement('div');
     form.className = 'form-row';
     const titleIn = document.createElement('input');
@@ -3420,7 +3515,7 @@
       const row = document.createElement('div');
       row.className = 'log-row';
       const left = document.createElement('div');
-      left.textContent = `${m.title} (+${m.exp} EXP / +100원)`;
+      left.textContent = `${m.title} (+${m.exp} EXP / +100원 · ${m.freq === 'once' ? '1회' : '매일'})`;
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn btn-soft btn-sm';
@@ -3620,6 +3715,25 @@
   syncSoundUi();
 
   render();
+
+  // 🕛 자정(00:00, 한국 시간)이 지나면 오늘의 미션을 새로 열고 화면을 다시 그린다
+  let renderedDay = todayStr();
+  setInterval(() => {
+    const t = todayStr();
+    if (t !== renderedDay) {
+      renderedDay = t;
+      try { render(); } catch (_) {}
+      showToast('🌅 자정이 지나 오늘의 미션이 새로 열렸어요!');
+    }
+  }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const t = todayStr();
+    if (t !== renderedDay) {
+      renderedDay = t;
+      try { render(); } catch (_) {}
+    }
+  });
 })();
 </script>
 </body>
