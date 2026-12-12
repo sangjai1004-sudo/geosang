@@ -1911,7 +1911,7 @@
     const omok = readKey(`gs_room_omok_${code}`, null);
     if (omok && !omok.winner && Array.isArray(omok.board) && omok.board.some(v => v)) return '1:1 오목';
     const gonu = readKey(`gs_room_hobak_gonu_${code}`, null);
-    if (gonu && !gonu.winner && Array.isArray(gonu.board) && gonu.board.join('') !== GONU_INIT_BOARD.join('')) return '1:1 호박고누';
+    if (gonu && !gonu.winner && Array.isArray(gonu.board) && gonu.board.some((v, i) => (v || '') !== (GONU_INIT_BOARD[i] || ''))) return '1:1 호박고누';
     const bingo = readKey(`gs_room_bingo_${code}`, null);
     if (bingo && !bingo.winner && Array.isArray(bingo.called) && bingo.called.length > 0) return '1:1 빙고';
     return '';
