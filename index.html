@@ -538,20 +538,22 @@
     border-color: var(--gold);
     color: var(--gold);
   }
+  /* 바둑판: 칸 중앙에서 가로·세로 줄이 교차하고, 돌이 그 교차점 위에 놓임 */
   .omok-board {
     display: grid;
     grid-template-columns: repeat(11, 1fr);
-    gap: 1px;
-    background: #c89b54;
-    padding: 6px;
+    gap: 0;
+    background: #ddb673;
+    padding: 9px;
     border-radius: 12px;
     border: 2px solid #8c6228;
+    box-shadow: inset 0 0 0 1px rgba(140, 98, 40, 0.3);
     max-width: 340px;
     margin: 0 auto;
     aspect-ratio: 1 / 1;
   }
   .omok-cell {
-    background: #e9c47f;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -559,10 +561,46 @@
     position: relative;
     border: none;
     padding: 0;
+    border-radius: 0;
+  }
+  .omok-cell::before,
+  .omok-cell::after {
+    content: '';
+    position: absolute;
+    background: #8a6a3c;
+    pointer-events: none;
+  }
+  .omok-cell::before {          /* 가로줄 */
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    margin-top: -0.5px;
+  }
+  .omok-cell::after {           /* 세로줄 */
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    margin-left: -0.5px;
+  }
+  .omok-cell.edge-l::before { left: 50%; }
+  .omok-cell.edge-r::before { right: 50%; }
+  .omok-cell.edge-t::after { top: 50%; }
+  .omok-cell.edge-b::after { bottom: 50%; }
+  .omok-star {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #6d4f26;
+    z-index: 1;
   }
   .omok-stone {
-    width: 82%;
-    height: 82%;
+    position: relative;
+    z-index: 2;
+    width: 80%;
+    height: 80%;
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0,0,0,0.35);
   }
@@ -2038,9 +2076,17 @@
     const boardEl = document.createElement('div');
     boardEl.className = 'omok-board';
     room.board.forEach((cell, idx) => {
+      const gr = Math.floor(idx / 11), gc = idx % 11;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'omok-cell';
+      btn.className = 'omok-cell'
+        + (gc === 0 ? ' edge-l' : '') + (gc === 10 ? ' edge-r' : '')
+        + (gr === 0 ? ' edge-t' : '') + (gr === 10 ? ' edge-b' : '');
+      if ((gr === 5 && gc === 5) || ((gr === 3 || gr === 7) && (gc === 3 || gc === 7))) {
+        const star = document.createElement('span');
+        star.className = 'omok-star';
+        btn.appendChild(star);
+      }
       if (cell) {
         const st = document.createElement('div');
         st.className = `omok-stone ${cell}` + (idx === room.last ? ' last' : '');
@@ -2305,15 +2351,17 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       const marked = isMarked(num);
-      const ownTurnView = viewSeat === room.turn;
-      btn.className = 'bingo-cell' + (marked ? ' marked' : '') + (ownTurnView ? '' : ' opp')
+      const lockMine = mySeat !== 'both';
+      const showingTurnBoard = viewSeat === room.turn;
+      const dimBoard = !lockMine && !showingTurnBoard; // 한 폰 같이두기에서 상대 판을 들여다볼 때만 흐리게
+      btn.className = 'bingo-cell' + (marked ? ' marked' : '') + (dimBoard ? ' opp' : '')
         + (Number(room.last) === Number(num) ? ' just' : '');
       btn.textContent = String(num);
       btn.onclick = () => {
         if (room.winner) { showToast('이미 끝난 판이에요. 새 판을 시작해 주세요.'); return; }
         if (isMarked(num)) { showToast('이미 불린 숫자예요!'); return; }
-        if (!ownTurnView) { showToast(`${room.turn}P 차례예요! ${room.turn}P 판에서 숫자를 골라 주세요.`); return; }
-        if (!isMyTurn) { showToast(`상대방(${room.turn}P) 차례예요!`); return; }
+        if (!lockMine && !showingTurnBoard) { showToast(`${room.turn}P 차례예요! ${room.turn}P 판에서 숫자를 골라 주세요.`); return; }
+        if (lockMine && mySeat !== room.turn) { showToast(`상대방(${room.turn}P) 차례예요!`); return; }
         if (window.gsPlaySfx) window.gsPlaySfx('stone');
         room.called = room.called.concat(Number(num));
         room.last = Number(num);
