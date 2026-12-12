@@ -1582,6 +1582,60 @@
   function pctText(n) { return `${n >= 0 ? '+' : ''}${Number(n).toFixed(2)}%`; }
   function idxText(n) { return Number(n).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+  function stockBuy(childId, rawAmount) {
+    const p = getProfile(childId);
+    const cashNow = Number(p.asset) || 0;
+    const st = getStock(childId);
+    const idxNow = Number(kospiNow().index) || 0;
+    if (!(cashNow > 0)) return { ok: false, msg: '보유 자산이 있어야 투자할 수 있어요' };
+    if (!(idxNow > 0)) return { ok: false, msg: '코스피 지수를 받아오지 못해 지금은 매수할 수 없어요' };
+    const amt = Math.floor(Number(rawAmount));
+    if (!isFinite(amt) || amt <= 0) return { ok: false, msg: '매수 금액을 입력해 주세요' };
+    if (amt < STOCK_MIN_BUY) return { ok: false, msg: `${STOCK_MIN_BUY}원 이상부터 투자할 수 있어요` };
+    if (amt > cashNow) return { ok: false, msg: `보유 자산(${won(cashNow)})보다 많이 살 수 없어요` };
+    const maxNow = stockRoom(cashNow, st.invested);
+    if (amt > maxNow) return { ok: false, msg: (maxNow > 0 ? `총 자산의 50%까지만 투자할 수 있어요 (최대 ${won(maxNow)})` : '이미 총 자산의 50%를 투자하고 있어요') };
+    const newInvested = st.invested + amt;
+    const newAvg = st.invested > 0 && st.avgIndex > 0
+      ? (st.invested * st.avgIndex + amt * idxNow) / newInvested
+      : idxNow;
+    p.asset = cashNow - amt;
+    saveProfile(childId, p);
+    saveStock(childId, { invested: newInvested, avgIndex: Math.round(newAvg * 100) / 100 });
+    const led = getLedger(childId);
+    led.unshift({ title: '[주식매수] 코스피 매수', note: `${won(amt)}어치 · 매수 지수 ${idxText(idxNow)} · ${todayStr()}`, delta: -amt });
+    saveLedger(childId, led);
+    return { ok: true, msg: `📈 ${won(amt)}어치 매수 완료! (지수 ${idxText(idxNow)})`, invested: newInvested, avgIndex: Math.round(newAvg * 100) / 100 };
+  }
+
+  function stockSell(childId, rawAmount) {
+    const p = getProfile(childId);
+    const st = getStock(childId);
+    if (st.invested <= 0) return { ok: false, msg: '투자 중인 금액이 없어요' };
+    const idxNow = Number(kospiNow().index) || 0;
+    if (!(idxNow > 0)) return { ok: false, msg: '코스피 지수를 받아오지 못해 지금은 매도할 수 없어요' };
+    const amt = rawAmount === 'all' ? st.invested : Math.floor(Number(rawAmount));
+    if (!isFinite(amt) || amt <= 0) return { ok: false, msg: '매도할 금액을 입력해 주세요' };
+    if (amt > st.invested) return { ok: false, msg: `투자 원금(${won(st.invested)})보다 많이 팔 수 없어요` };
+    const proceeds = stockValue(amt, st.avgIndex, idxNow);
+    const profit = proceeds - amt;
+    const left = st.invested - amt;
+    p.asset = (Number(p.asset) || 0) + proceeds;
+    saveProfile(childId, p);
+    saveStock(childId, { invested: left, avgIndex: left > 0 ? st.avgIndex : 0 });
+    const led = getLedger(childId);
+    led.unshift({
+      title: `[주식매도] 코스피 매도 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`,
+      note: `원금 ${won(amt)} → 평가 ${won(proceeds)} · 현재 지수 ${idxText(idxNow)} · ${todayStr()}`,
+      delta: proceeds
+    });
+    saveLedger(childId, led);
+    return {
+      ok: true, profit, proceeds,
+      msg: profit > 0 ? `💰 ${won(proceeds)} 회수! (+${won(profit)} 수익)` : `💰 ${won(proceeds)} 회수 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`
+    };
+  }
+
   function renderStockTab(card, activeChild, profile) {
     const cash = Number(profile.asset) || 0;
     const stock = getStock(activeChild.id);
@@ -1701,7 +1755,7 @@
       b.style.flex = '1';
       b.textContent = `${amount}원`;
       b.disabled = noCash || room <= 0;
-      b.onclick = () => doStockBuy(amount);
+      b.onclick = () => buy(amount);
       buyRow.appendChild(b);
     });
     const maxBtn = document.createElement('button');
@@ -1710,7 +1764,7 @@
     maxBtn.style.flex = '1';
     maxBtn.textContent = room > 0 ? `최대 ${won(room)}` : '최대 0원';
     maxBtn.disabled = noCash || room <= 0;
-    maxBtn.onclick = () => doStockBuy(room);
+    maxBtn.onclick = () => buy(room);
     buyRow.appendChild(maxBtn);
     buyBox.appendChild(buyRow);
 
@@ -1727,7 +1781,7 @@
     buyBtn.textContent = noCash ? '보유 자산이 있어야 투자할 수 있어요' : '📈 코스피 매수';
     buyBtn.disabled = noCash;
     if (noCash) buyBtn.style.opacity = '0.6';
-    buyBtn.onclick = () => doStockBuy(buyIn.value);
+    buyBtn.onclick = () => buy(buyIn.value);
     buyBox.append(buyIn, buyBtn);
     card.appendChild(buyBox);
 
@@ -1748,7 +1802,7 @@
     sellPart.className = 'btn btn-sm btn-soft';
     sellPart.textContent = '일부 매도';
     sellPart.disabled = stock.invested <= 0;
-    sellPart.onclick = () => doStockSell(sellIn.value);
+    sellPart.onclick = () => sell(sellIn.value);
     sellRow.append(sellIn, sellPart);
     const sellAll = document.createElement('button');
     sellAll.type = 'button';
@@ -1756,7 +1810,7 @@
     sellAll.textContent = stock.invested > 0 ? `💰 전액 매도 (${won(value)})` : '💰 전액 매도';
     sellAll.disabled = stock.invested <= 0;
     if (stock.invested <= 0) sellAll.style.opacity = '0.55';
-    sellAll.onclick = () => doStockSell('all');
+    sellAll.onclick = () => sell('all');
     sellBox.append(sellRow, sellAll);
     card.appendChild(sellBox);
 
@@ -1765,64 +1819,19 @@
     rules.textContent = '📈 코스피 지수가 오르면 평가금이 늘고, 내리면 줄어요. 실제 지수 그대로라 같은 지수에서 사고팔면 손익은 0원이에요. 매수·매도는 장부에 [주식매수]·[주식매도]로 기록돼요.';
     card.appendChild(rules);
 
-    function doStockBuy(rawAmount) {
-      const p = getProfile(activeChild.id);
-      const cashNow = Number(p.asset) || 0;
-      const st = getStock(activeChild.id);
-      const kNow = kospiNow();
-      const idxNow = Number(kNow.index) || 0;
-      if (!(cashNow > 0)) { showToast('보유 자산이 있어야 투자할 수 있어요'); return; }
-      if (!(idxNow > 0)) { showToast('코스피 지수를 받아오지 못해 지금은 매수할 수 없어요'); return; }
-      const amt = Math.floor(Number(rawAmount));
-      if (!isFinite(amt) || amt <= 0) { showToast('매수 금액을 입력해 주세요'); return; }
-      if (amt < STOCK_MIN_BUY) { showToast(`${STOCK_MIN_BUY}원 이상부터 투자할 수 있어요`); return; }
-      if (amt > cashNow) { showToast(`보유 자산(${won(cashNow)})보다 많이 살 수 없어요`); return; }
-      const maxNow = stockRoom(cashNow, st.invested);
-      if (amt > maxNow) {
-        showToast(maxNow > 0 ? `총 자산의 50%까지만 투자할 수 있어요 (최대 ${won(maxNow)})` : '이미 총 자산의 50%를 투자하고 있어요');
-        return;
-      }
-      const newInvested = st.invested + amt;
-      const newAvg = st.invested > 0 && st.avgIndex > 0
-        ? (st.invested * st.avgIndex + amt * idxNow) / newInvested
-        : idxNow;
-      p.asset = cashNow - amt;
-      saveProfile(activeChild.id, p);
-      saveStock(activeChild.id, { invested: newInvested, avgIndex: Math.round(newAvg * 100) / 100 });
-      const led = getLedger(activeChild.id);
-      led.unshift({ title: '[주식매수] 코스피 매수', note: `${won(amt)}어치 · 매수 지수 ${idxText(idxNow)} · ${todayStr()}`, delta: -amt });
-      saveLedger(activeChild.id, led);
+    function buy(amount) {
+      const r = stockBuy(activeChild.id, amount);
+      if (!r.ok) { showToast(r.msg); return; }
       burstCelebration(false);
       render();
-      showToast(`📈 ${won(amt)}어치 매수 완료! (지수 ${idxText(idxNow)})`);
+      showToast(r.msg);
     }
-
-    function doStockSell(rawAmount) {
-      const p = getProfile(activeChild.id);
-      const st = getStock(activeChild.id);
-      if (st.invested <= 0) { showToast('투자 중인 금액이 없어요'); return; }
-      const kNow = kospiNow();
-      const idxNow = Number(kNow.index) || 0;
-      if (!(idxNow > 0)) { showToast('코스피 지수를 받아오지 못해 지금은 매도할 수 없어요'); return; }
-      const amt = rawAmount === 'all' ? st.invested : Math.floor(Number(rawAmount));
-      if (!isFinite(amt) || amt <= 0) { showToast('매도할 금액을 입력해 주세요'); return; }
-      if (amt > st.invested) { showToast(`투자 원금(${won(st.invested)})보다 많이 팔 수 없어요`); return; }
-      const proceeds = stockValue(amt, st.avgIndex, idxNow);
-      const profit = proceeds - amt;
-      const left = st.invested - amt;
-      p.asset = (Number(p.asset) || 0) + proceeds;
-      saveProfile(activeChild.id, p);
-      saveStock(activeChild.id, { invested: left, avgIndex: left > 0 ? st.avgIndex : 0 });
-      const led = getLedger(activeChild.id);
-      led.unshift({
-        title: `[주식매도] 코스피 매도 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`,
-        note: `원금 ${won(amt)} → 평가 ${won(proceeds)} · 현재 지수 ${idxText(idxNow)} · ${todayStr()}`,
-        delta: proceeds
-      });
-      saveLedger(activeChild.id, led);
-      burstCelebration(profit > 0);
+    function sell(amount) {
+      const r = stockSell(activeChild.id, amount);
+      if (!r.ok) { showToast(r.msg); return; }
+      burstCelebration(r.profit > 0);
       render();
-      showToast(profit > 0 ? `💰 ${won(proceeds)} 회수! (+${won(profit)} 수익)` : `💰 ${won(proceeds)} 회수 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`);
+      showToast(r.msg);
     }
   }
 
