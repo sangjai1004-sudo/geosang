@@ -1496,7 +1496,7 @@
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
     const bonus = Number(profile.monthBonus || 0);
     const totalExpected = baseMonth + bonus;
-    const estTax = Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100);
+    const estTax = Math.max(0, Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100));
     document.getElementById('assetAmount').textContent = won(profile.asset || 0);
     document.getElementById('salaryAmount').textContent = won(totalExpected);
     document.getElementById('financeNote').textContent =
@@ -2823,7 +2823,7 @@
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
     const bonus = Number(profile.monthBonus || 0);
     const totalSalary = baseMonth + bonus;
-    const taxAmt = Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100);
+    const taxAmt = Math.max(0, Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100));
 
     const payBtn = document.createElement('button');
     payBtn.type = 'button';
