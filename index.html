@@ -1841,7 +1841,7 @@
     const t1 = document.createElement('button');
     t1.type = 'button';
     t1.className = 'tab-btn' + (activeTab === 'missions' ? ' active' : '');
-    t1.textContent = '📜 부모님 미션';
+    t1.textContent = '📜 오늘의 미션';
     t1.onclick = () => { activeTab = 'missions'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
 
     const t2 = document.createElement('button');
