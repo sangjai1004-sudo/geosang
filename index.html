@@ -1184,8 +1184,9 @@
     // 🛡️ 어뷰징 방지: 같은 선수끼리(p1===p2)·빈 선수·승패 중복이면 내기가 걸려 있어도 정산하지 않음
     const allIds = (winnerIds || []).concat(loserIds || []);
     const sameOrEmpty = allIds.length < 2 || allIds.some(id => !id) || new Set(allIds).size !== allIds.length;
-    if (w <= 0 || sameOrEmpty) {
+    if (w <= 0 || sameOrEmpty || soloPlayMode) {
       burstCelebration(true);
+      if (soloPlayMode && w > 0 && !sameOrEmpty) return `${gameName} 연습 경기 종료! (한 폰 같이두기는 정산 없음)`;
       return sameOrEmpty && w > 0
         ? `${gameName} 연습 경기 종료! (같은 선수끼리는 정산 없음)`
         : `${gameName} 연습 경기 종료! (내기 0원)`;
@@ -1903,6 +1904,7 @@
 
   let activeGame = sessionStorage.getItem('gs_active_game') || 'omok';
   let activeWager = Number(sessionStorage.getItem('gs_active_wager') || 50);
+  let soloPlayMode = false; // 🛡️ '한 폰 같이두기'면 한 사람이 두 역할을 하므로 내기 정산 금지
 
   function renderGamesArena(card, activeChild) {
     const children = getChildren();
@@ -1921,6 +1923,7 @@
     // 4-digit Room Code & Device Role Lock
     let roomCode = sessionStorage.getItem('gs_room_code') || '1234';
     let mySeat = sessionStorage.getItem('gs_my_seat') || '1';
+    soloPlayMode = (mySeat === 'both');
     const roomBar = document.createElement('div');
     roomBar.style.cssText = 'background:rgba(139,94,43,0.08);border:1px solid rgba(139,94,43,0.22);border-radius:12px;padding:10px;margin-bottom:10px;';
     const rcRow = document.createElement('div');
@@ -1982,6 +1985,14 @@
       wagerRow.appendChild(wb);
     });
     card.appendChild(wagerRow);
+
+    if (mySeat === 'both') {
+      const soloNote = document.createElement('div');
+      soloNote.className = 'finance-note';
+      soloNote.style.marginBottom = '10px';
+      soloNote.textContent = '🛡️ 한 폰 같이두기는 연습 전용이에요. 내기를 걸어도 정산되지 않아요(각자 폰으로 1P/2P 접속하면 정산).';
+      card.appendChild(soloNote);
+    }
 
     // Game picker
     const picker = document.createElement('div');
