@@ -489,6 +489,7 @@
   /* Sub-tabs */
   .tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     background: var(--bg-subtle);
     padding: 4px;
@@ -496,7 +497,7 @@
     border: 1px solid var(--border);
   }
   .tab-btn {
-    flex: 1;
+    flex: 1 1 30%;
     border: none;
     background: transparent;
     color: var(--text-muted);
@@ -953,7 +954,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-k">이번 주 예상 녹봉</div>
-            <div id="salaryAmount" class="stat-v jade">5,000원</div>
+            <div id="salaryAmount" class="stat-v jade">1,000원</div>
           </div>
         </div>
         <div id="financeNote" class="finance-note"></div>
@@ -1160,7 +1161,7 @@
   }
 
   function getSettings() {
-    return readKey('gs_settings', { baseSalary: 5000, taxRate: 10 });
+    return readKey('gs_settings', { baseSalary: 1000, taxRate: 10 });
   }
   function getChildren() { return readKey('gs_child_list', DEFAULT_CHILDREN); }
   function getProfile(id) {
@@ -1266,7 +1267,7 @@
   }
 
   function rankSalary(level, baseSalary) {
-    return Number(baseSalary || 5000) + (level - 1) * 1000;
+    return Number(baseSalary || 1000) + (level - 1) * 1000;
   }
 
   // Splash handling (separated entry gate: Child vs Parent Admin)
@@ -1512,6 +1513,319 @@
     }
   }
 
+  // 📈 주식 가상투자 (코스피 지수 연동) — 서버(GAS)가 코스피를 조회해 주고, 없으면 최근 기준 지수로 계산
+  const KOSPI_SEED = { index: 5064.32, date: '2026-12-11', source: '기준 지수(최근 종가)' };
+  const KOSPI_TTL = 5 * 60 * 1000;
+  const STOCK_MAX_RATIO = 0.5;
+  const STOCK_MIN_BUY = 10;
+  let kospiData = null;
+  let kospiBusy = false;
+
+  function kospiStored() {
+    try { const raw = sessionStorage.getItem('gs_kospi_cache'); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+  function kospiNow() {
+    if (kospiData) return kospiData;
+    const st = kospiStored();
+    if (st && Number(st.index) > 0) return st;
+    return { index: KOSPI_SEED.index, date: KOSPI_SEED.date, source: KOSPI_SEED.source, seed: true, fetchedAt: 0 };
+  }
+  function kospiRefresh(force) {
+    const cur = kospiData || kospiStored();
+    if (!force && cur && (cur.fetchedAt || 0) && Date.now() - cur.fetchedAt < KOSPI_TTL) return;
+    if (kospiBusy || !SYNC_GAS_URL) return;
+    kospiBusy = true;
+    fetch(SYNC_GAS_URL + '?kospi=1&t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(res => {
+        if (res && Number(res.index) > 0) {
+          kospiData = {
+            index: Number(res.index),
+            change: (typeof res.change === 'number') ? res.change : null,
+            changePct: (typeof res.changePct === 'number') ? res.changePct : null,
+            date: res.date || '',
+            source: res.source || 'KOSPI',
+            stale: !!res.stale,
+            fetchedAt: Date.now()
+          };
+          try { sessionStorage.setItem('gs_kospi_cache', JSON.stringify(kospiData)); } catch {}
+        } else {
+          kospiData = Object.assign({}, kospiNow(), { offline: true, fetchedAt: Date.now() });
+        }
+      })
+      .catch(() => { kospiData = Object.assign({}, kospiNow(), { offline: true, fetchedAt: Date.now() }); })
+      .then(() => {
+        kospiBusy = false;
+        if (activeTab === 'stock' && !isParentMode) render();
+      });
+  }
+  function getStock(id) {
+    const s = readKey(`gs_stock_${id}`, { invested: 0, avgIndex: 0 });
+    const invested = Math.max(0, Math.floor(Number(s.invested) || 0));
+    const avgIndex = Number(s.avgIndex) || 0;
+    return { invested, avgIndex: invested > 0 && avgIndex > 0 ? avgIndex : 0 };
+  }
+  function saveStock(id, s) { writeKey(`gs_stock_${id}`, s); }
+  function stockValue(invested, avgIndex, index) {
+    const inv = Number(invested) || 0;
+    if (inv <= 0) return 0;
+    if (!(avgIndex > 0) || !(index > 0)) return inv;
+    return Math.round(inv * index / avgIndex);
+  }
+  // 🛡️ 투자 한도: 보유 현금(자산)이 0원 이하면 투자 불가, 있어도 총 자산(현금+투자원금)의 50%까지만
+  function stockRoom(cash, invested) {
+    const c = Number(cash) || 0, inv = Number(invested) || 0;
+    if (!(c > 0)) return 0;
+    const cap = Math.floor((c + inv) * STOCK_MAX_RATIO);
+    return Math.max(0, Math.min(Math.floor(c), cap - inv));
+  }
+  function pctText(n) { return `${n >= 0 ? '+' : ''}${Number(n).toFixed(2)}%`; }
+  function idxText(n) { return Number(n).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function renderStockTab(card, activeChild, profile) {
+    const cash = Number(profile.asset) || 0;
+    const stock = getStock(activeChild.id);
+    kospiRefresh(false);
+    const k = kospiNow();
+    const idx = Number(k.index) || 0;
+    const value = stockValue(stock.invested, stock.avgIndex, idx);
+    const pnl = value - stock.invested;
+    const roi = stock.invested > 0 && stock.avgIndex > 0 ? ((idx - stock.avgIndex) / stock.avgIndex) * 100 : 0;
+    const room = stockRoom(cash, stock.invested);
+    const noCash = !(cash > 0);
+
+    const h = document.createElement('h3');
+    h.className = 'section-title';
+    h.textContent = '📈 주식 가상투자 (코스피 연동)';
+    card.appendChild(h);
+
+    // 코스피 지수 카드
+    const idxCard = document.createElement('div');
+    idxCard.style.cssText = 'background:rgba(31,111,91,0.08);border:1px solid rgba(31,111,91,0.25);border-radius:14px;padding:12px;margin-bottom:10px;';
+    const idxTop = document.createElement('div');
+    idxTop.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;gap:8px;';
+    const idxName = document.createElement('span');
+    idxName.style.cssText = 'font-size:12px;font-weight:800;color:var(--jade);white-space:nowrap;';
+    idxName.textContent = '코스피 지수';
+    const idxVal = document.createElement('strong');
+    idxVal.style.cssText = 'font-size:23px;letter-spacing:-0.5px;';
+    idxVal.textContent = idx > 0 ? idxText(idx) : '—';
+    idxTop.append(idxName, idxVal);
+    idxCard.appendChild(idxTop);
+
+    const idxMeta = document.createElement('div');
+    idxMeta.className = 'log-meta';
+    const parts = [];
+    if (typeof k.change === 'number' && typeof k.changePct === 'number') {
+      parts.push(`${k.change >= 0 ? '▲' : '▼'} ${Math.abs(k.change).toFixed(2)} (${pctText(k.changePct)})`);
+      idxMeta.style.color = k.change >= 0 ? 'var(--jade)' : 'var(--accent)';
+      idxMeta.style.fontWeight = '700';
+    }
+    if (k.date) parts.push(`${k.date} 기준`);
+    if (k.source) parts.push(k.source);
+    idxMeta.textContent = parts.join(' · ');
+    idxCard.appendChild(idxMeta);
+
+    if (k.offline || k.seed || k.stale) {
+      const warn = document.createElement('div');
+      warn.className = 'finance-note';
+      warn.style.marginTop = '8px';
+      warn.textContent = (k.offline || k.seed)
+        ? `지수를 실시간으로 받아오지 못해 ${k.date || ''} 기준 지수로 계산해요. (미니앱이나 네트워크가 막힌 화면에서는 코스피를 조회할 수 없어요)`
+        : `마지막으로 받아온 지수(${k.date || ''})로 계산하고 있어요.`;
+      idxCard.appendChild(warn);
+    }
+    const refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.className = 'btn btn-sm btn-soft';
+    refreshBtn.style.marginTop = '8px';
+    refreshBtn.textContent = '🔄 지수 새로고침';
+    refreshBtn.onclick = () => { kospiRefresh(true); showToast('코스피 지수를 새로 받아오는 중이에요'); setTimeout(() => { if (activeTab === 'stock' && !isParentMode) render(); }, 1500); };
+    idxCard.appendChild(refreshBtn);
+    card.appendChild(idxCard);
+
+    // 내 투자 현황
+    const myCard = document.createElement('div');
+    myCard.style.cssText = 'border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--bg-elevated);';
+    const myTitle = document.createElement('div');
+    myTitle.style.cssText = 'font-size:12px;font-weight:800;margin-bottom:8px;color:var(--text-muted);';
+    myTitle.textContent = `${activeChild.name}의 투자 현황`;
+    myCard.appendChild(myTitle);
+    const rows = [
+      ['보유 현금', won(cash)],
+      ['투자 원금', won(stock.invested)],
+      ['지금 평가금', won(value)],
+      ['평가 손익', `${pnl >= 0 ? '+' : ''}${won(pnl)} (${stock.invested > 0 ? pctText(roi) : '0.00%'})`, pnl]
+    ];
+    rows.forEach(r => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px;';
+      const l = document.createElement('span');
+      l.style.color = 'var(--text-muted)';
+      l.textContent = r[0];
+      const v = document.createElement('strong');
+      v.textContent = r[1];
+      if (typeof r[2] === 'number') v.style.color = r[2] >= 0 ? 'var(--jade)' : 'var(--accent)';
+      row.append(l, v);
+      myCard.appendChild(row);
+    });
+    if (stock.invested > 0) {
+      const avgLine = document.createElement('div');
+      avgLine.className = 'log-meta';
+      avgLine.style.marginTop = '6px';
+      avgLine.textContent = `평균 매수 지수 ${idxText(stock.avgIndex)} → 현재 ${idxText(idx)}`;
+      myCard.appendChild(avgLine);
+    }
+    card.appendChild(myCard);
+
+    // 투자 한도 안내
+    const capNote = document.createElement('div');
+    capNote.className = 'finance-note';
+    capNote.style.marginBottom = '10px';
+    capNote.textContent = noCash
+      ? '🛡️ 보유 자산이 있어야 투자할 수 있어요. (자산이 0원 이하면 매수할 수 없어요)'
+      : `🛡️ 투자 한도: 총 자산(${won(cash + stock.invested)})의 50%까지 · 지금 ${won(room)} 더 투자할 수 있어요.`;
+    if (noCash) capNote.style.color = 'var(--accent)';
+    card.appendChild(capNote);
+
+    // 매수
+    const buyBox = document.createElement('div');
+    buyBox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:12px;';
+    const buyRow = document.createElement('div');
+    buyRow.style.cssText = 'display:flex;gap:6px;';
+    const quick = [100, 500];
+    quick.forEach(amount => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-sm btn-soft';
+      b.style.flex = '1';
+      b.textContent = `${amount}원`;
+      b.disabled = noCash || room <= 0;
+      b.onclick = () => doStockBuy(amount);
+      buyRow.appendChild(b);
+    });
+    const maxBtn = document.createElement('button');
+    maxBtn.type = 'button';
+    maxBtn.className = 'btn btn-sm btn-soft';
+    maxBtn.style.flex = '1';
+    maxBtn.textContent = room > 0 ? `최대 ${won(room)}` : '최대 0원';
+    maxBtn.disabled = noCash || room <= 0;
+    maxBtn.onclick = () => doStockBuy(room);
+    buyRow.appendChild(maxBtn);
+    buyBox.appendChild(buyRow);
+
+    const buyIn = document.createElement('input');
+    buyIn.type = 'number';
+    buyIn.min = String(STOCK_MIN_BUY);
+    buyIn.step = '10';
+    buyIn.placeholder = `매수 금액 (${STOCK_MIN_BUY}원 이상)`;
+    buyIn.style.cssText = 'padding:9px 10px;border-radius:10px;border:1px solid var(--border);font-weight:700;';
+    buyIn.disabled = noCash;
+    const buyBtn = document.createElement('button');
+    buyBtn.type = 'button';
+    buyBtn.className = 'btn btn-accent';
+    buyBtn.textContent = noCash ? '보유 자산이 있어야 투자할 수 있어요' : '📈 코스피 매수';
+    buyBtn.disabled = noCash;
+    if (noCash) buyBtn.style.opacity = '0.6';
+    buyBtn.onclick = () => doStockBuy(buyIn.value);
+    buyBox.append(buyIn, buyBtn);
+    card.appendChild(buyBox);
+
+    // 매도
+    const sellBox = document.createElement('div');
+    sellBox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:10px;';
+    const sellRow = document.createElement('div');
+    sellRow.style.cssText = 'display:flex;gap:6px;';
+    const sellIn = document.createElement('input');
+    sellIn.type = 'number';
+    sellIn.min = '1';
+    sellIn.step = '10';
+    sellIn.placeholder = '매도할 원금 금액';
+    sellIn.style.cssText = 'flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--border);font-weight:700;';
+    sellIn.disabled = stock.invested <= 0;
+    const sellPart = document.createElement('button');
+    sellPart.type = 'button';
+    sellPart.className = 'btn btn-sm btn-soft';
+    sellPart.textContent = '일부 매도';
+    sellPart.disabled = stock.invested <= 0;
+    sellPart.onclick = () => doStockSell(sellIn.value);
+    sellRow.append(sellIn, sellPart);
+    const sellAll = document.createElement('button');
+    sellAll.type = 'button';
+    sellAll.className = 'btn btn-accent';
+    sellAll.textContent = stock.invested > 0 ? `💰 전액 매도 (${won(value)})` : '💰 전액 매도';
+    sellAll.disabled = stock.invested <= 0;
+    if (stock.invested <= 0) sellAll.style.opacity = '0.55';
+    sellAll.onclick = () => doStockSell('all');
+    sellBox.append(sellRow, sellAll);
+    card.appendChild(sellBox);
+
+    const rules = document.createElement('div');
+    rules.className = 'finance-note';
+    rules.textContent = '📈 코스피 지수가 오르면 평가금이 늘고, 내리면 줄어요. 실제 지수 그대로라 같은 지수에서 사고팔면 손익은 0원이에요. 매수·매도는 장부에 [주식매수]·[주식매도]로 기록돼요.';
+    card.appendChild(rules);
+
+    function doStockBuy(rawAmount) {
+      const p = getProfile(activeChild.id);
+      const cashNow = Number(p.asset) || 0;
+      const st = getStock(activeChild.id);
+      const kNow = kospiNow();
+      const idxNow = Number(kNow.index) || 0;
+      if (!(cashNow > 0)) { showToast('보유 자산이 있어야 투자할 수 있어요'); return; }
+      if (!(idxNow > 0)) { showToast('코스피 지수를 받아오지 못해 지금은 매수할 수 없어요'); return; }
+      const amt = Math.floor(Number(rawAmount));
+      if (!isFinite(amt) || amt <= 0) { showToast('매수 금액을 입력해 주세요'); return; }
+      if (amt < STOCK_MIN_BUY) { showToast(`${STOCK_MIN_BUY}원 이상부터 투자할 수 있어요`); return; }
+      if (amt > cashNow) { showToast(`보유 자산(${won(cashNow)})보다 많이 살 수 없어요`); return; }
+      const maxNow = stockRoom(cashNow, st.invested);
+      if (amt > maxNow) {
+        showToast(maxNow > 0 ? `총 자산의 50%까지만 투자할 수 있어요 (최대 ${won(maxNow)})` : '이미 총 자산의 50%를 투자하고 있어요');
+        return;
+      }
+      const newInvested = st.invested + amt;
+      const newAvg = st.invested > 0 && st.avgIndex > 0
+        ? (st.invested * st.avgIndex + amt * idxNow) / newInvested
+        : idxNow;
+      p.asset = cashNow - amt;
+      saveProfile(activeChild.id, p);
+      saveStock(activeChild.id, { invested: newInvested, avgIndex: Math.round(newAvg * 100) / 100 });
+      const led = getLedger(activeChild.id);
+      led.unshift({ title: '[주식매수] 코스피 매수', note: `${won(amt)}어치 · 매수 지수 ${idxText(idxNow)} · ${todayStr()}`, delta: -amt });
+      saveLedger(activeChild.id, led);
+      burstCelebration(false);
+      render();
+      showToast(`📈 ${won(amt)}어치 매수 완료! (지수 ${idxText(idxNow)})`);
+    }
+
+    function doStockSell(rawAmount) {
+      const p = getProfile(activeChild.id);
+      const st = getStock(activeChild.id);
+      if (st.invested <= 0) { showToast('투자 중인 금액이 없어요'); return; }
+      const kNow = kospiNow();
+      const idxNow = Number(kNow.index) || 0;
+      if (!(idxNow > 0)) { showToast('코스피 지수를 받아오지 못해 지금은 매도할 수 없어요'); return; }
+      const amt = rawAmount === 'all' ? st.invested : Math.floor(Number(rawAmount));
+      if (!isFinite(amt) || amt <= 0) { showToast('매도할 금액을 입력해 주세요'); return; }
+      if (amt > st.invested) { showToast(`투자 원금(${won(st.invested)})보다 많이 팔 수 없어요`); return; }
+      const proceeds = stockValue(amt, st.avgIndex, idxNow);
+      const profit = proceeds - amt;
+      const left = st.invested - amt;
+      p.asset = (Number(p.asset) || 0) + proceeds;
+      saveProfile(activeChild.id, p);
+      saveStock(activeChild.id, { invested: left, avgIndex: left > 0 ? st.avgIndex : 0 });
+      const led = getLedger(activeChild.id);
+      led.unshift({
+        title: `[주식매도] 코스피 매도 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`,
+        note: `원금 ${won(amt)} → 평가 ${won(proceeds)} · 현재 지수 ${idxText(idxNow)} · ${todayStr()}`,
+        delta: proceeds
+      });
+      saveLedger(activeChild.id, led);
+      burstCelebration(profit > 0);
+      render();
+      showToast(profit > 0 ? `💰 ${won(proceeds)} 회수! (+${won(profit)} 수익)` : `💰 ${won(proceeds)} 회수 (${profit >= 0 ? '+' : ''}${won(profit)} 손익)`);
+    }
+  }
+
   function renderChildPanel(container, activeChild, missions, claims, ledger) {
     const tabs = document.createElement('div');
     tabs.className = 'tabs';
@@ -1539,10 +1853,17 @@
     t4.textContent = '💬 가족 방';
     t4.onclick = () => { activeTab = 'chat'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
 
+    const t5 = document.createElement('button');
+    t5.type = 'button';
+    t5.className = 'tab-btn' + (activeTab === 'stock' ? ' active' : '');
+    t5.textContent = '📈 주식투자';
+    t5.onclick = () => { activeTab = 'stock'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
+
     tabs.appendChild(t1);
     tabs.appendChild(t2);
     tabs.appendChild(t3);
     tabs.appendChild(t4);
+    tabs.appendChild(t5);
     container.appendChild(tabs);
 
     const card = document.createElement('section');
@@ -1738,6 +2059,8 @@
       card.appendChild(bonusBox);
     } else if (activeTab === 'games') {
       renderGamesArena(card, activeChild);
+    } else if (activeTab === 'stock') {
+      renderStockTab(card, activeChild, profile);
     } else if (activeTab === 'chat') {
       const h = document.createElement('h3');
       h.className = 'section-title';
@@ -2915,7 +3238,7 @@
     const baseIn = document.createElement('input');
     baseIn.type = 'number';
     baseIn.step = '1000';
-    baseIn.value = String(settings.baseSalary || 5000);
+    baseIn.value = String(settings.baseSalary || 1000);
     baseWrap.appendChild(baseIn);
 
     const taxWrap = document.createElement('div');
@@ -2938,7 +3261,7 @@
     saveSetBtn.style.marginTop = '8px';
     saveSetBtn.textContent = '녹봉 기준 · 세율 저장 (신분당 +1,000원)';
     saveSetBtn.onclick = () => {
-      const b = Math.max(1000, parseInt(baseIn.value, 10) || 5000);
+      const b = Math.max(1000, parseInt(baseIn.value, 10) || 1000);
       const t = Math.max(0, Math.min(50, parseInt(taxIn.value, 10) || 0));
       writeKey('gs_settings', { baseSalary: b, taxRate: t });
       render();
