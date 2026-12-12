@@ -2060,7 +2060,7 @@
     } else if (activeTab === 'games') {
       renderGamesArena(card, activeChild);
     } else if (activeTab === 'stock') {
-      renderStockTab(card, activeChild, profile);
+      renderStockTab(card, activeChild, getProfile(activeChild.id));
     } else if (activeTab === 'chat') {
       const h = document.createElement('h3');
       h.className = 'section-title';
