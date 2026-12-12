@@ -616,6 +616,20 @@
     cursor: default;
     box-shadow: none;
   }
+  .bingo-cell.just {
+    outline: 3px solid var(--gold);
+    outline-offset: 1px;
+  }
+  /* 모바일에서 게임판을 터치할 때 글자가 드래그 선택되지 않게 */
+  .omok-board, .omok-cell, .gonu-svg-wrap, .gonu-svg-wrap svg,
+  .bingo-board, .bingo-cell, .box-arena, .game-picker, .game-pick-btn,
+  .race-lane {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .bingo-cell, .omok-cell, .game-pick-btn { touch-action: manipulation; }
   .bingo-hint {
     text-align: center;
     font-size: 11.5px;
@@ -993,6 +1007,15 @@
   }
   function currentMonthStr() { return todayStr().slice(0, 7); }
   function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
+
+  // 💰 금액 입력 검증: 비숫자·음수·0원을 모두 차단하고 상한을 넘지 않게
+  function readAmount(inputEl, max) {
+    const raw = String((inputEl && inputEl.value) || '').trim();
+    if (!/^[0-9]+$/.test(raw)) return 0;
+    const n = Number(raw);
+    if (!isFinite(n) || n < 1) return 0;
+    return Math.min(Math.round(n), Number(max || 100000));
+  }
 
   function readKey(key, fallback) {
     try {
@@ -1739,7 +1762,12 @@
 
       const senderSel = document.createElement('select');
       const speakers = ['아빠', '엄마', ...getChildren().map(c => c.name)];
-      const savedSpeaker = sessionStorage.getItem('gs_chat_speaker') || activeChild.name;
+      let savedSpeaker = activeChild.name;
+      try {
+        const raw = sessionStorage.getItem('gs_chat_speaker');
+        const saved = raw ? JSON.parse(raw) : null;
+        if (saved && saved.child === activeChild.id && saved.speaker) savedSpeaker = saved.speaker;
+      } catch (e) { savedSpeaker = activeChild.name; }
       speakers.forEach(sp => {
         const opt = document.createElement('option');
         opt.value = sp;
@@ -1747,7 +1775,7 @@
         if (sp === savedSpeaker) opt.selected = true;
         senderSel.appendChild(opt);
       });
-      senderSel.onchange = () => sessionStorage.setItem('gs_chat_speaker', senderSel.value);
+      senderSel.onchange = () => sessionStorage.setItem('gs_chat_speaker', JSON.stringify({ child: activeChild.id, speaker: senderSel.value }));
 
       const msgWrap = document.createElement('div');
       msgWrap.style.display = 'flex';
@@ -2251,7 +2279,7 @@
       chip.style.cssText = 'flex:1;text-align:center;font-size:12px;font-weight:800;padding:7px 6px;border-radius:10px;border:1.5px solid '
         + (room.turn === seat && !room.winner ? 'var(--gold)' : 'var(--border)') + ';background:'
         + (mine ? 'var(--bg-elevated)' : 'var(--bg-subtle)') + ';color:' + (mine ? 'var(--text)' : 'var(--text-muted)') + ';';
-      chip.textContent = `${seat === '1' ? '🟢' : '🔴'} ${mine ? pname(seat) : '상대'} ${seat}P · ${cnt}빙고`;
+      chip.textContent = `${seat === '1' ? '🟢' : '🔴'} ${mine ? pname(seat) : '상대'} ${seat}P · ${cnt}/3 빙고`;
       scoreRow.appendChild(chip);
     });
     card.appendChild(scoreRow);
@@ -2278,7 +2306,8 @@
       btn.type = 'button';
       const marked = isMarked(num);
       const ownTurnView = viewSeat === room.turn;
-      btn.className = 'bingo-cell' + (marked ? ' marked' : '') + (ownTurnView ? '' : ' opp');
+      btn.className = 'bingo-cell' + (marked ? ' marked' : '') + (ownTurnView ? '' : ' opp')
+        + (Number(room.last) === Number(num) ? ' just' : '');
       btn.textContent = String(num);
       btn.onclick = () => {
         if (room.winner) { showToast('이미 끝난 판이에요. 새 판을 시작해 주세요.'); return; }
@@ -2287,6 +2316,7 @@
         if (!isMyTurn) { showToast(`상대방(${room.turn}P) 차례예요!`); return; }
         if (window.gsPlaySfx) window.gsPlaySfx('stone');
         room.called = room.called.concat(Number(num));
+        room.last = Number(num);
         const c1 = bingoCount(room.b1, room.called);
         const c2 = bingoCount(room.b2, room.called);
         let winSeat = '';
@@ -2547,7 +2577,7 @@
     approvalCard.className = 'card';
     const ah = document.createElement('h3');
     ah.className = 'section-title';
-    ah.textContent = '✅ 미션 해결 승인 대기함';
+    ah.textContent = '✅ 승인 대기함 (미션 · 특별보상)';
     approvalCard.appendChild(ah);
 
     let totalPending = 0;
@@ -2560,7 +2590,7 @@
         const left = document.createElement('div');
         const title = document.createElement('div');
         title.style.fontWeight = '700';
-        title.textContent = `[${ch.name}] ${c.title}`;
+        title.textContent = `[미션] ${ch.name}: ${c.title}`;
         const meta = document.createElement('div');
         meta.className = 'log-meta';
         meta.textContent = `${c.date} · 해결 시 +${c.exp} EXP · +100원 상승`;
@@ -2650,6 +2680,7 @@
         amtIn.min = '1';
         amtIn.step = '10';
         amtIn.value = '200';
+        amtIn.inputMode = 'numeric';
         amtIn.style.cssText = 'width:86px;padding:6px 8px;border-radius:9px;border:1.5px solid var(--border);font-weight:800;text-align:right;background:var(--bg);color:var(--text);';
 
         [100, 300, 500].forEach(a => {
@@ -2668,9 +2699,9 @@
         okBtn.textContent = '🎁 승인·지급';
         okBtn.onclick = () => {
           if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 보상을 지급할 수 있어요'); return; }
-          const amount = Math.round(Number(String(amtIn.value).replace(/[^0-9]/g, '')) || 0);
-          if (!amount || amount <= 0) { showToast('보상 금액을 1원 이상 입력해 주세요'); return; }
-          const capped = Math.min(amount, 100000);
+          const amount = readAmount(amtIn, 100000);
+          if (!amount) { showToast('보상 금액은 1원 이상 숫자로 입력해 주세요 (0원·음수 불가)'); return; }
+          const capped = amount;
           const listNow = readKey(BKEY, []);
           const target = listNow.find(x => x.id === r.id);
           if (!target || target.status !== 'pending') return;
@@ -2855,10 +2886,10 @@
     // 2-2. 💸 부모님 벌금 부과 (관리자 전용)
     const fineCard = document.createElement('section');
     fineCard.className = 'card';
-    const fh = document.createElement('h3');
-    fh.className = 'section-title';
-    fh.textContent = `💸 ${activeChild.name} 벌금 부과`;
-    fineCard.appendChild(fh);
+    const fineH = document.createElement('h3');
+    fineH.className = 'section-title';
+    fineH.textContent = `💸 ${activeChild.name} 벌금 부과`;
+    fineCard.appendChild(fineH);
 
     const fineInfo = document.createElement('div');
     fineInfo.className = 'finance-note';
@@ -2890,6 +2921,7 @@
     fineAmtIn.step = '10';
     fineAmtIn.value = '100';
     fineAmtIn.placeholder = '벌금 금액';
+    fineAmtIn.inputMode = 'numeric';
     fineAmtWrap.appendChild(fineAmtLabel);
     fineAmtWrap.appendChild(fineAmtIn);
     fineCard.appendChild(fineAmtWrap);
@@ -2915,9 +2947,9 @@
     fineBtn.textContent = '💸 벌금 부과';
     fineBtn.onclick = () => {
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 벌금을 부과할 수 있어요'); return; }
-      const amount = Math.round(Number(String(fineAmtIn.value).replace(/[^0-9]/g, '')));
+      const amount = readAmount(fineAmtIn, 1000000);
       const reason = (fineReasonIn.value || '').trim() || '부모님 벌금';
-      if (!amount || amount <= 0) { showToast('벌금 금액을 1원 이상 입력해 주세요'); return; }
+      if (!amount) { showToast('벌금 금액은 1원 이상 숫자로 입력해 주세요 (0원·음수 불가)'); return; }
       const before = Number(getProfile(activeChild.id).asset || 0);
       const after = before - amount;
       openConfirm(
