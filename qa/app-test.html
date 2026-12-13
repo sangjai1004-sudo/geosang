@@ -164,6 +164,9 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
+  @media (max-width: 520px) {
+    .brand-credit { display: none; }
+  }
   .brand-credit {
     font-size: 11.5px;
     font-weight: 700;
@@ -621,8 +624,9 @@
     list-style: none;
   }
   .rank-details summary::-webkit-details-marker { display: none; }
-  .rank-details summary::before { content: '▸'; margin-right: 4px; }
-  .rank-details[open] summary::before { content: '▾'; }
+  .rank-sum-left { display: flex; align-items: center; gap: 4px; }
+  .rank-chev { display: inline-block; font-size: 10px; transition: transform 0.2s ease; }
+  .rank-details[open] .rank-chev { transform: rotate(180deg); }
   .rank-plan-hint { font-weight: 700; color: var(--gold); }
   .rank-details .roadmap { border-top: none; margin-top: 6px; padding-top: 2px; }
   .home-card { padding: 12px 14px; }
@@ -1106,7 +1110,7 @@
         <div id="financeNote" class="finance-note"></div>
 
         <details id="rankDetails" class="rank-details">
-          <summary><span>👑 신분 승급표 보기</span><span id="rankPlanHint" class="rank-plan-hint"></span></summary>
+          <summary><span class="rank-sum-left"><span class="rank-chev">▾</span>👑 신분 승급표</span><span id="rankPlanHint" class="rank-plan-hint"></span></summary>
           <div id="roadmap" class="roadmap"></div>
         </details>
       </section>
@@ -2128,8 +2132,8 @@
     document.getElementById('salaryAmount').textContent = won(totalExpected);
     document.getElementById('financeNote').textContent =
       `신분 녹봉 ${won(baseMonth)}`
-      + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
-      + ` · 미션은 부모 승인 즉시 자산 +${MISSION_BONUS}원씩 적립 · 세율 ${settings.taxRate}% (현재 자산 기준 예상 세금 ${won(estTax)} 별도 차감)`;
+      + (bonus > 0 ? ` + 이전 보너스 ${won(bonus)}` : '')
+      + ` · 세율 ${settings.taxRate}% (예상 세금 ${won(estTax)} 따로 차감)`;
 
     // Right column
     const rightCol = document.getElementById('rightCol');
