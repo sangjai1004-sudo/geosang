@@ -579,9 +579,10 @@
   .p-child-name { display: flex; flex-direction: column; line-height: 1.15; }
   .p-rank-name { font-size: 11.5px; font-weight: 700; color: var(--gold); }
   .p-total-k { font-size: 10.5px; color: var(--text-muted); font-weight: 700; }
-  .p-pin-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px dashed var(--border); font-size: 12.5px; }
+  .p-pin-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; row-gap: 6px; flex-wrap: wrap; padding: 7px 0; border-top: 1px dashed var(--border); font-size: 12.5px; }
   .p-pin-row:first-of-type { border-top: none; padding-top: 0; }
-  .p-pin-acts { display: flex; gap: 6px; }
+  .p-pin-acts { display: flex; gap: 6px; margin-left: auto; }
+  .p-pin-acts .btn { white-space: nowrap; flex-shrink: 0; font-size: 12px; padding: 7px 8px; }
   .lock-gate { text-align: center; }
   .lock-gate .lock-emoji { font-size: 44px; line-height: 1.1; }
   .lock-gate h3 { margin: 8px 0 6px; }
