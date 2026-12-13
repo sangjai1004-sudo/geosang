@@ -2801,7 +2801,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
   const childPickerEl = document.getElementById('childPickerScreen');
   function childPickerStatus(ch) {
     if (childNeedsPin(ch.id, false)) {
-      return { icon: '🔒 잠김', hint: `비밀번호 4자리${isChildPinDefault(ch.id) ? ' (처음 1234)' : ''}`, unlocked: false };
+      return { icon: '🔒 잠김', hint: isChildPinDefault(ch.id) ? '4자리 비밀번호 (기본 1234)' : '4자리 비밀번호로 입장', unlocked: false };
     }
     return { icon: '🔓 열림', hint: '이 기기에서 열림 · 바로 입장', unlocked: true };
   }
