@@ -3121,8 +3121,10 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
       if (ch.id === activeChild.id) selectedPill = btn;
     });
     // 자녀가 많아 알약이 넘칠 때도 지금 들어와 있는 자녀가 보이게 한다
-    if (selectedPill && selectedPill.scrollIntoView) {
-      try { selectedPill.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+    // (페이지를 세로로 끌어올리지 않도록 알약 줄만 가로로 스크롤)
+    if (selectedPill) {
+      const want = selectedPill.offsetLeft - (strip.clientWidth - selectedPill.offsetWidth) / 2;
+      strip.scrollLeft = Math.max(0, want);
     }
     const switchBtn = document.getElementById('childSwitchBtn');
     if (switchBtn) {
