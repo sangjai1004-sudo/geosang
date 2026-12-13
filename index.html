@@ -1071,7 +1071,7 @@
   const MISSIONS_VER = 'daily6-v1';
   const MISSION_RESET_HINT = '매일 자정(00:00)에 미션이 새로 열려요';
 
-  const MISSION_BONUS = 100; // 미션 해결 시 +100원 상승, 미해결 시 그대로
+  const MISSION_BONUS = 100; // 미션 1건 승인 시 자산에 +100원 즉시 적립(미해결 시 그대로)
 
   // 🇰🇷 한국 시간(Asia/Seoul) 기준 날짜 — 기기 시간대 설정과 상관없이 자정 00:00에 하루가 바뀐다
   function seoulDateStr(d) {
@@ -1249,6 +1249,63 @@
   function saveClaims(id, list) { writeKey(`gs_claims_${id}`, list); }
   function getLedger(id) { return readKey(`gs_ledger_${id}`, []); }
   function saveLedger(id, list) { writeKey(`gs_ledger_${id}`, list); }
+
+  // ✅ 미션 승인 정산 — 부모가 '해결 승인'을 누르는 순간 자산에 +100원(건당)이 바로 적립되고,
+  //    장부에 `[미션] 미션명 +100원`이 남는다. EXP도 함께 오른다.
+  //    같은 보고서는 status가 pending일 때만 정산하므로 두 번 눌러도 한 번만 적립된다.
+  function approveMissionClaim(childId, claimId) {
+    const claims = getClaims(childId);
+    const target = claims.find(x => x.claimId === claimId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    const child = getChildren().find(c => c.id === childId) || { id: childId, gender: 'M' };
+    const reward = Math.max(0, Number(target.reward != null ? target.reward : MISSION_BONUS) || 0);
+    const gainedExp = Math.max(0, Number(target.exp || 0) || 0);
+
+    target.status = 'approved';
+    target.reward = reward;
+    target.approvedOn = todayStr();
+    saveClaims(childId, claims);
+
+    const p = getProfile(childId);
+    const prevLevel = getRankForExp(p.exp, child.gender).level;
+    p.exp = Number(p.exp || 0) + gainedExp;
+    p.asset = Number(p.asset || 0) + reward; // 💰 승인 즉시 보유 자산에 적립
+    saveProfile(childId, p);
+
+    if (reward > 0) {
+      const led = getLedger(childId);
+      led.unshift({
+        title: `[미션] ${target.title} +${won(reward)}`,
+        note: `부모 승인 즉시 적립 · ${todayStr()}`,
+        delta: reward
+      });
+      saveLedger(childId, led);
+    }
+
+    const newRank = getRankForExp(p.exp, child.gender);
+    return {
+      ok: true,
+      reward: reward,
+      exp: gainedExp,
+      asset: Number(p.asset || 0),
+      prevLevel: prevLevel,
+      level: newRank.level,
+      rankName: newRank.info.name,
+      promoted: newRank.level > prevLevel
+    };
+  }
+
+  // 🙅 미해결 처리 — 자산·EXP 변동 없음
+  function rejectMissionClaim(childId, claimId) {
+    const claims = getClaims(childId);
+    const target = claims.find(x => x.claimId === claimId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'rejected';
+    target.reviewedOn = todayStr();
+    saveClaims(childId, claims);
+    return { ok: true };
+  }
+
   function getChat() { return readKey('gs_family_chat', []); }
   function saveChat(list) { writeKey('gs_family_chat', list.slice(0, 60)); }
   function getParentPin() { return readKey('gs_parent_pin', '100465'); }
@@ -1577,7 +1634,9 @@
     document.getElementById('assetAmount').textContent = won(profile.asset || 0);
     document.getElementById('salaryAmount').textContent = won(totalExpected);
     document.getElementById('financeNote').textContent =
-      `신분 녹봉 ${won(baseMonth)} + 미션 보너스 ${won(bonus)} (건당 +100원) · 세율 ${settings.taxRate}% (현재 자산 기준 예상 세금 ${won(estTax)} 별도 차감)`;
+      `신분 녹봉 ${won(baseMonth)}`
+      + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
+      + ` · 미션은 부모 승인 즉시 자산 +${MISSION_BONUS}원씩 적립 · 세율 ${settings.taxRate}% (현재 자산 기준 예상 세금 ${won(estTax)} 별도 차감)`;
 
     // Right column
     const rightCol = document.getElementById('rightCol');
@@ -1957,7 +2016,7 @@
     if (activeTab === 'missions') {
       const h = document.createElement('h3');
       h.className = 'section-title';
-      h.textContent = `${activeChild.name}의 미션 (해결 시 +100원)`;
+      h.textContent = `${activeChild.name}의 미션 (승인되면 자산 +${MISSION_BONUS}원 즉시 적립)`;
       card.appendChild(h);
 
       const today = todayStr();
@@ -2303,7 +2362,8 @@
           t.textContent = `미션: ${c.title}`;
           const meta = document.createElement('div');
           meta.className = 'log-meta';
-          const stText = c.status === 'approved' ? '해결 (+100원)' : c.status === 'rejected' ? '미해결 (변동 없음)' : '승인 대기';
+          const claimReward = Number(c.reward != null ? c.reward : MISSION_BONUS) || 0;
+          const stText = c.status === 'approved' ? `해결 (자산 +${won(claimReward)} 적립)` : c.status === 'rejected' ? '미해결 (변동 없음)' : '승인 대기';
           meta.textContent = `${c.date} · ${stText}`;
           left.appendChild(t);
           left.appendChild(meta);
@@ -2311,7 +2371,7 @@
           right.style.fontWeight = '700';
           right.style.fontSize = '12.5px';
           right.style.color = c.status === 'approved' ? 'var(--jade)' : c.status === 'rejected' ? 'var(--text-muted)' : 'var(--gold)';
-          right.textContent = c.status === 'approved' ? `+${c.exp} EXP / +100원` : c.status === 'rejected' ? '그대로' : '대기중';
+          right.textContent = c.status === 'approved' ? `+${c.exp} EXP / +${won(claimReward)}` : c.status === 'rejected' ? '그대로' : '대기중';
           row.appendChild(left);
           row.appendChild(right);
           card.appendChild(row);
@@ -3077,7 +3137,7 @@
         title.textContent = `[미션] ${ch.name}: ${c.title}`;
         const meta = document.createElement('div');
         meta.className = 'log-meta';
-        meta.textContent = `${c.date} · 해결 시 +${c.exp} EXP · +100원 상승`
+        meta.textContent = `${c.date} · 승인 시 +${c.exp} EXP · 자산 +${Number(c.reward != null ? c.reward : MISSION_BONUS)}원 즉시 적립`
           + (c.date !== todayStr() ? ' · 지난 날짜 보고' : '');
         left.appendChild(title);
         left.appendChild(meta);
@@ -3091,25 +3151,14 @@
         okBtn.textContent = '해결 승인';
         okBtn.onclick = () => {
           if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 미션을 승인할 수 있어요'); return; }
-          const latestClaims = getClaims(ch.id);
-          const target = latestClaims.find(x => x.claimId === c.claimId);
-          if (!target || target.status !== 'pending') return;
-          target.status = 'approved';
-          saveClaims(ch.id, latestClaims);
-
-          const p = getProfile(ch.id);
-          const prevLevel = getRankForExp(p.exp, ch.gender).level;
-          p.exp = Number(p.exp || 0) + Number(c.exp || 0);
-          p.monthBonus = Number(p.monthBonus || 0) + MISSION_BONUS;
-          saveProfile(ch.id, p);
-
-          const newRank = getRankForExp(p.exp, ch.gender);
+          const r = approveMissionClaim(ch.id, c.claimId);
+          if (!r.ok) return;
           render();
-          burstCelebration(newRank.level > prevLevel);
-          if (newRank.level > prevLevel) {
-            showToast(`🎉 ${ch.name} 님이 [${newRank.info.name}]으로 진급했어요! (주간 녹봉 +1,000원!)`);
+          burstCelebration(r.promoted);
+          if (r.promoted) {
+            showToast(`🎉 ${ch.name} 님이 [${r.rankName}]으로 진급! 자산 +${won(r.reward)} 즉시 적립 (주간 녹봉 +1,000원!)`);
           } else {
-            showToast(`${ch.name} 미션 해결! +100원 상승`);
+            showToast(`${ch.name} 미션 승인! 자산 +${won(r.reward)} 즉시 적립 (+${r.exp} EXP)`);
           }
         };
 
@@ -3118,11 +3167,8 @@
         noBtn.className = 'btn btn-soft btn-sm';
         noBtn.textContent = '미해결';
         noBtn.onclick = () => {
-          const latestClaims = getClaims(ch.id);
-          const target = latestClaims.find(x => x.claimId === c.claimId);
-          if (!target) return;
-          target.status = 'rejected';
-          saveClaims(ch.id, latestClaims);
+          const r = rejectMissionClaim(ch.id, c.claimId);
+          if (!r.ok) return;
           render();
           showToast('미해결 처리됨 (용돈 변동 없음)');
         };
@@ -3272,7 +3318,9 @@
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 녹봉을 지급할 수 있어요'); return; }
       openConfirm(
         '주간 녹봉 지급',
-        `${activeChild.name}(${rank.info.name})에게 주간 녹봉 ${won(baseMonth)} + 미션 보너스 ${won(bonus)} = 총 ${won(totalSalary)}을 지급하고 자산에 더할까요?`,
+        `${activeChild.name}(${rank.info.name})에게 주간 녹봉 ${won(baseMonth)}`
+        + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
+        + ` = 총 ${won(totalSalary)}을 지급하고 자산에 더할까요?`,
         () => {
           const p = getProfile(activeChild.id);
           p.asset = Number(p.asset || 0) + totalSalary;
@@ -3282,7 +3330,7 @@
           const led = getLedger(activeChild.id);
           led.unshift({
             title: `주간 녹봉 지급 (${rank.info.name})`,
-            note: `기본 녹봉 ${won(baseMonth)} + 미션 보너스 ${won(bonus)} · ${todayStr()}`,
+            note: `기본 녹봉 ${won(baseMonth)}` + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '') + ` · ${todayStr()}`,
             delta: totalSalary
           });
           saveLedger(activeChild.id, led);
@@ -3464,7 +3512,7 @@
     mCard.className = 'card';
     const mh = document.createElement('h3');
     mh.className = 'section-title';
-    mh.textContent = '📝 미션 제시·관리 (해결 시 +100원)';
+    mh.textContent = `📝 미션 제시·관리 (승인 시 자산 +${MISSION_BONUS}원 즉시 적립)`;
     mCard.appendChild(mh);
 
     const mHint = document.createElement('div');
@@ -3515,7 +3563,7 @@
       const row = document.createElement('div');
       row.className = 'log-row';
       const left = document.createElement('div');
-      left.textContent = `${m.title} (+${m.exp} EXP / +100원 · ${m.freq === 'once' ? '1회' : '매일'})`;
+      left.textContent = `${m.title} (+${m.exp} EXP / 승인 시 자산 +${MISSION_BONUS}원 즉시 적립 · ${m.freq === 'once' ? '1회' : '매일'})`;
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn btn-soft btn-sm';
