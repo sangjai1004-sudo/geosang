@@ -667,6 +667,7 @@
   .stat-v { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 800; }
   .stat-v.jade { color: var(--jade); }
   .stat-v.gold { color: var(--gold); }
+  .stat-v.minus { color: var(--accent); }
   .stat-v.accent { color: var(--accent); }
   .stat-v.sky { color: var(--sky); }
   .finance-note {
@@ -3206,6 +3207,9 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
     const vaultNow = getVault(activeChild.id);
     const cashNow = getCash(activeChild.id);
     document.getElementById('assetAmount').textContent = won(profile.asset || 0);
+    // 마이너스 잔액은 한눈에 빨간색으로 (벌금·주식 손실로 자산이 깎인 경우)
+    const assetEl = document.getElementById('assetAmount');
+    if (assetEl) assetEl.classList.toggle('minus', Number(profile.asset || 0) < 0);
     const cashEl = document.getElementById('cashAmount');
     if (cashEl) cashEl.textContent = won(cashNow);
     const vaultEl = document.getElementById('vaultAmount');
