@@ -1350,6 +1350,103 @@
     font-size: 13.5px;
   }
 
+  /* 👧👦 자녀 선택 화면 — '자녀 입장하기'를 누르면 누구로 들어갈지 먼저 고른다 */
+  .child-picker-backdrop {
+    z-index: 350;
+    background: rgba(16, 11, 6, 0.74);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+  .child-picker {
+    width: 100%;
+    max-width: 380px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: linear-gradient(180deg, #2b1d12 0%, #1a120b 100%);
+    border: 2px solid rgba(243, 200, 107, 0.45);
+    border-radius: 24px;
+    padding: 20px 18px 16px;
+    color: #fff8ec;
+    text-align: center;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+  }
+  .child-picker-badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #f3c86b;
+    background: rgba(243, 200, 107, 0.14);
+    border: 1px solid rgba(243, 200, 107, 0.35);
+    padding: 3px 11px;
+    border-radius: 999px;
+  }
+  .child-picker h2 {
+    font-family: 'Jua', sans-serif;
+    font-size: 26px;
+    color: #ffe3a3;
+    margin: 8px 0 2px;
+  }
+  .child-picker-sub {
+    font-size: 13px;
+    color: #e6d7be;
+    margin: 0 0 14px;
+  }
+  .child-picker-list { display: flex; flex-direction: column; gap: 10px; }
+  .child-pick-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: 1.5px solid rgba(243, 200, 107, 0.32);
+    background: rgba(255, 248, 232, 0.06);
+    border-radius: 18px;
+    padding: 10px 12px;
+    cursor: pointer;
+    color: #fff8ec;
+    text-align: left;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .child-pick-card:active { transform: scale(0.98); }
+  .child-pick-card.unlocked {
+    background: rgba(243, 200, 107, 0.16);
+    border-color: rgba(243, 200, 107, 0.72);
+    box-shadow: 0 0 0 1px rgba(243, 200, 107, 0.25) inset;
+  }
+  .child-pick-avatar {
+    width: 58px;
+    height: 70px;
+    border-radius: 14px;
+    object-fit: cover;
+    background: #3a2718;
+    border: 1.5px solid rgba(243, 200, 107, 0.45);
+    flex-shrink: 0;
+  }
+  .child-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .child-pick-name {
+    font-family: 'Jua', sans-serif;
+    font-size: 21px;
+    color: #ffe3a3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .child-pick-rank { font-size: 12px; font-weight: 700; color: #f3c86b; }
+  .child-pick-hint { font-size: 11.5px; color: #cbb99c; }
+  .child-pick-status { font-size: 21px; flex-shrink: 0; }
+  .child-picker-foot { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
+  .child-picker-link {
+    background: none;
+    border: none;
+    color: #e6d7be;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   /* Modal */
   .modal-backdrop {
     position: fixed;
@@ -1427,6 +1524,20 @@
   <div class="splash-credit">제작자 · 아빠</div>
 </div>
 
+<!-- 👧👦 자녀 선택 화면 (누구로 들어갈까요?) -->
+<div id="childPickerScreen" class="modal-backdrop child-picker-backdrop">
+  <div class="child-picker" role="dialog" aria-labelledby="childPickerTitle">
+    <span class="child-picker-badge">거상 입장</span>
+    <h2 id="childPickerTitle">누구로 들어갈까요?</h2>
+    <p class="child-picker-sub">내 이름을 누르면 내 화면으로 들어가요.</p>
+    <div id="childPickerList" class="child-picker-list"></div>
+    <div class="child-picker-foot">
+      <button id="childPickerParentBtn" class="child-picker-link" type="button">👑 엄마·아빠 관리자로 입장</button>
+      <button id="childPickerBackBtn" class="child-picker-link" type="button">← 처음 화면으로</button>
+    </div>
+  </div>
+</div>
+
 <div class="app-shell">
   <header class="topbar">
     <div class="brand">
@@ -1442,6 +1553,7 @@
 
   <div id="childBar" class="child-bar">
     <div id="childStrip" class="child-strip"></div>
+    <button id="childSwitchBtn" class="child-lock-btn" type="button" title="다른 자녀로 전환 · 처음 화면으로">🔄 다른 사람</button>
     <button id="childLockBtn" class="child-lock-btn" type="button" style="display:none;" title="이 기기에서 자녀 화면 잠그기">🔓 내 기기 잠금</button>
   </div>
 
@@ -2121,6 +2233,8 @@
     return !childAuthedOnDevice(id);
   }
   function canOpenChild(id, parentMode) { return !childNeedsPin(id, parentMode); }
+  // 자녀 선택 화면에서 한 명을 눌렀을 때의 다음 단계: 이미 이 기기에서 인증된 자녀면 바로 입장('enter'), 아니면 PIN('pin')
+  function childEntryMode(id, parentMode) { return childNeedsPin(id, parentMode) ? 'pin' : 'enter'; }
   function anyChildPinSet() { return getChildren().some(ch => !!childPinOf(ch.id)); }
   // ☁️ 가족 공용 동기화 백엔드 (Google Apps Script 웹앱, 무료)
   // 피클 앱 안에서는 외부 네트워크가 막혀 있어 GAS 백엔드를 쓰지 않습니다(앱 자체 저장소가 기기 간 동기화를 담당).
@@ -2641,19 +2755,91 @@
   if (sessionStorage.getItem('gs_intro_seen') === '1' || parentAuthed()) {
     splashEl.classList.add('hidden');
   }
-  document.getElementById('enterChildBtn').onclick = () => {
+  // 👧👦 자녀 선택 화면: '자녀 입장하기'를 누르면 기본 자녀 PIN 이 아니라 누구로 들어갈지 먼저 고른다.
+  //  · 이 기기에서 이미 인증된 자녀는 🔓 로 표시되고, 누르면 바로 입장한다.
+  //  · 아직 인증하지 않은 자녀는 🔒 로 표시되고, 누르면 그 자녀의 4자리 PIN 모달이 뜬다.
+  let childPickerFrom = 'splash';
+  const childPickerEl = document.getElementById('childPickerScreen');
+  function childPickerStatus(ch) {
+    if (childNeedsPin(ch.id, false)) {
+      return { icon: '🔒', hint: `4자리 비밀번호로 입장${isChildPinDefault(ch.id) ? ' (처음 1234)' : ''}`, unlocked: false };
+    }
+    return { icon: '🔓', hint: '이 기기에서 열림 · 누르면 바로 입장', unlocked: true };
+  }
+  function renderChildPicker() {
+    const list = document.getElementById('childPickerList');
+    list.innerHTML = '';
+    getChildren().forEach(ch => {
+      const profile = getProfile(ch.id);
+      const exp = Number(profile.exp || 0);
+      const rank = getRankForExp(exp, ch.gender);
+      const status = childPickerStatus(ch);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'child-pick-card' + (status.unlocked ? ' unlocked' : '');
+      btn.setAttribute('data-child-id', ch.id);
+      btn.setAttribute('aria-label', `${ch.name} 화면으로 입장 (${status.icon === '🔓' ? '열림' : '비밀번호 필요'})`);
+      const img = document.createElement('img');
+      img.className = 'child-pick-avatar';
+      img.src = rank.info.img;
+      img.alt = `${rank.info.name} ${ch.name}`;
+      const main = document.createElement('span');
+      main.className = 'child-pick-main';
+      const nm = document.createElement('span');
+      nm.className = 'child-pick-name';
+      nm.textContent = `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
+      const rk = document.createElement('span');
+      rk.className = 'child-pick-rank';
+      rk.textContent = `${rank.level}단계 · ${rank.info.name} · ${exp} EXP`;
+      const hint = document.createElement('span');
+      hint.className = 'child-pick-hint';
+      hint.textContent = status.hint;
+      main.appendChild(nm);
+      main.appendChild(rk);
+      main.appendChild(hint);
+      const st = document.createElement('span');
+      st.className = 'child-pick-status';
+      st.textContent = status.icon;
+      btn.appendChild(img);
+      btn.appendChild(main);
+      btn.appendChild(st);
+      btn.onclick = () => chooseChildFromPicker(ch);
+      list.appendChild(btn);
+    });
+  }
+  function openChildPicker(from) {
+    childPickerFrom = from === 'splash' ? 'splash' : 'app';
+    isParentMode = false;
+    renderChildPicker();
+    childPickerEl.classList.add('open');
+    try { window.scrollTo(0, 0); } catch (_) {}
+  }
+  function closeChildPicker() { childPickerEl.classList.remove('open'); }
+  function chooseChildFromPicker(ch) {
+    if (!ch) return;
+    closeChildPicker();
     isParentMode = false;
     // 자녀 모드는 항상 '내 정보(신분·자산·녹봉) + 용돈별기 입구'에서 시작한다.
+    selectedChildId = ch.id;
     activeTab = 'home';
+    sessionStorage.setItem('gs_selected_child', selectedChildId);
     sessionStorage.setItem('gs_active_tab', activeTab);
     sessionStorage.setItem('gs_parent_mode', '0');
     sessionStorage.setItem('gs_intro_seen', '1');
     splashEl.classList.add('hidden');
     render();
-    // 첫 입장: 이 기기에서 아직 확인하지 않은 자녀라면 4자리 PIN 모달을 바로 띄운다(기본 1234).
-    const cur = getChildren().find(c => c.id === selectedChildId);
-    if (cur && childNeedsPin(cur.id, false)) openChildUnlockModal(cur);
-    showToast('자녀 모드로 입장했어요!');
+    // 이 기기에서 아직 확인하지 않은 자녀라면 그 자녀의 4자리 PIN 모달을 띄운다(기본 1234).
+    if (childNeedsPin(ch.id, false)) {
+      openChildUnlockModal(ch);
+    } else {
+      showToast(`${ch.name} 화면으로 입장했어요!`);
+    }
+  }
+  document.getElementById('enterChildBtn').onclick = () => openChildPicker('splash');
+  document.getElementById('childPickerParentBtn').onclick = () => { closeChildPicker(); openParentPinModal(); };
+  document.getElementById('childPickerBackBtn').onclick = () => {
+    closeChildPicker();
+    if (childPickerFrom === 'splash') splashEl.classList.remove('hidden');
   };
   document.getElementById('enterParentBtn').onclick = () => {
     if (parentAuthed()) { enterParentMain(); showToast('👑 저장된 관리자 인증으로 바로 입장했어요'); return; }
@@ -2861,6 +3047,11 @@
       };
       strip.appendChild(btn);
     });
+    const switchBtn = document.getElementById('childSwitchBtn');
+    if (switchBtn) {
+      switchBtn.style.display = isParentMode ? 'none' : '';
+      switchBtn.onclick = () => openChildPicker('app');
+    }
     const lockBtn = document.getElementById('childLockBtn');
     if (lockBtn) {
       lockBtn.style.display = (!isParentMode && anyChildPinSet()) ? '' : 'none';
