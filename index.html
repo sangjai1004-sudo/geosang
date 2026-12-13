@@ -2786,7 +2786,10 @@
   // Splash handling (separated entry gate: Child vs Parent Admin)
   const splashEl = document.getElementById('splashScreen');
   // 이미 본 첫 화면이거나, 이 기기에 부모 인증이 남아 있으면 바로 앱 화면으로 들어간다.
-  if (sessionStorage.getItem('gs_intro_seen') === '1' || parentAuthed()) {
+  //  · 단, 🚪 처음 으로 첫 화면을 다시 연 뒤에는(gs_force_intro) 인증이 남아 있어도 첫 화면을 유지한다.
+  const introForced = sessionStorage.getItem('gs_force_intro') === '1';
+  if (introForced) sessionStorage.setItem('gs_intro_seen', '0');
+  if (!introForced && (sessionStorage.getItem('gs_intro_seen') === '1' || parentAuthed())) {
     splashEl.classList.add('hidden');
   }
   // 👧👦 자녀 선택 화면: '자녀 입장하기'를 누르면 기본 자녀 PIN 이 아니라 누구로 들어갈지 먼저 고른다.
@@ -2860,6 +2863,7 @@
     sessionStorage.setItem('gs_active_tab', activeTab);
     sessionStorage.setItem('gs_parent_mode', '0');
     sessionStorage.setItem('gs_intro_seen', '1');
+    sessionStorage.removeItem('gs_force_intro');
     splashEl.classList.add('hidden');
     render();
     // 이 기기에서 아직 확인하지 않은 자녀라면 그 자녀의 4자리 PIN 모달을 띄운다(기본 1234).
@@ -2879,28 +2883,38 @@
     if (parentAuthed()) { enterParentMain(); showToast('👑 저장된 관리자 인증으로 바로 입장했어요'); return; }
     openParentPinModal();
   };
-  document.getElementById('replayIntroBtn').onclick = () => {
-    // 부모 인증된 기기에서는 '처음'을 눌러도 바로 부모 메인으로 돌아간다.
-    if (isParentMode || parentAuthed()) { enterParentMain(); return; }
+  // 🚪 '처음' · 🏯 로고: 자녀 모드든 부모 모드든 언제나 모드 선택 첫 화면으로 되돌린다.
+  //  · 관리자 인증(gsv_parent_authed)은 지우지 않으므로 첫 화면에서 '👑 엄마·아빠 관리자 입장'을 누르면 다시 바로 들어간다.
+  //  · 열려 있던 자녀 선택·PIN·확인 창은 닫고, 첫 화면 인사 애니메이션은 처음부터 다시 재생한다.
+  function showIntroScreen() {
+    try {
+      document.querySelectorAll('.modal-backdrop.open').forEach(el => el.classList.remove('open'));
+    } catch (_) {}
+    childPickerFrom = 'splash';
+    isParentMode = false;
+    sessionStorage.setItem('gs_parent_mode', '0');
+    sessionStorage.setItem('gs_intro_seen', '0');
+    sessionStorage.setItem('gs_force_intro', '1');
     const vid = document.getElementById('splashVideo');
     if (vid) { const s = vid.src; vid.src = ''; vid.src = s; }
     splashEl.classList.remove('hidden');
-  };
-  // 🏯 거상 로고: 부모 인증된 기기에서는 부모 메인 화면으로, 아니면 모드 선택 첫 화면으로
+    try { window.scrollTo(0, 0); } catch (_) {}
+    try { render(); } catch (_) {}
+  }
+  document.getElementById('replayIntroBtn').onclick = () => showIntroScreen();
+  // 🏯 거상 로고도 같은 동작: 언제나 모드 선택 첫 화면으로
   const brandEl = document.querySelector('.topbar .brand');
   if (brandEl) {
     brandEl.style.cursor = 'pointer';
-    brandEl.title = '부모 메인 · 모드 선택';
-    brandEl.onclick = () => {
-      if (isParentMode || parentAuthed()) { enterParentMain(); return; }
-      splashEl.classList.remove('hidden');
-    };
+    brandEl.title = '처음 화면(모드 선택)으로 돌아가기';
+    brandEl.onclick = () => showIntroScreen();
   }
 
   let selectedChildId = sessionStorage.getItem('gs_selected_child') || getChildren()[0]?.id || 'yongseong';
   let activeTab = sessionStorage.getItem('gs_active_tab') || 'home';
   // 👑 부모 인증은 이 기기에 한 번 저장하면 유지된다(상단 🔒 잠금으로 해제). 자녀 화면은 자녀별 4자리 PIN 으로 보호한다.
-  let isParentMode = parentAuthed();
+  //  · 🚪 처음 으로 첫 화면을 연 상태(gs_force_intro)에서는 모드 없이(자녀·부모 모두 아닌) 시작한다.
+  let isParentMode = introForced ? false : parentAuthed();
 
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
@@ -3008,6 +3022,7 @@
     activeTab = 'home';
     sessionStorage.setItem('gs_parent_mode', '1');
     sessionStorage.setItem('gs_intro_seen', '1');
+    sessionStorage.removeItem('gs_force_intro');
     splashEl.classList.add('hidden');
     try { window.scrollTo(0, 0); } catch (_) {}
     render();
@@ -6612,11 +6627,8 @@ zoo:동물원`;
     lockB.title = '관리자 모드를 잠그고 첫 화면으로 돌아가기';
     lockB.onclick = () => {
       setParentAuthed(false);
-      isParentMode = false;
-      sessionStorage.setItem('gs_parent_mode', '0');
-      splashEl.classList.remove('hidden');
-      try { render(); } catch (_) {}
-      showToast('🔒 관리자 모드를 잠갔어요');
+      showIntroScreen();
+      showToast('🔒 관리자 모드를 잠갔어요 · 첫 화면으로 돌아왔어요');
     };
     head.appendChild(headText);
     head.appendChild(lockB);
