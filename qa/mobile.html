@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>거상 모바일 테스트</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #2f2f2f; }
+  .phone { width: 390px; height: 844px; border: 0; display: block; background: #fff; }
+  .label { color: #ddd; font: 12px/1.4 sans-serif; padding: 4px 6px; }
+</style></head>
+<body>
+<div class="label" id="lbl">test</div>
+<iframe class="phone" id="ph" src="app-test.html"></iframe>
+<script>
+  const p = new URLSearchParams(location.search);
+  const src = p.get('src') || 'app-test.html';
+  const extra = p.get('q') || '';
+  document.getElementById('ph').src = src + '?' + extra;
+  document.getElementById('lbl').textContent = src + '?' + extra + ' · 390x844';
+</script>
+</body></html>
