@@ -13,7 +13,7 @@
   const p = new URLSearchParams(location.search);
   const src = p.get('src') || 'app-test.html';
   const extra = p.get('q') || '';
-  document.getElementById('ph').src = src + '?' + extra;
+  document.getElementById('ph').src = src + '?' + extra + '&v=' + Date.now();
   document.getElementById('lbl').textContent = src + '?' + extra + ' · 390x844';
 </script>
 </body></html>
