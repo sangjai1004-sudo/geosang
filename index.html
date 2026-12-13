@@ -1433,7 +1433,20 @@
   }
   .child-pick-rank { font-size: 12px; font-weight: 700; color: #f3c86b; }
   .child-pick-hint { font-size: 11.5px; color: #cbb99c; }
-  .child-pick-status { font-size: 21px; flex-shrink: 0; }
+  .child-pick-status {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .child-pick-card.unlocked .child-pick-status { background: #f3c86b; color: #2b1d12; }
+  .child-pick-card:not(.unlocked) .child-pick-status {
+    background: rgba(255, 248, 232, 0.08);
+    color: #e6d7be;
+    border: 1px solid rgba(243, 200, 107, 0.3);
+  }
   .child-picker-foot { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
   .child-picker-link {
     background: none;
@@ -2762,9 +2775,9 @@
   const childPickerEl = document.getElementById('childPickerScreen');
   function childPickerStatus(ch) {
     if (childNeedsPin(ch.id, false)) {
-      return { icon: '🔒', hint: `4자리 비밀번호로 입장${isChildPinDefault(ch.id) ? ' (처음 1234)' : ''}`, unlocked: false };
+      return { icon: '🔒 잠김', hint: `비밀번호 4자리${isChildPinDefault(ch.id) ? ' (처음 1234)' : ''}`, unlocked: false };
     }
-    return { icon: '🔓', hint: '이 기기에서 열림 · 누르면 바로 입장', unlocked: true };
+    return { icon: '🔓 열림', hint: '이 기기에서 열림 · 바로 입장', unlocked: true };
   }
   function renderChildPicker() {
     const list = document.getElementById('childPickerList');
@@ -2778,7 +2791,7 @@
       btn.type = 'button';
       btn.className = 'child-pick-card' + (status.unlocked ? ' unlocked' : '');
       btn.setAttribute('data-child-id', ch.id);
-      btn.setAttribute('aria-label', `${ch.name} 화면으로 입장 (${status.icon === '🔓' ? '열림' : '비밀번호 필요'})`);
+      btn.setAttribute('aria-label', `${ch.name} 화면으로 입장 (${status.unlocked ? '열림' : '비밀번호 필요'})`);
       const img = document.createElement('img');
       img.className = 'child-pick-avatar';
       img.src = rank.info.img;
