@@ -196,9 +196,13 @@
     font-size: 13px;
     font-weight: 700;
     padding: 7px 10px;
-    min-height: 36px;
+    min-height: 44px;
+    min-width: 44px;
     border-radius: 999px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .parent-btn {
     border: 1.5px solid var(--border);
@@ -443,6 +447,30 @@
   .wd-name { font-size: 12.5px; font-weight: 700; }
   .wd-price { font-size: 11.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
   .wd-item .btn { width: 100%; margin-top: 2px; }
+  .wd-item.locked { background: var(--bg-elevated); }
+  .wd-thumb { position: relative; }
+  .wd-new {
+    position: absolute; top: -4px; right: -6px;
+    font-size: 9px; font-weight: 800; letter-spacing: 0.3px; color: #fff;
+    background: var(--accent); border-radius: 999px; padding: 1px 5px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+  .wd-lock { font-size: 10.5px; color: var(--text-muted); font-weight: 600; line-height: 1.25; }
+  .wd-item .btn.wd-locked {
+    font-size: 10.5px; line-height: 1.25; white-space: normal;
+    min-height: 36px; padding: 5px 6px;
+    color: var(--text-muted); background: var(--bg-elevated);
+    border: 1.5px dashed var(--border);
+  }
+  .wd-unlock {
+    border: 1.5px solid rgba(201, 138, 30, 0.38);
+    background: var(--gold-soft);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px; line-height: 1.45; color: var(--text);
+  }
+  .wd-unlock b { color: var(--gold); }
   @keyframes floatChar {
     0%, 100% { transform: translateY(0px) scale(1) rotate(-1.2deg); }
     50% { transform: translateY(-7px) scale(1.045) rotate(1.4deg); }
@@ -851,6 +879,18 @@
   .p-row.col { flex-direction: column; align-items: stretch; gap: 6px; }
   .p-row-info { min-width: 0; flex: 1; }
   .p-row-title { font-weight: 700; font-size: 13px; line-height: 1.35; }
+  .p-past {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--accent);
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
   .p-acts { display: flex; gap: 6px; flex-shrink: 0; }
   .p-child { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 11px; margin-bottom: 8px; }
   .p-child:last-child { margin-bottom: 0; }
@@ -1580,7 +1620,7 @@
     </div>
     <div class="top-actions">
       <button id="soundToggleBtn" class="icon-btn" type="button" title="소리 끄기">🔊</button>
-      <button id="replayIntroBtn" class="icon-btn" type="button" title="첫 화면(모드 선택)">🚪 처음</button>
+      <button id="replayIntroBtn" class="icon-btn" type="button" title="첫 화면(모드 선택)으로 — 관리자 인증은 그대로 유지">🚪 처음</button>
       <span id="modeBadge" class="parent-btn" style="cursor:default;">자녀 모드</span>
     </div>
   </header>
@@ -1805,61 +1845,61 @@
   };
   const OUT_ITEMS = [
     // 눈·얼굴
-    { id: 'eyes_basic', cat: 'eyes', name: '그냥 눈', price: 0, emoji: '👀', svg: '' },
-    { id: 'eyes_sun', cat: 'eyes', name: '선글라스', price: 200, emoji: '🕶️',
+    { id: 'eyes_basic', cat: 'eyes', name: '그냥 눈', unlockLevel: 1, emoji: '👀', svg: '' },
+    { id: 'eyes_sun', cat: 'eyes', name: '선글라스', unlockLevel: 4, emoji: '🕶️',
       w: a => a.headW * 0.88, cx: a => a.headX, cy: a => a.eyeY,
       svg: '<svg viewBox="0 0 120 44"><g fill="#20242b"><rect x="6" y="8" width="46" height="28" rx="14"/><rect x="68" y="8" width="46" height="28" rx="14"/><rect x="48" y="16" width="24" height="6" rx="3"/><rect x="0" y="11" width="12" height="5" rx="2.5"/><rect x="108" y="11" width="12" height="5" rx="2.5"/></g><g fill="rgba(255,255,255,0.5)"><path d="M17 14 l13 0 -6.5 10 z"/><path d="M79 14 l13 0 -6.5 10 z"/></g></svg>' },
-    { id: 'eyes_round', cat: 'eyes', name: '동글안경', price: 150, emoji: '🤓',
+    { id: 'eyes_round', cat: 'eyes', name: '동글안경', unlockLevel: 2, emoji: '🤓',
       w: a => a.headW * 0.9, cx: a => a.headX, cy: a => a.eyeY + a.headW * 0.01,
       svg: '<svg viewBox="0 0 120 50"><g fill="rgba(255,255,255,0.16)" stroke="#bd8a2c" stroke-width="5"><circle cx="32" cy="25" r="17"/><circle cx="88" cy="25" r="17"/></g><path d="M49 25 h22" stroke="#bd8a2c" stroke-width="5" fill="none"/><path d="M14 22 l-12 4 M106 22 l12 4" stroke="#bd8a2c" stroke-width="4" fill="none"/></svg>' },
-    { id: 'eyes_sparkle', cat: 'eyes', name: '반짝눈', price: 100, emoji: '✨',
+    { id: 'eyes_sparkle', cat: 'eyes', name: '반짝눈', unlockLevel: 1, emoji: '✨',
       w: a => a.headW * 0.86, cx: a => a.headX, cy: a => a.eyeY,
       svg: '<svg viewBox="0 0 120 40"><g fill="#ffd76a" stroke="#c08a2e" stroke-width="1.5"><path d="M32 2 L38 14 L50 20 L38 26 L32 38 L26 26 L14 20 L26 14 Z"/><path d="M88 2 L94 14 L106 20 L94 26 L88 38 L82 26 L70 20 L82 14 Z"/></g><g fill="#fffdf4"><circle cx="32" cy="20" r="3.5"/><circle cx="88" cy="20" r="3.5"/></g></svg>' },
     // 수염·볼
-    { id: 'face_basic', cat: 'face', name: '깨끗한 얼굴', price: 0, emoji: '🙂', svg: '' },
-    { id: 'face_mustache', cat: 'face', name: '양반 콧수염', price: 150, emoji: '🥸',
+    { id: 'face_basic', cat: 'face', name: '깨끗한 얼굴', unlockLevel: 1, emoji: '🙂', svg: '' },
+    { id: 'face_mustache', cat: 'face', name: '양반 콧수염', unlockLevel: 3, emoji: '🥸',
       w: a => a.headW * 0.52, cx: a => a.headX, cy: a => a.mouthY - a.headW * 0.06,
       svg: '<svg viewBox="0 0 120 40"><path d="M60 16 C52 6, 32 6, 24 16 C16 26, 30 33, 40 30 C50 27, 56 22, 60 16 Z" fill="#3a2a1c"/><path d="M60 16 C68 6, 88 6, 96 16 C104 26, 90 33, 80 30 C70 27, 64 22, 60 16 Z" fill="#3a2a1c"/></svg>' },
-    { id: 'face_beard', cat: 'face', name: '장군 수염', price: 200, emoji: '🧔',
+    { id: 'face_beard', cat: 'face', name: '장군 수염', unlockLevel: 5, emoji: '🧔',
       w: a => a.headW * 0.64, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.12,
       svg: '<svg viewBox="0 0 120 90"><path d="M60 8 C50 1, 34 3, 28 11 C22 19, 34 25, 44 23 C52 21, 57 14, 60 8 Z" fill="#33241a"/><path d="M60 8 C70 1, 86 3, 92 11 C98 19, 86 25, 76 23 C68 21, 63 14, 60 8 Z" fill="#33241a"/><path d="M43 56 C47 50, 73 50, 77 56 C84 67, 75 86, 60 86 C45 86, 36 67, 43 56 Z" fill="#33241a"/></svg>' },
-    { id: 'face_blush', cat: 'face', name: '볼터치', price: 100, emoji: '😊',
+    { id: 'face_blush', cat: 'face', name: '볼터치', unlockLevel: 1, emoji: '😊',
       w: a => a.headW * 0.96, cx: a => a.headX, cy: a => (a.eyeY + a.mouthY) / 2 + a.headW * 0.03,
       svg: '<svg viewBox="0 0 120 30"><ellipse cx="24" cy="15" rx="18" ry="10" fill="#ff8f9e" opacity="0.45"/><ellipse cx="96" cy="15" rx="18" ry="10" fill="#ff8f9e" opacity="0.45"/></svg>' },
     // 모자·머리
-    { id: 'hat_basic', cat: 'hat', name: '민머리', price: 0, emoji: '🙂', svg: '' },
-    { id: 'hat_gat', cat: 'hat', name: '선비 갓', price: 300, emoji: '🎩',
+    { id: 'hat_basic', cat: 'hat', name: '민머리', unlockLevel: 1, emoji: '🙂', svg: '' },
+    { id: 'hat_gat', cat: 'hat', name: '선비 갓', unlockLevel: 4, emoji: '🎩',
       w: a => a.headW * 1.62, cx: a => a.headX, cy: a => a.headTop + a.headW * 0.12,
       svg: '<svg viewBox="0 0 160 92"><ellipse cx="80" cy="66" rx="78" ry="20" fill="#1d1a17"/><path d="M80 10 C96 10, 104 30, 104 52 L56 52 C56 30, 64 10, 80 10 Z" fill="#26221b"/><ellipse cx="80" cy="53" rx="24" ry="7" fill="#141210"/><path d="M56 58 C52 72, 48 79, 44 86" stroke="#d9c9a8" stroke-width="2.5" fill="none"/><path d="M104 58 C108 72, 112 79, 116 86" stroke="#d9c9a8" stroke-width="2.5" fill="none"/><ellipse cx="61" cy="50" rx="13" ry="6" fill="rgba(255,255,255,0.13)"/></svg>' },
-    { id: 'hat_eosa', cat: 'hat', name: '어사화', price: 250, emoji: '🌸',
+    { id: 'hat_eosa', cat: 'hat', name: '어사화', unlockLevel: 3, emoji: '🌸',
       w: a => a.headW * 0.52, cx: a => a.headX + a.headW * 0.32, cy: a => a.headTop + a.headW * 0.02,
       svg: '<svg viewBox="0 0 80 92"><path d="M40 90 C34 62, 30 40, 34 16" stroke="#3f7a3a" stroke-width="4" fill="none"/><g fill="#ff9ec2"><ellipse cx="34" cy="14" rx="10" ry="7" transform="rotate(-20 34 14)"/><ellipse cx="47" cy="12" rx="10" ry="7" transform="rotate(20 47 12)"/><ellipse cx="33" cy="25" rx="9" ry="6" transform="rotate(20 33 25)"/><ellipse cx="47" cy="26" rx="9" ry="6" transform="rotate(-20 47 26)"/></g><circle cx="40" cy="19" r="5" fill="#ffd76a"/><path d="M22 36 C13 32, 11 23, 16 19 C25 21, 29 29, 27 38 Z" fill="#4f9a44"/></svg>' },
-    { id: 'hat_jjokduri', cat: 'hat', name: '꽃족두리', price: 250, emoji: '👰',
+    { id: 'hat_jjokduri', cat: 'hat', name: '꽃족두리', unlockLevel: 2, emoji: '👰',
       w: a => a.headW * 0.64, cx: a => a.headX, cy: a => a.headTop + a.headW * 0.10,
       svg: '<svg viewBox="0 0 110 82"><path d="M14 62 C14 30, 34 10, 55 10 C76 10, 96 30, 96 62 Z" fill="#7a1f2b"/><rect x="10" y="58" width="90" height="11" rx="5" fill="#c9a02a"/><g fill="#ffd76a"><circle cx="40" cy="35" r="4"/><circle cx="55" cy="27" r="4"/><circle cx="70" cy="35" r="4"/><path d="M55 45 l6 9 -12 0 z"/></g></svg>' },
-    { id: 'hat_crown', cat: 'hat', name: '왕관', price: 500, emoji: '👑',
+    { id: 'hat_crown', cat: 'hat', name: '왕관', unlockLevel: 6, emoji: '👑',
       w: a => a.headW * 0.92, cx: a => a.headX, cy: a => a.headTop + a.headW * 0.07,
       svg: '<svg viewBox="0 0 120 82"><path d="M10 62 L18 20 L38 40 L60 10 L82 40 L102 20 L110 62 Z" fill="#f2c14b" stroke="#b8860b" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="58" width="104" height="13" rx="5" fill="#e0a92e" stroke="#b8860b" stroke-width="3"/><g fill="#e0484f"><circle cx="38" cy="65" r="3"/><circle cx="60" cy="65" r="3"/><circle cx="82" cy="65" r="3"/></g><g fill="#8fd1f2"><circle cx="60" cy="33" r="4"/></g><g fill="#fff6c8"><circle cx="18" cy="20" r="3"/><circle cx="102" cy="20" r="3"/><circle cx="60" cy="10" r="3"/></g></svg>' },
     // 장신구·옷 포인트
-    { id: 'acc_basic', cat: 'acc', name: '기본 차림', price: 0, emoji: '🙂', svg: '' },
-    { id: 'acc_scarf', cat: 'acc', name: '비단 목도리', price: 200, emoji: '🧣',
+    { id: 'acc_basic', cat: 'acc', name: '기본 차림', unlockLevel: 1, emoji: '🙂', svg: '' },
+    { id: 'acc_scarf', cat: 'acc', name: '비단 목도리', unlockLevel: 3, emoji: '🧣',
       w: a => a.headW * 0.82, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.30,
       svg: '<svg viewBox="0 0 120 62"><path d="M8 24 C30 8, 90 8, 112 24 C104 34, 90 41, 60 41 C30 41, 16 34, 8 24 Z" fill="#7fb6d8"/><path d="M100 34 C112 40, 117 53, 110 59 C102 55, 96 46, 96 38 Z" fill="#5f9dc4"/><path d="M20 24 C40 16, 80 16, 100 24" stroke="rgba(255,255,255,0.55)" stroke-width="2" fill="none"/></svg>' },
-    { id: 'acc_pouch', cat: 'acc', name: '복주머니', price: 150, emoji: '🧧',
+    { id: 'acc_pouch', cat: 'acc', name: '복주머니', unlockLevel: 2, emoji: '🧧',
       w: a => a.headW * 0.34, cx: a => a.headX + a.headW * 0.42, cy: a => a.mouthY + a.headW * 1.02,
       svg: '<svg viewBox="0 0 70 92"><path d="M14 30 C14 18, 56 18, 56 30 C66 44, 66 74, 35 84 C4 74, 4 44, 14 30 Z" fill="#c0392b"/><path d="M14 30 C24 24, 46 24, 56 30" stroke="#8e2a1f" stroke-width="4" fill="none"/><g fill="#ffd76a"><path d="M35 44 l6 10 -12 0 z"/><circle cx="35" cy="66" r="4"/></g><path d="M35 20 C32 10, 38 4, 44 6" stroke="#c9a02a" stroke-width="3" fill="none"/></svg>' },
-    { id: 'acc_fan', cat: 'acc', name: '부채', price: 200, emoji: '🪭',
+    { id: 'acc_fan', cat: 'acc', name: '부채', unlockLevel: 5, emoji: '🪭',
       w: a => a.headW * 0.58, cx: a => a.headX - a.headW * 0.52, cy: a => a.mouthY + a.headW * 0.80,
       svg: '<svg viewBox="0 0 100 112"><path d="M50 100 L14 40 C28 26, 72 26, 86 40 Z" fill="#f6efdd" stroke="#c9a02a" stroke-width="3"/><g stroke="#c9a02a" stroke-width="2"><path d="M50 100 L26 34"/><path d="M50 100 L38 28"/><path d="M50 100 L62 28"/><path d="M50 100 L74 34"/></g><path d="M14 40 C28 26, 72 26, 86 40" stroke="#b8860b" stroke-width="4" fill="none"/><circle cx="50" cy="100" r="5" fill="#c9a02a"/></svg>' },
     // 신발·발밑 이펙트
-    { id: 'shoes_basic', cat: 'shoes', name: '그냥 신발', price: 0, emoji: '👟', svg: '' },
-    { id: 'shoes_kkot', cat: 'shoes', name: '꽃신', price: 200, emoji: '👡',
+    { id: 'shoes_basic', cat: 'shoes', name: '그냥 신발', unlockLevel: 1, emoji: '👟', svg: '' },
+    { id: 'shoes_kkot', cat: 'shoes', name: '꽃신', unlockLevel: 2, emoji: '👡',
       w: a => a.headW * 0.74, cx: a => a.headX, cy: a => a.footY - a.headW * 0.02,
       svg: '<svg viewBox="0 0 120 42"><g fill="#e2577b"><path d="M8 25 C8 12, 44 12, 46 25 C46 31, 38 35, 26 35 C14 35, 8 31, 8 25 Z"/><path d="M74 25 C74 12, 110 12, 112 25 C112 31, 104 35, 92 35 C80 35, 74 31, 74 25 Z"/></g><g fill="#ffd76a"><circle cx="24" cy="21" r="4"/><circle cx="92" cy="21" r="4"/></g></svg>' },
-    { id: 'shoes_tiger', cat: 'shoes', name: '호랑이 가죽신', price: 250, emoji: '🐯',
+    { id: 'shoes_tiger', cat: 'shoes', name: '호랑이 가죽신', unlockLevel: 4, emoji: '🐯',
       w: a => a.headW * 0.8, cx: a => a.headX, cy: a => a.footY - a.headW * 0.02,
       svg: '<svg viewBox="0 0 120 46"><g fill="#d98326"><path d="M6 27 C6 10, 48 8, 50 27 C50 37, 38 41, 26 41 C14 41, 6 35, 6 27 Z"/><path d="M72 27 C72 10, 114 8, 116 27 C116 37, 104 41, 92 41 C80 41, 72 35, 72 27 Z"/></g><g stroke="#5a3512" stroke-width="3" fill="none"><path d="M16 17 l4 16"/><path d="M28 15 l2 20"/><path d="M82 17 l4 16"/><path d="M94 15 l2 20"/></g><g fill="#fff"><ellipse cx="18" cy="21" rx="6" ry="4" opacity="0.85"/><ellipse cx="84" cy="21" rx="6" ry="4" opacity="0.85"/></g></svg>' },
-    { id: 'shoes_aura', cat: 'shoes', name: '황금 발판', price: 400, emoji: '🌟',
+    { id: 'shoes_aura', cat: 'shoes', name: '황금 발판', unlockLevel: 6, emoji: '🌟',
       w: a => a.headW * 1.45, cx: a => a.headX, cy: a => a.footY + a.headW * 0.02,
       svg: '<svg viewBox="0 0 160 52"><defs><radialGradient id="gsAuraGrad"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/><stop offset="1" stop-color="#f0b93c" stop-opacity="0"/></radialGradient></defs><ellipse cx="80" cy="30" rx="76" ry="20" fill="url(#gsAuraGrad)"/><ellipse cx="80" cy="30" rx="52" ry="11" fill="#f6c96a" opacity="0.55"/><g fill="#fff3c4"><circle cx="24" cy="22" r="3"/><circle cx="136" cy="22" r="3"/><circle cx="80" cy="11" r="2.5"/></g></svg>' }
   ];
@@ -1887,42 +1927,74 @@
   function saveWardrobe(childId, w) {
     writeKey(`gs_wardrobe_${childId}`, { owned: w.owned || [], equipped: w.equipped || outfitDefaultEquipped() });
   }
-  function ownsOutfit(w, item) {
+  // 🏯 신분 단계별 자동 무료 해금 — 1단계는 처음부터, 2~6단계는 그 신분이 되면 저절로 열린다.
+  const OUTFIT_MAX_LEVEL = 6;
+  function outfitUnlockLevel(item) {
+    const n = Number(item && item.unlockLevel);
+    return isFinite(n) && n >= 1 ? Math.min(OUTFIT_MAX_LEVEL, Math.floor(n)) : 1;
+  }
+  function outfitRankInfo(gender, level) {
+    const lv = Math.max(1, Math.min(OUTFIT_MAX_LEVEL, Number(level) || 1));
+    try {
+      const r = RANKS.find(x => Number(x.level) === lv);
+      if (r) return r[gender === 'F' ? 'F' : 'M'];
+    } catch (_) {}
+    return { name: `${lv}단계`, img: '' };
+  }
+  function wardrobeChildOf(childId) {
+    try {
+      const c = (typeof getChildren === 'function' ? getChildren() : []).find(x => x && x.id === childId);
+      if (c) return c;
+    } catch (_) {}
+    return { id: childId, gender: 'M' };
+  }
+  // 지금 자녀의 신분 단계 (저장된 EXP 기준)
+  function wardrobeLevelOf(childId) {
+    try {
+      if (typeof getRankForExp === 'function') {
+        return getRankForExp(Number(getProfile(childId).exp || 0), wardrobeChildOf(childId).gender).level;
+      }
+    } catch (_) {}
+    return 1;
+  }
+  // 해금 여부: 지금 단계 ≥ 아이템 단계이거나, 예전에 산 기록(owned)이 있으면 계속 사용
+  function ownsOutfit(w, item, level) {
     if (!item) return false;
-    return Number(item.price) === 0 || (w.owned || []).includes(item.id);
+    const lv = Number(level) || 1;
+    if (outfitUnlockLevel(item) <= lv) return true;
+    return !!w && Array.isArray(w.owned) && w.owned.includes(item.id);
   }
-  // 🛒 구매: 자산에서 차감 + 장부에 `[꾸미기] 아이템 -가격원` 기록 + 옷장에 보관
-  function buyOutfit(childId, itemId) {
-    const item = outfitItem(itemId);
-    if (!item) return { ok: false, reason: 'no_item' };
-    const w = getWardrobe(childId);
-    if (Number(item.price) <= 0) return { ok: false, reason: 'free' };
-    if (ownsOutfit(w, item)) return { ok: false, reason: 'already' };
-    const p = getProfile(childId);
-    const asset = Number(p.asset || 0);
-    if (!isFinite(asset) || asset < item.price) return { ok: false, reason: 'poor', asset, need: item.price - asset };
-    p.asset = asset - item.price;
-    saveProfile(childId, p);
-    w.owned = (w.owned || []).concat([item.id]);
-    w.equipped[item.cat] = item.id;
-    saveWardrobe(childId, w);
-    const led = getLedger(childId);
-    led.unshift({
-      title: `[꾸미기] ${item.name} -${won(item.price)}`,
-      note: `치장 상점 구매 · ${todayStr()}`,
-      delta: -item.price,
-      date: todayStr(),
-      ts: Date.now()
-    });
-    saveLedger(childId, led);
-    return { ok: true, asset: p.asset, item };
+  function outfitLegacyOwned(w, item, level) {
+    return !!w && Array.isArray(w.owned) && w.owned.includes(item.id) && outfitUnlockLevel(item) > (Number(level) || 1);
   }
-  // 👗 장착 / 해제 (산 아이템은 언제든 자유롭게)
+  // 승급 시 새로 열린 아이템 (알림 문구용)
+  function outfitNewlyUnlocked(prevLevel, newLevel) {
+    const p = Number(prevLevel) || 1, n = Number(newLevel) || p;
+    if (n <= p) return [];
+    return OUT_ITEMS.filter(i => outfitUnlockLevel(i) > p && outfitUnlockLevel(i) <= n)
+      .map(i => ({ id: i.id, name: i.name, level: outfitUnlockLevel(i) }));
+  }
+  function outfitUnlockMessage(prevLevel, newLevel) {
+    const list = outfitNewlyUnlocked(prevLevel, newLevel);
+    if (!list.length) return '';
+    const names = list.slice(0, 3).map(i => i.name).join(', ');
+    return ` · 🎨 꾸미기 ${list.length}종 무료 해금: ${names}${list.length > 3 ? ' 외' : ''}`;
+  }
+  // 🔒 아직 못 연 아이템 안내 문구 — 자녀 신분명까지 정확히
+  function outfitLockText(gender, level) {
+    const lv = Math.max(1, Math.min(OUTFIT_MAX_LEVEL, Number(level) || 1));
+    return `🔒 ${lv}단계(${outfitRankInfo(gender, lv).name}) 달성 시 무료 해금`;
+  }
+  // 👗 장착 / 해제 — 지금 신분에서 열린 아이템은 돈 없이 바로
   function equipOutfit(childId, itemId) {
     const item = outfitItem(itemId);
     if (!item) return { ok: false, reason: 'no_item' };
     const w = getWardrobe(childId);
-    if (!ownsOutfit(w, item)) return { ok: false, reason: 'locked' };
+    const level = wardrobeLevelOf(childId);
+    if (!ownsOutfit(w, item, level)) {
+      const gender = wardrobeChildOf(childId).gender;
+      return { ok: false, reason: 'locked', level, unlockLevel: outfitUnlockLevel(item), lockText: outfitLockText(gender, outfitUnlockLevel(item)) };
+    }
     w.equipped[item.cat] = item.id;
     saveWardrobe(childId, w);
     return { ok: true, w };
@@ -1992,11 +2064,40 @@
     h.textContent = '🎨 캐릭터 꾸미기';
     card.appendChild(h);
 
+    const level = rank.level;
+    const unlockedCount = OUT_ITEMS.filter(i => ownsOutfit(w, i, level)).length;
     const sub = document.createElement('div');
     sub.className = 'bingo-hint';
     sub.style.textAlign = 'left';
-    sub.textContent = `한 번 산 아이템은 내 옷장에 영구 보관돼요 · 지금 보유 자산 ${won(profile.asset || 0)}`;
+    sub.textContent = `돈으로 사지 않아요 — 신분이 오르면 저절로 무료 해금! · 지금 ${level}단계 ${rank.info.name} · ${unlockedCount}/${OUT_ITEMS.length}종 열림`;
     card.appendChild(sub);
+
+    // 🎁 이번 단계에서 열린 아이템 · 다음 단계 미리보기
+    const unlockBox = document.createElement('div');
+    unlockBox.className = 'wd-unlock';
+    const nowOpen = OUT_ITEMS.filter(i => outfitUnlockLevel(i) === level);
+    const nextInfo = rank.next;
+    const nextOpen = nextInfo ? OUT_ITEMS.filter(i => outfitUnlockLevel(i) === nextInfo.level) : [];
+    if (level === 1) {
+      unlockBox.innerHTML = `🎁 처음부터 <b>${nowOpen.length}종</b>이 열려 있어요 (${nowOpen.map(i => i.name).join(', ')}).`;
+    } else {
+      unlockBox.innerHTML = `🎉 <b>${level}단계 ${rank.info.name}</b> 승급으로 <b>${nowOpen.length}종</b>이 새로 열렸어요!`
+        + (nowOpen.length ? ` (${nowOpen.map(i => i.name).join(', ')})` : '');
+    }
+    if (nextInfo) {
+      const n2 = document.createElement('div');
+      n2.style.marginTop = '3px';
+      n2.textContent = nextOpen.length
+        ? `⏭ 다음 ${nextInfo.level}단계(${nextInfo.info.name})가 되면 ${nextOpen.length}종 더: ${nextOpen.map(i => i.name).join(', ')}`
+        : `⏭ 다음 ${nextInfo.level}단계(${nextInfo.info.name})에서도 새 꾸미기는 없어요`;
+      unlockBox.appendChild(n2);
+    } else {
+      const n2 = document.createElement('div');
+      n2.style.marginTop = '3px';
+      n2.textContent = '👑 최고 신분이에요 — 모든 꾸미기 아이템이 열렸어요!';
+      unlockBox.appendChild(n2);
+    }
+    card.appendChild(unlockBox);
 
     // 미리보기 (지금 입은 모습)
     const pv = document.createElement('div');
@@ -2043,9 +2144,12 @@
     grid.className = 'wd-grid';
     OUT_ITEMS.filter(i => i.cat === outfitCat).forEach(item => {
       const equippedHere = w.equipped[outfitCat] === item.id;
-      const owned = ownsOutfit(w, item);
+      const itemLevel = outfitUnlockLevel(item);
+      const owned = ownsOutfit(w, item, level);
+      const legacy = outfitLegacyOwned(w, item, level);
+      const justUnlocked = owned && !legacy && itemLevel === level && level > 1;
       const cell = document.createElement('div');
-      cell.className = 'wd-item' + (equippedHere ? ' equipped' : '');
+      cell.className = 'wd-item' + (equippedHere ? ' equipped' : '') + (owned ? '' : ' locked');
       const thumb = document.createElement('div');
       thumb.className = 'wd-thumb';
       if (item.svg) thumb.innerHTML = item.svg;
@@ -2055,18 +2159,28 @@
         none.textContent = '기본';
         thumb.appendChild(none);
       }
+      if (justUnlocked) {
+        const nb = document.createElement('span');
+        nb.className = 'wd-new';
+        nb.textContent = 'NEW';
+        thumb.appendChild(nb);
+      }
       const nm = document.createElement('div');
       nm.className = 'wd-name';
       nm.textContent = item.name;
-      const price = document.createElement('div');
-      price.className = 'wd-price';
-      price.textContent = item.price === 0 ? '무료' : (owned ? '보관 중' : won(item.price));
+      const lvNote = document.createElement('div');
+      lvNote.className = 'wd-lock';
+      lvNote.textContent = legacy
+        ? '예전 구매 아이템 · 계속 사용'
+        : (owned
+          ? (itemLevel <= 1 ? '처음부터 무료' : `${itemLevel}단계 해금 · 무료`)
+          : `🔒 ${itemLevel}단계(${outfitRankInfo(activeChild.gender, itemLevel).name})에서 해금`);
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn btn-sm ' + (equippedHere ? 'btn-soft' : 'btn-primary');
+      btn.className = 'btn btn-sm ' + (owned && !equippedHere ? 'btn-primary' : 'btn-soft');
       if (equippedHere) {
-        if (item.price === 0) {
+        if (!item.svg) {
           btn.textContent = '착용 중';
           btn.className = 'btn btn-sm btn-soft';
           btn.disabled = true;
@@ -2080,47 +2194,45 @@
           };
         }
       } else if (owned) {
-        btn.textContent = '장착';
+        btn.textContent = legacy ? '장착 (예전 구매)' : '무료로 장착';
         btn.onclick = () => {
-          equipOutfit(activeChild.id, item.id);
+          const r = equipOutfit(activeChild.id, item.id);
+          if (!r.ok) { showToast(r.reason === 'locked' ? (r.lockText || '아직 열리지 않았어요') : '장착하지 못했어요'); return; }
           render();
-          showToast(`🎨 ${item.name} 장착!`);
+          showToast(`🎨 ${item.name} 장착! (무료)`);
         };
       } else {
-        btn.textContent = `${won(item.price)} 구매`;
+        // 🔒 아직 달성하지 못한 단계 — 누르면 잠금 안내만
+        btn.textContent = outfitLockText(activeChild.gender, itemLevel);
+        btn.className = 'btn btn-sm wd-locked';
         btn.onclick = () => {
-          const asset = Number(getProfile(activeChild.id).asset || 0);
-          if (asset < item.price) {
-            showToast(`자산이 ${won(item.price - asset)} 부족해요 (보유 ${won(asset)})`);
-            return;
-          }
-          openConfirm('🎨 아이템 구매', `${activeChild.name}의 자산에서 ${won(item.price)}이 빠져요. [${item.name}] 구매할까요?`, () => {
-            const r = buyOutfit(activeChild.id, item.id);
-            if (!r.ok) {
-              if (r.reason === 'poor') showToast(`자산이 ${won(r.need)} 부족해요`);
-              else if (r.reason === 'already') showToast('이미 가지고 있는 아이템이에요');
-              else showToast('구매하지 못했어요');
-              return;
-            }
-            render();
-            burstCelebration(false);
-            showToast(`🎨 ${item.name} 구매 완료! 자산 -${won(item.price)}`);
-          });
+          showToast(`🔒 ${itemLevel}단계(${outfitRankInfo(activeChild.gender, itemLevel).name})가 되면 [${item.name}]이 무료로 열려요 · 지금 ${level}단계 ${rank.info.name}`);
         };
       }
 
       cell.appendChild(thumb);
       cell.appendChild(nm);
-      cell.appendChild(price);
+      cell.appendChild(lvNote);
       cell.appendChild(btn);
       grid.appendChild(cell);
     });
     card.appendChild(grid);
 
+    // 이 카테고리의 다음 해금 안내
+    const nextInCat = OUT_ITEMS.filter(i => i.cat === outfitCat && outfitUnlockLevel(i) > level)
+      .sort((a, b) => outfitUnlockLevel(a) - outfitUnlockLevel(b))[0];
+    const catTip = document.createElement('div');
+    catTip.className = 'home-tip';
+    catTip.style.textAlign = 'left';
+    catTip.textContent = nextInCat
+      ? `⏭ 이 카테고리 다음 해금: ${outfitUnlockLevel(nextInCat)}단계(${outfitRankInfo(activeChild.gender, outfitUnlockLevel(nextInCat)).name})에 [${nextInCat.name}]`
+      : '✅ 이 카테고리 아이템은 지금 모두 열려 있어요.';
+    card.appendChild(catTip);
+
     const tip = document.createElement('div');
     tip.className = 'home-tip';
     tip.style.textAlign = 'left';
-    tip.textContent = '구매한 아이템은 장부에 남고, 가족 폰에도 바로 동기화돼요.';
+    tip.textContent = '아이템은 돈으로 사지 않아요. 신분이 오를 때마다 자동으로 열리고, 가족 폰에도 바로 동기화돼요.';
     card.appendChild(tip);
   }
   // ===== 🎨 꾸미기 끝 =====
@@ -2432,16 +2544,32 @@
     if (m.some(c => c.status === 'approved')) return 'done';
     return 'open';
   }
+  // 🧹 데이터가 무한히 쌓이지 않게: 대기 중 보고는 모두, 끝난 보고는 최근 90일만 남긴다
+  const CLAIM_KEEP_DAYS = 90;
+  const LEDGER_KEEP_MAX = 200;
+  function olderThanDays(dateStr, days) {
+    const t = Date.parse(String(dateStr || '') + 'T00:00:00+09:00');
+    if (!isFinite(t)) return false;
+    return (Date.now() - t) > Number(days || 0) * 86400000;
+  }
+  function saveClaims(id, list) {
+    const src = Array.isArray(list) ? list.filter(c => c && typeof c === 'object') : [];
+    const kept = src.filter(c => c.status === 'pending'
+      || !olderThanDays(c.reviewedOn || c.approvedOn || c.date, CLAIM_KEEP_DAYS));
+    writeKey(`gs_claims_${id}`, kept);
+  }
   function getClaims(id) {
     const raw = readKey(`gs_claims_${id}`, []);
     return Array.isArray(raw) ? raw.filter(c => c && typeof c === 'object') : [];
   }
-  function saveClaims(id, list) { writeKey(`gs_claims_${id}`, list); }
   function getLedger(id) {
     const raw = readKey(`gs_ledger_${id}`, []);
     return Array.isArray(raw) ? raw.filter(e => e && typeof e === 'object') : [];
   }
-  function saveLedger(id, list) { writeKey(`gs_ledger_${id}`, list); }
+  // 🧹 장부는 최근 200건만 저장(화면은 그중 15건 표시)
+  function saveLedger(id, list) {
+    writeKey(`gs_ledger_${id}`, Array.isArray(list) ? list.filter(e => e && typeof e === 'object').slice(0, LEDGER_KEEP_MAX) : []);
+  }
 
   // ===== 🏦 장부 가계부: 거상 자산 · 부모님께 맡긴 현금 · 저축 금고 =====
   //  · 거상 자산(gs_profile_{id}.asset) = 미션·녹봉·대결·주식·꾸미기로 움직이는 게임 돈 (세금 대상)
@@ -2557,6 +2685,17 @@
     if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
     target.status = 'rejected';
     target.reviewedOn = todayStr();
+    saveCashReqs(childId, list);
+    return { ok: true, amount: Number(target.amount) || 0, type: target.type, memo: target.memo };
+  }
+
+  // ↩️ 자녀가 스스로 신청 취소 — 부모 확인 전(pending)에만, 잔액은 그대로
+  function cancelCashRequest(childId, reqId) {
+    const list = getCashReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'canceled';
+    target.canceledOn = todayStr();
     saveCashReqs(childId, list);
     return { ok: true, amount: Number(target.amount) || 0, type: target.type, memo: target.memo };
   }
@@ -2767,7 +2906,9 @@
       const lp = getProfile(lid);
       const lNet = getDailyNet(lid);
       const roomLoss = Math.max(0, DAILY_CAP + lNet);
-      const canLose = Math.min(w, roomLoss, remainingWinRoom);
+      // 🛡️ 대결 내기 패배로 거상 자산이 0원 밑으로 내려가지 않게(벌금·세금은 별도)
+      const assetFloor = Math.max(0, Number(lp.asset || 0));
+      const canLose = Math.min(w, roomLoss, remainingWinRoom, assetFloor);
       if (canLose > 0) {
         lp.asset = Number(lp.asset || 0) - canLose;
         saveProfile(lid, lp);
@@ -3045,11 +3186,13 @@
     confirmCallback = onOk;
     confirmModal.classList.add('open');
   }
-  document.getElementById('confirmCancelBtn').onclick = () => { confirmModal.classList.remove('open'); confirmCallback = null; };
+  document.getElementById('confirmCancelBtn').onclick = () => { confirmCallback = null; confirmModal.classList.remove('open'); };
   document.getElementById('confirmOkBtn').onclick = () => {
-    confirmModal.classList.remove('open');
-    if (confirmCallback) confirmCallback();
+    // 콜백 안에서 다시 openConfirm 을 열 수 있도록(2중 확인) 먼저 비우고 실행한다
+    const cb = confirmCallback;
     confirmCallback = null;
+    confirmModal.classList.remove('open');
+    if (cb) cb();
   };
 
   const pinModal = document.getElementById('pinModal');
@@ -3348,7 +3491,7 @@
     if (amt < STOCK_MIN_BUY) return { ok: false, msg: `${STOCK_MIN_BUY}원 이상부터 투자할 수 있어요` };
     if (amt > cashNow) return { ok: false, msg: `보유 자산(${won(cashNow)})보다 많이 살 수 없어요` };
     const maxNow = stockRoom(cashNow, st.invested);
-    if (amt > maxNow) return { ok: false, msg: (maxNow > 0 ? `총 자산의 50%까지만 투자할 수 있어요 (최대 ${won(maxNow)})` : '이미 총 자산의 50%를 투자하고 있어요') };
+    if (amt > maxNow) return { ok: false, msg: (maxNow > 0 ? `거상 자산 기준 최대 50%까지만 투자할 수 있어요 (최대 ${won(maxNow)})` : '이미 거상 자산 기준 50%를 투자하고 있어요') };
     const newInvested = st.invested + amt;
     const newAvg = st.invested > 0 && st.avgIndex > 0
       ? (st.invested * st.avgIndex + amt * idxNow) / newInvested
@@ -3492,7 +3635,7 @@
     capNote.style.marginBottom = '10px';
     capNote.textContent = noCash
       ? '🛡️ 보유 자산이 있어야 투자할 수 있어요. (자산이 0원 이하면 매수할 수 없어요)'
-      : `🛡️ 투자 한도: 총 자산(${won(cash + stock.invested)})의 50%까지 · 지금 ${won(room)} 더 투자할 수 있어요.`;
+      : `🛡️ 투자 한도: 거상 자산 기준 최대 50% (현금 ${won(cash)} + 투자 원금 ${won(stock.invested)} = ${won(cash + stock.invested)}의 50%) · 지금 ${won(room)} 더 투자할 수 있어요.`;
     if (noCash) capNote.style.color = 'var(--accent)';
     card.appendChild(capNote);
 
@@ -3869,16 +4012,41 @@
         const m = document.createElement('div');
         m.className = 'log-meta';
         const st = r.status === 'approved' ? '승인 완료'
-          : r.status === 'rejected' ? '거절됨 (변동 없음)' : '부모님 확인 중';
+          : r.status === 'rejected' ? '거절됨 (변동 없음)'
+            : r.status === 'canceled' ? '내가 취소함' : '부모님 확인 중';
         m.textContent = `${r.date} · ${st}`;
         left.appendChild(t);
         left.appendChild(m);
+        const rightWrap = document.createElement('div');
+        rightWrap.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:4px;';
         const right = document.createElement('strong');
         right.style.fontSize = '12px';
-        right.style.color = r.status === 'approved' ? 'var(--jade)' : r.status === 'rejected' ? 'var(--text-muted)' : 'var(--gold)';
-        right.textContent = r.status === 'approved' ? '완료' : r.status === 'rejected' ? '거절' : '대기';
+        right.style.color = r.status === 'approved' ? 'var(--jade)' : r.status === 'pending' ? 'var(--gold)' : 'var(--text-muted)';
+        right.textContent = r.status === 'approved' ? '완료' : r.status === 'rejected' ? '거절' : r.status === 'canceled' ? '취소' : '대기';
+        rightWrap.appendChild(right);
+        if (r.status === 'pending') {
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn btn-soft btn-sm';
+          cancelBtn.style.fontSize = '10.5px';
+          cancelBtn.style.minHeight = '34px';
+          cancelBtn.style.padding = '4px 8px';
+          cancelBtn.textContent = '↩️ 신청 취소';
+          cancelBtn.onclick = () => {
+            openConfirm(
+              '신청 취소',
+              `부모님이 아직 확인하지 않은 신청이에요.\n[${r.type === 'out' ? '꺼내기' : '맡기기'} · ${r.memo} ${won(r.amount)}] 신청을 취소할까요?`,
+              () => {
+                const res = cancelCashRequest(childId, r.id);
+                render();
+                showToast(res.ok ? '↩️ 신청을 취소했어요' : '이미 처리된 신청은 취소할 수 없어요');
+              }
+            );
+          };
+          rightWrap.appendChild(cancelBtn);
+        }
         row.appendChild(left);
-        row.appendChild(right);
+        row.appendChild(rightWrap);
         cashBox.appendChild(row);
       });
     }
@@ -4340,12 +4508,13 @@
       msgWrap.style.gap = '8px';
       const msgIn = document.createElement('input');
       msgIn.placeholder = '가족에게 보낼 말 입력...';
+      msgIn.maxLength = 200;
       const sendBtn = document.createElement('button');
       sendBtn.type = 'button';
       sendBtn.className = 'btn btn-primary';
       sendBtn.textContent = '전송';
       const doSend = () => {
-        const txt = msgIn.value.trim();
+        const txt = msgIn.value.replace(/\s+/g, ' ').trim().slice(0, 200);
         if (!txt) return;
         const d = new Date();
         const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -5549,7 +5718,7 @@ zoo:동물원`;
         const r = st.result || {};
         if (r.ok) {
           burstCelebration(true);
-          showToast(`🎉 통과! 자산 +${won(r.reward)} · +${r.exp} EXP` + (r.promoted ? ` · ${r.rankName} 승진!` : ''));
+          showToast(`🎉 통과! 자산 +${won(r.reward)} · +${r.exp} EXP` + (r.promoted ? ` · ${r.rankName} 승진!` : '') + (r.promoted ? outfitUnlockMessage(r.prevLevel, r.level) : ''));
         } else if (r.reason === 'capped') {
           showToast('오늘 보상 2회를 다 받아 연습으로 기록됐어요.');
         } else if (r.reason === 'fail') {
@@ -5668,6 +5837,10 @@ zoo:동물원`;
       box.appendChild(el('div', 'vocab-result-line' + (r.ok ? ' good' : ''), line));
       if (r.ok && r.promoted) {
         box.appendChild(el('div', 'vocab-result-line good', `🏯 신분 상승! 이제 ${r.rankName}이에요.`));
+        const newClothes = outfitNewlyUnlocked(r.prevLevel, r.level);
+        if (newClothes.length) {
+          box.appendChild(el('div', 'vocab-result-line good', `🎨 꾸미기 ${newClothes.length}종이 무료 해금됐어요: ${newClothes.map(i => i.name).join(', ')}`));
+        }
       }
 
       const note = el('div', 'vocab-note');
@@ -6686,11 +6859,17 @@ zoo:동물원`;
     lockB.type = 'button';
     lockB.className = 'btn btn-soft btn-sm p-lock-btn';
     lockB.textContent = '🔒 잠금';
-    lockB.title = '관리자 모드를 잠그고 첫 화면으로 돌아가기';
+    lockB.title = '이 기기의 관리자 인증을 지우고 첫 화면으로 (다음엔 PIN 다시 입력)';
     lockB.onclick = () => {
-      setParentAuthed(false);
-      showIntroScreen();
-      showToast('🔒 관리자 모드를 잠갔어요 · 첫 화면으로 돌아왔어요');
+      openConfirm(
+        '🔒 관리자 잠금',
+        '이 기기에 저장된 관리자 인증을 지워요.\n다음에 [👑 엄마·아빠 관리자 입장]을 누르면 관리자 PIN을 다시 물어요.\n(첫 화면만 보고 싶으면 🚪 처음 을 누르면 인증은 그대로 유지돼요.)',
+        () => {
+          setParentAuthed(false);
+          showIntroScreen();
+          showToast('🔒 관리자 인증을 지웠어요 · 다음엔 PIN을 다시 물어요');
+        }
+      );
     };
     head.appendChild(headText);
     head.appendChild(lockB);
@@ -6745,6 +6924,15 @@ zoo:동물원`;
         const c = it.c;
         const reward = Number(c.reward != null ? c.reward : MISSION_BONUS) || 0;
         title.textContent = `📜 ${ch.name} · ${c.title}`;
+        // 🕰️ 매일 미션을 어제 날짜로 보고한 건은 눈에 띄게 표시(자정 넘겨 승인하는 경우)
+        const mDef = getMissions().find(mm => mm && mm.id === c.missionId);
+        const isDailyClaim = !(mDef && mDef.freq === 'once');
+        if (isDailyClaim && c.date !== todayStr()) {
+          const pastBadge = document.createElement('span');
+          pastBadge.className = 'p-past';
+          pastBadge.textContent = `🕰️ 지난 날짜 보고 (${c.date})`;
+          title.appendChild(pastBadge);
+        }
         meta.textContent = `${c.date} · +${Number(c.exp) || 0} EXP · 자산 +${won(reward)}`;
         const ok = document.createElement('button');
         ok.type = 'button';
@@ -6763,7 +6951,7 @@ zoo:동물원`;
           render();
           burstCelebration(r.promoted);
           showToast(r.promoted
-            ? `🎉 ${ch.name} [${r.rankName}] 진급! 자산 +${won(r.reward)} 적립`
+            ? `🎉 ${ch.name} [${r.rankName}] 진급! 자산 +${won(r.reward)} 적립` + outfitUnlockMessage(r.prevLevel, r.level)
             : `${ch.name} 미션 승인! 자산 +${won(r.reward)} (+${r.exp} EXP)`);
         };
         const no = document.createElement('button');
@@ -6841,7 +7029,7 @@ zoo:동물원`;
           render();
           burstCelebration(newRank.level > prevLevel);
           showToast(newRank.level > prevLevel
-            ? `🎁 ${ch.name} ${won(amount)} 보상! [${newRank.info.name}] 진급`
+            ? `🎁 ${ch.name} ${won(amount)} 보상! [${newRank.info.name}] 진급` + outfitUnlockMessage(prevLevel, newRank.level)
             : `🎁 ${ch.name}에게 ${won(amount)} 보상 지급 (+30 EXP)`);
         };
         const hold = document.createElement('button');
@@ -7051,50 +7239,83 @@ zoo:동물원`;
     pTitle.textContent = `💰 ${activeChild.name} 주간 녹봉 · 세금`;
     paySub.appendChild(pTitle);
 
-    const payBtn = document.createElement('button');
-    payBtn.type = 'button';
-    payBtn.className = 'btn btn-primary';
-    payBtn.style.width = '100%';
-    payBtn.style.marginBottom = '8px';
-    payBtn.textContent = `💸 주간 녹봉 지급 (${won(totalSalary)})`;
     const paidDaysAgo = profile.lastSalaryOn ? daysSinceDate(profile.lastSalaryOn) : 9999;
     const paidThisWeek = paidDaysAgo >= 0 && paidDaysAgo < 7;
+    // 🗓️ 이번 주에 이미 지급했으면 기본 지급은 잠그고, 예외 지급만 2중 확인으로
+    const salaryPay = () => {
+      const p = getProfile(activeChild.id);
+      p.asset = Number(p.asset || 0) + totalSalary;
+      p.monthBonus = 0;
+      p.lastSalaryOn = todayStr();
+      p.lastSalaryAmount = totalSalary;
+      saveProfile(activeChild.id, p);
+      const led = getLedger(activeChild.id);
+      led.unshift({
+        title: `주간 녹봉 지급 (${rank.info.name})`,
+        note: `기본 녹봉 ${won(baseMonth)}` + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '') + ` · ${todayStr()}`,
+        delta: totalSalary,
+        cat: 'game',
+        date: todayStr(),
+        ts: Date.now()
+      });
+      saveLedger(activeChild.id, led);
+      render();
+      showToast(`${activeChild.name} 거상 자산에 ${won(totalSalary)} 지급!`);
+    };
+    const payBtn = document.createElement('button');
+    payBtn.type = 'button';
+    payBtn.className = paidThisWeek ? 'btn btn-soft' : 'btn btn-primary';
+    payBtn.style.width = '100%';
+    payBtn.style.marginBottom = '8px';
+    payBtn.textContent = paidThisWeek
+      ? `✅ 이번 주 지급 완료 (${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)})`
+      : `💸 주간 녹봉 지급 (${won(totalSalary)})`;
+    if (paidThisWeek) {
+      payBtn.disabled = true;
+      payBtn.style.opacity = '0.72';
+    }
     payBtn.onclick = () => {
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 녹봉을 지급할 수 있어요'); return; }
+      if (paidThisWeek) return;
       openConfirm(
         '주간 녹봉 지급',
         `${activeChild.name}(${rank.info.name})에게 주간 녹봉 ${won(baseMonth)}`
         + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
-        + ` = 총 ${won(totalSalary)}을 거상 자산에 더할까요?`
-        + (paidThisWeek ? `\n⚠️ 이번 주에 이미 지급했어요 (${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)}). 한 번 더 지급할까요?` : ''),
-        () => {
-          const p = getProfile(activeChild.id);
-          p.asset = Number(p.asset || 0) + totalSalary;
-          p.monthBonus = 0;
-          p.lastSalaryOn = todayStr();
-          p.lastSalaryAmount = totalSalary;
-          saveProfile(activeChild.id, p);
-          const led = getLedger(activeChild.id);
-          led.unshift({
-            title: `주간 녹봉 지급 (${rank.info.name})`,
-            note: `기본 녹봉 ${won(baseMonth)}` + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '') + ` · ${todayStr()}`,
-            delta: totalSalary,
-            cat: 'game',
-            date: todayStr(),
-            ts: Date.now()
-          });
-          saveLedger(activeChild.id, led);
-          render();
-          showToast(`${activeChild.name} 거상 자산에 ${won(totalSalary)} 지급!`);
-        }
+        + ` = 총 ${won(totalSalary)}을 거상 자산에 더할까요?`,
+        salaryPay
       );
     };
     paySub.appendChild(payBtn);
+
+    if (paidThisWeek) {
+      const againBtn = document.createElement('button');
+      againBtn.type = 'button';
+      againBtn.className = 'btn btn-soft btn-sm';
+      againBtn.style.width = '100%';
+      againBtn.style.marginBottom = '8px';
+      againBtn.style.fontSize = '11.5px';
+      againBtn.textContent = `🔁 이번 주에 한 번 더 지급 (${won(totalSalary)}) · 예외`;
+      againBtn.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 녹봉을 지급할 수 있어요'); return; }
+        openConfirm(
+          '🔁 주간 녹봉 예외 지급',
+          `${activeChild.name}에게 이번 주 녹봉을 이미 지급했어요 (${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)}).\n그래도 ${won(totalSalary)}을 한 번 더 더할까요?`,
+          () => {
+            openConfirm(
+              '정말 한 번 더 지급할까요?',
+              `보통은 주 1회만 지급해요. 이대로 지급하면 이번 주 녹봉이 두 번 들어가요.\n지급 금액: ${won(totalSalary)}`,
+              salaryPay
+            );
+          }
+        );
+      };
+      paySub.appendChild(againBtn);
+    }
     const payNote = document.createElement('div');
     payNote.className = 'bank-desc';
     payNote.style.margin = '0 0 8px';
     payNote.textContent = paidThisWeek
-      ? `이번 주 지급 기록: ${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)} (한 번 더 지급하면 또 더해져요)`
+      ? `이번 주 지급 기록: ${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)} — 중복 지급을 막기 위해 기본 지급이 잠겨 있어요.`
       : '이번 주에는 아직 녹봉을 지급하지 않았어요.';
     paySub.appendChild(payNote);
 
@@ -7211,9 +7432,14 @@ zoo:동물원`;
     addBtn.className = 'btn btn-accent';
     addBtn.textContent = '+ 미션 추가하기';
     addBtn.onclick = () => {
-      const t = titleIn.value.trim();
+      const t = titleIn.value.replace(/\s+/g, ' ').trim();
       if (!t) { showToast('미션 내용을 입력해 주세요'); return; }
       const list = getMissions();
+      const norm = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (list.some(m => norm(m.title) === norm(t))) {
+        showToast(`같은 내용의 미션이 이미 있어요: ${t}`);
+        return;
+      }
       list.push({ id: 'm_' + Date.now(), title: t, exp: Math.max(5, parseInt(expIn.value, 10) || 30), freq: freqSel.value });
       writeKey('gs_missions', list);
       render();
@@ -7235,9 +7461,15 @@ zoo:동물원`;
       del.className = 'btn btn-soft btn-sm';
       del.textContent = '삭제';
       del.onclick = () => {
-        writeKey('gs_missions', getMissions().filter(x => x.id !== m.id));
-        render();
-        showToast('미션을 삭제했어요');
+        openConfirm(
+          '📝 미션 삭제',
+          `[${m.title}] 미션을 삭제할까요?\n지금까지의 보고·승인 기록과 받은 용돈은 그대로 남아요.`,
+          () => {
+            writeKey('gs_missions', getMissions().filter(x => x.id !== m.id));
+            render();
+            showToast('미션을 삭제했어요');
+          }
+        );
       };
       row.appendChild(left);
       row.appendChild(del);
@@ -7518,7 +7750,7 @@ zoo:동물원`;
       render();
       burstCelebration(nr.level > prevLevel);
       showToast(nr.level > prevLevel
-        ? `🎁 ${ch.name} ${won(amount)} 보상! [${nr.info.name}] 진급`
+        ? `🎁 ${ch.name} ${won(amount)} 보상! [${nr.info.name}] 진급` + outfitUnlockMessage(prevLevel, nr.level)
         : `🎁 ${ch.name}에게 ${won(amount)} 보상 (+30 EXP)`);
     };
     row.appendChild(fineB);
