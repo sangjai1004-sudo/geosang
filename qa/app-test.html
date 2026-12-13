@@ -1520,6 +1520,8 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
   var _get = Storage.prototype.getItem, _set = Storage.prototype.setItem;
   var mem = seed;
   try { var saved = _get.call(sessionStorage, '__qa_mem'); if (saved) mem = JSON.parse(saved); } catch (e) {}
+  /* QA 전용: ?fresh=1 이면 저장된 QA 상태를 버리고 처음(스플래시)부터 시작한다 */
+  if (location.search.indexOf('fresh=1') >= 0) { mem = JSON.parse(JSON.stringify(seed)); try { _set.call(sessionStorage, '__qa_mem', JSON.stringify(mem)); } catch (e) {} }
   function persist(){ try { _set.call(sessionStorage, '__qa_mem', JSON.stringify(mem)); } catch (e) {} }
   Storage.prototype.getItem = function(k){ return Object.prototype.hasOwnProperty.call(mem,k) ? mem[k] : null; };
   Storage.prototype.setItem = function(k,v){ mem[k] = String(v); persist(); };
