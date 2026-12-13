@@ -400,13 +400,14 @@
   .wd-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
   .wd-cats::-webkit-scrollbar { display: none; }
   .wd-cat {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     border: 1.5px solid var(--border);
     background: var(--bg);
     color: var(--text-muted);
     border-radius: 999px;
-    padding: 7px 12px;
-    font-size: 12.5px;
+    padding: 7px 6px;
+    font-size: 11.5px;
+    white-space: nowrap;
     font-weight: 700;
     cursor: pointer;
     font-family: 'Pretendard', sans-serif;
@@ -1018,6 +1019,13 @@
 </head>
 <body>
 <script>
+/* QA 전용: 콘솔 오류를 모아 둔다 */
+window.__qaErrors = [];
+window.addEventListener('error', function(e){ window.__qaErrors.push('error: ' + (e.message || e.type) + ' @' + (e.filename||'') + ':' + (e.lineno||'')); });
+window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.push('rejection: ' + (e.reason && (e.reason.message || e.reason))); });
+(function(){ var ce = console.error; console.error = function(){ window.__qaErrors.push('console.error: ' + Array.prototype.join.call(arguments, ' ')); return ce.apply(console, arguments); }; })();
+</script>
+<script>
 /* QA 전용: 저장소를 메모리로 바꿔 실제 기기·백엔드 데이터를 건드리지 않는다 */
 (function(){
   var mem = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 0, \"asset\": 0, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 520, \"asset\": -300, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 750, \"asset\": 1045, \"monthBonus\": 0}"};
@@ -1253,7 +1261,7 @@
     // 장신구·옷 포인트
     { id: 'acc_basic', cat: 'acc', name: '기본 차림', price: 0, emoji: '🙂', svg: '' },
     { id: 'acc_scarf', cat: 'acc', name: '비단 목도리', price: 200, emoji: '🧣',
-      w: a => a.headW * 0.92, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.42,
+      w: a => a.headW * 0.86, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.14,
       svg: '<svg viewBox="0 0 120 62"><path d="M8 24 C30 8, 90 8, 112 24 C104 34, 90 41, 60 41 C30 41, 16 34, 8 24 Z" fill="#7fb6d8"/><path d="M100 34 C112 40, 117 53, 110 59 C102 55, 96 46, 96 38 Z" fill="#5f9dc4"/><path d="M20 24 C40 16, 80 16, 100 24" stroke="rgba(255,255,255,0.55)" stroke-width="2" fill="none"/></svg>' },
     { id: 'acc_pouch', cat: 'acc', name: '복주머니', price: 150, emoji: '🧧',
       w: a => a.headW * 0.34, cx: a => a.headX + a.headW * 0.42, cy: a => a.mouthY + a.headW * 1.02,
@@ -1476,13 +1484,19 @@
       btn.type = 'button';
       btn.className = 'btn btn-sm ' + (equippedHere ? 'btn-soft' : 'btn-primary');
       if (equippedHere) {
-        btn.textContent = '해제';
-        btn.onclick = () => {
-          if (item.price === 0) { showToast('기본 모습이에요'); return; }
-          unequipOutfit(activeChild.id, outfitCat);
-          render();
-          showToast(`${item.name} 벗었어요`);
-        };
+        if (item.price === 0) {
+          btn.textContent = '착용 중';
+          btn.className = 'btn btn-sm btn-soft';
+          btn.disabled = true;
+          btn.style.opacity = '0.65';
+        } else {
+          btn.textContent = '해제';
+          btn.onclick = () => {
+            unequipOutfit(activeChild.id, outfitCat);
+            render();
+            showToast(`${item.name} 벗었어요`);
+          };
+        }
       } else if (owned) {
         btn.textContent = '장착';
         btn.onclick = () => {
@@ -1498,7 +1512,7 @@
             showToast(`자산이 ${won(item.price - asset)} 부족해요 (보유 ${won(asset)})`);
             return;
           }
-          openConfirm('🎨 아이템 구매', `${activeChild.name}의 자산에서 ${won(item.price)}이 빠져요.\n${item.name}을(를) 살까요?`, () => {
+          openConfirm('🎨 아이템 구매', `${activeChild.name}의 자산에서 ${won(item.price)}이 빠져요. [${item.name}] 구매할까요?`, () => {
             const r = buyOutfit(activeChild.id, item.id);
             if (!r.ok) {
               if (r.reason === 'poor') showToast(`자산이 ${won(r.need)} 부족해요`);
@@ -2843,7 +2857,7 @@
     } else {
       const h = document.createElement('h3');
       h.className = 'section-title';
-      h.textContent = '녹봉 · 세금 · 미션 장부';
+      h.textContent = '녹봉 · 세금 · 미션 · 꾸미기 장부';
       card.appendChild(h);
 
       if (ledger.length === 0 && claims.length === 0) {

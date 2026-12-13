@@ -34,10 +34,10 @@
     m1: { headX: 0.510, headTop: 0.092, headW: 0.300, eyeY: 0.305, mouthY: 0.355, footY: 0.955 },
     m2: { headX: 0.500, headTop: 0.060, headW: 0.310, eyeY: 0.290, mouthY: 0.345, footY: 0.945 },
     m3: { headX: 0.500, headTop: 0.083, headW: 0.280, eyeY: 0.278, mouthY: 0.318, footY: 0.935 },
-    m4: { headX: 0.520, headTop: 0.040, headW: 0.290, eyeY: 0.295, mouthY: 0.330, footY: 0.970 },
+    m4: { headX: 0.520, headTop: 0.070, headW: 0.290, eyeY: 0.295, mouthY: 0.330, footY: 0.970 },
     m5: { headX: 0.500, headTop: 0.085, headW: 0.300, eyeY: 0.285, mouthY: 0.330, footY: 0.958 },
     m6: { headX: 0.520, headTop: 0.040, headW: 0.290, eyeY: 0.322, mouthY: 0.374, footY: 0.980 },
-    f1: { headX: 0.465, headTop: 0.083, headW: 0.270, eyeY: 0.265, mouthY: 0.315, footY: 0.932 },
+    f1: { headX: 0.480, headTop: 0.100, headW: 0.270, eyeY: 0.265, mouthY: 0.315, footY: 0.932 },
     f2: { headX: 0.470, headTop: 0.064, headW: 0.260, eyeY: 0.282, mouthY: 0.322, footY: 0.940 },
     f3: { headX: 0.500, headTop: 0.068, headW: 0.250, eyeY: 0.290, mouthY: 0.334, footY: 0.952 },
     f4: { headX: 0.550, headTop: 0.034, headW: 0.260, eyeY: 0.265, mouthY: 0.310, footY: 0.972 },
@@ -84,7 +84,7 @@
     // 장신구·옷 포인트
     { id: 'acc_basic', cat: 'acc', name: '기본 차림', price: 0, emoji: '🙂', svg: '' },
     { id: 'acc_scarf', cat: 'acc', name: '비단 목도리', price: 200, emoji: '🧣',
-      w: a => a.headW * 0.92, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.42,
+      w: a => a.headW * 0.86, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.14,
       svg: '<svg viewBox="0 0 120 62"><path d="M8 24 C30 8, 90 8, 112 24 C104 34, 90 41, 60 41 C30 41, 16 34, 8 24 Z" fill="#7fb6d8"/><path d="M100 34 C112 40, 117 53, 110 59 C102 55, 96 46, 96 38 Z" fill="#5f9dc4"/><path d="M20 24 C40 16, 80 16, 100 24" stroke="rgba(255,255,255,0.55)" stroke-width="2" fill="none"/></svg>' },
     { id: 'acc_pouch', cat: 'acc', name: '복주머니', price: 150, emoji: '🧧',
       w: a => a.headW * 0.34, cx: a => a.headX + a.headW * 0.42, cy: a => a.mouthY + a.headW * 1.02,
@@ -307,13 +307,19 @@
       btn.type = 'button';
       btn.className = 'btn btn-sm ' + (equippedHere ? 'btn-soft' : 'btn-primary');
       if (equippedHere) {
-        btn.textContent = '해제';
-        btn.onclick = () => {
-          if (item.price === 0) { showToast('기본 모습이에요'); return; }
-          unequipOutfit(activeChild.id, outfitCat);
-          render();
-          showToast(`${item.name} 벗었어요`);
-        };
+        if (item.price === 0) {
+          btn.textContent = '착용 중';
+          btn.className = 'btn btn-sm btn-soft';
+          btn.disabled = true;
+          btn.style.opacity = '0.65';
+        } else {
+          btn.textContent = '해제';
+          btn.onclick = () => {
+            unequipOutfit(activeChild.id, outfitCat);
+            render();
+            showToast(`${item.name} 벗었어요`);
+          };
+        }
       } else if (owned) {
         btn.textContent = '장착';
         btn.onclick = () => {
@@ -329,7 +335,7 @@
             showToast(`자산이 ${won(item.price - asset)} 부족해요 (보유 ${won(asset)})`);
             return;
           }
-          openConfirm('🎨 아이템 구매', `${activeChild.name}의 자산에서 ${won(item.price)}이 빠져요.\n${item.name}을(를) 살까요?`, () => {
+          openConfirm('🎨 아이템 구매', `${activeChild.name}의 자산에서 ${won(item.price)}이 빠져요. [${item.name}] 구매할까요?`, () => {
             const r = buyOutfit(activeChild.id, item.id);
             if (!r.ok) {
               if (r.reason === 'poor') showToast(`자산이 ${won(r.need)} 부족해요`);
