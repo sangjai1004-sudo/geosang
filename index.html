@@ -5954,6 +5954,7 @@ zoo:동물원`;
           if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
           const amount = parseWon(amtIn.value);
           if (!amount) { showToast('보상 금액은 1원 이상 숫자로 입력해 주세요'); return; }
+          if (amount > 100000) { showToast(`보상은 한 번에 ${won(100000)}까지예요`); return; }
           const listNow = readKey(`gs_bonus_req_${ch.id}`, []);
           const target = listNow.find(x => x.id === r.id);
           if (!target || target.status !== 'pending') return;
@@ -6500,6 +6501,7 @@ zoo:동물원`;
       const amount = parseWon(amt.value);
       const reason = (memo.value || '').trim() || '부모님 벌금';
       if (!amount) { showToast('벌금 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      if (amount > 1000000) { showToast(`벌금은 한 번에 ${won(1000000)}까지예요`); return; }
       const before = Number(getProfile(ch.id).asset || 0);
       openConfirm(
         '💸 벌금 부과',
@@ -6534,6 +6536,7 @@ zoo:동물원`;
       const amount = parseWon(amt.value);
       const reason = (memo.value || '').trim() || '부모님 칭찬';
       if (!amount) { showToast('보상 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      if (amount > 100000) { showToast(`보상은 한 번에 ${won(100000)}까지예요`); return; }
       const p = getProfile(ch.id);
       const prevLevel = getRankForExp(p.exp, ch.gender).level;
       p.asset = Number(p.asset || 0) + amount;
