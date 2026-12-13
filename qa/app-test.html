@@ -1334,6 +1334,13 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
   Storage.prototype.key = function(i){ var ks = Object.keys(mem); return ks[i] || null; };
   Object.defineProperty(Storage.prototype, 'length', { get: function(){ return Object.keys(mem).length; } });
   try { sessionStorage.setItem('gs_intro_seen', '1'); } catch (e) {}
+  /* 긴 QA 화면(390x3200)에서도 스플래시·모달이 맨 위에 오게 한다 */
+  if (location.search.indexOf('tall=1') >= 0) {
+    var st = document.createElement('style');
+    st.textContent = '.splash-screen{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:844px!important;}'
+      + '.modal-backdrop{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:844px!important;}';
+    document.head.appendChild(st);
+  }
 })();
 </script>
 
