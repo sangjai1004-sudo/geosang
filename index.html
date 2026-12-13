@@ -1432,7 +1432,7 @@
     text-overflow: ellipsis;
   }
   .child-pick-rank { font-size: 12px; font-weight: 700; color: #f3c86b; }
-  .child-pick-hint { font-size: 11.5px; color: #cbb99c; }
+  .child-pick-hint { font-size: 11.5px; color: #cbb99c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .child-pick-status {
     flex-shrink: 0;
     font-size: 11.5px;
@@ -2775,9 +2775,9 @@
   const childPickerEl = document.getElementById('childPickerScreen');
   function childPickerStatus(ch) {
     if (childNeedsPin(ch.id, false)) {
-      return { icon: '🔒 잠김', hint: isChildPinDefault(ch.id) ? '4자리 비밀번호 (기본 1234)' : '4자리 비밀번호로 입장', unlocked: false };
+      return { icon: '🔒 잠김', hint: '4자리 비밀번호로 입장', unlocked: false };
     }
-    return { icon: '🔓 열림', hint: '이 기기에서 열림 · 바로 입장', unlocked: true };
+    return { icon: '🔓 열림', hint: '누르면 바로 입장', unlocked: true };
   }
   function renderChildPicker() {
     const list = document.getElementById('childPickerList');
