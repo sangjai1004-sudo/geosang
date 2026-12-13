@@ -19,6 +19,8 @@
     --jade-soft: #e3f3ee;
     --gold: #c98a1e;
     --gold-soft: #fdf4df;
+    --sky: #2a6f97;
+    --sky-soft: #e5f1f8;
     --shadow: 0 8px 24px rgba(58, 42, 20, 0.08);
     --radius: 18px;
   }
@@ -36,6 +38,8 @@
       --jade-soft: #1b362f;
       --gold: #ebb244;
       --gold-soft: #382d19;
+      --sky: #7cc0e8;
+      --sky-soft: #1b2e3a;
       --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
   }
@@ -552,6 +556,7 @@
   .stat-v.jade { color: var(--jade); }
   .stat-v.gold { color: var(--gold); }
   .stat-v.accent { color: var(--accent); }
+  .stat-v.sky { color: var(--sky); }
   .finance-note {
     font-size: 12.5px;
     color: var(--text-muted);
@@ -608,6 +613,10 @@
   .tab-btn.cta.active { border-color: #8a5c10; color: #3a2408; }
   /* 내 정보 카드 */
   .me-stats { margin-top: 14px; margin-bottom: 8px; }
+  .me-stats .stat-box { padding: 10px 11px; }
+  .me-stats .stat-v { font-size: 17px; }
+  .me-stats .stat-box.jump { cursor: pointer; }
+  .me-stats .stat-box.jump:hover { border-color: var(--gold); }
   .rank-details {
     margin-top: 12px;
     border-top: 1px dashed var(--border);
@@ -643,6 +652,118 @@
   }
   .home-chip.done { background: var(--jade-soft); border-color: rgba(31, 111, 91, 0.35); color: var(--jade); }
   .home-tip { margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+
+  /* 🏦 부모님 은행 (현금 맡기기 · 저축 금고) */
+  .bank-balance {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    background: var(--gold-soft); border: 1px solid rgba(201, 138, 30, 0.35);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .bank-balance .bk-k { font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+  .bank-balance .bk-v { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 800; color: var(--gold); }
+  .bank-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; }
+  .bank-box h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 800; }
+  .bank-desc { font-size: 11.8px; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px; }
+  .bank-row { display: flex; gap: 6px; align-items: center; }
+  .bank-row input { flex: 1; min-width: 0; }
+  .bank-quick { display: flex; gap: 6px; margin: 0 0 8px; flex-wrap: wrap; }
+  .bank-quick .btn { flex: 1 1 auto; }
+  .bank-req { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+  .bank-req:last-child { border-bottom: none; padding-bottom: 0; }
+  .bank-sum { display: grid; gap: 6px; }
+  .bank-sum-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.8px; padding: 8px 10px; border-radius: 11px;
+    background: var(--bg); border: 1px solid var(--border);
+  }
+  .home-link {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+    background: var(--gold-soft); border: 1.5px solid var(--gold); color: var(--gold);
+    font-family: 'Pretendard', sans-serif; font-weight: 800; font-size: 12.5px;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .log-row > strong { white-space: nowrap; }
+  .bank-req strong, .p-child-total, .p-child-who { white-space: nowrap; }
+
+  /* 🪙 장부 가계부 — 분류 배지 · 필터 탭 */
+  .cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 10px; scrollbar-width: none; }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    flex: 1 1 auto; border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--text-muted); border-radius: 999px; padding: 7px 8px;
+    font-size: 11.5px; white-space: nowrap; font-weight: 700; cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+  }
+  .cat-tab.active { background: var(--gold-soft); border-color: rgba(201, 138, 30, 0.5); color: var(--gold); }
+  .cat-badge {
+    display: inline-block; font-size: 10.5px; font-weight: 800; line-height: 1.5;
+    padding: 1px 6px; border-radius: 6px; margin-right: 5px; vertical-align: 1px;
+  }
+  .cat-badge.game { background: var(--gold-soft); color: var(--gold); }
+  .cat-badge.cash { background: var(--jade-soft); color: var(--jade); }
+  .cat-badge.vault { background: var(--sky-soft); color: var(--sky); }
+  .acc-sum {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 0; font-size: 13.5px; font-weight: 800;
+  }
+  .acc-sum span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--gold); }
+
+  /* 🪙 가계부 요약 — 거상 자산 · 맡긴 현금 · 금고 */
+  .ledger-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .ledger-sum-box { border-radius: 13px; padding: 9px 9px; border: 1px solid var(--border); background: var(--bg); min-width: 0; }
+  .ledger-sum-box.game { border-color: rgba(201, 138, 30, 0.4); background: var(--gold-soft); }
+  .ledger-sum-box.cash { border-color: rgba(31, 111, 91, 0.32); background: var(--jade-soft); }
+  .ledger-sum-box.vault { border-color: rgba(42, 111, 151, 0.32); background: var(--sky-soft); }
+  .ledger-sum-box .lk { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  .ledger-sum-box .lv { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800; margin: 2px 0 1px; overflow-wrap: anywhere; }
+  .ledger-sum-box.game .lv { color: var(--gold); }
+  .ledger-sum-box.cash .lv { color: var(--jade); }
+  .ledger-sum-box.vault .lv { color: var(--sky); }
+  .ledger-sum-box .ln { font-size: 10px; color: var(--text-muted); }
+
+  /* 👑 부모님 관리자 — 한눈에 들어오는 대시보드 */
+  .p-inbox-title { display: flex; align-items: center; gap: 8px; }
+  .p-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px;
+    background: var(--accent); color: #fff; font-size: 12px; font-weight: 800;
+  }
+  .p-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 0; border-bottom: 1px dashed var(--border);
+  }
+  .p-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .p-row.col { flex-direction: column; align-items: stretch; gap: 6px; }
+  .p-row-info { min-width: 0; flex: 1; }
+  .p-row-title { font-weight: 700; font-size: 13px; line-height: 1.35; }
+  .p-acts { display: flex; gap: 6px; flex-shrink: 0; }
+  .p-child { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 11px; margin-bottom: 8px; }
+  .p-child:last-child { margin-bottom: 0; }
+  .p-child.open { border-color: var(--gold); }
+  .p-child-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .p-child-who { font-weight: 800; font-size: 14px; }
+  .p-child-total { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: var(--gold); }
+  .p-child-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 8px; }
+  .p-chip { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border); }
+  .p-chip.game { background: var(--gold-soft); color: var(--gold); border-color: rgba(201, 138, 30, 0.32); }
+  .p-chip.cash { background: var(--jade-soft); color: var(--jade); border-color: rgba(31, 111, 91, 0.3); }
+  .p-chip.vault { background: var(--sky-soft); color: var(--sky); border-color: rgba(42, 111, 151, 0.3); }
+  .p-child-btns { display: flex; gap: 6px; }
+  .p-child-btns .btn { flex: 1; }
+  .p-panel { margin-top: 9px; }
+  .p-panel input { margin-bottom: 6px; }
+  .p-settings { margin-top: 2px; }
+  .p-settings > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; font-size: 13.5px; font-weight: 800;
+  }
+  .p-settings > summary::-webkit-details-marker { display: none; }
+  .p-settings > summary::after { content: '▾'; color: var(--gold); font-size: 13px; }
+  .p-settings[open] > summary::after { content: '▴'; }
+  .p-settings-body { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .p-sub { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; }
+  .p-sub h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; }
 
   /* Games Arena */
   .game-picker {
@@ -1262,8 +1383,16 @@
 
         <div class="stat-grid me-stats">
           <div class="stat-box">
-            <div class="stat-k">내 보유 자산</div>
+            <div class="stat-k">내 거상 자산 🪙</div>
             <div id="assetAmount" class="stat-v gold">0원</div>
+          </div>
+          <div class="stat-box jump" id="cashBox" title="눌러서 가계부 열기">
+            <div class="stat-k">부모님께 맡긴 현금 💵</div>
+            <div id="cashAmount" class="stat-v jade">0원</div>
+          </div>
+          <div class="stat-box jump" id="vaultBox" title="눌러서 가계부 열기">
+            <div class="stat-k">내 저축 금고 🏦</div>
+            <div id="vaultAmount" class="stat-v sky">0원</div>
           </div>
           <div class="stat-box">
             <div class="stat-k">이번 주 녹봉</div>
@@ -1766,6 +1895,7 @@
   const HAS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
   const SYNC_URL = location.hostname.endsWith('netlify.app') ? '/.netlify/functions/sync' : '';
   // ☁️ 가족 공용 동기화 백엔드 (Google Apps Script 웹앱, 무료)
+  // 피클 앱 안에서는 외부 네트워크가 막혀 있어 GAS 백엔드를 쓰지 않습니다(앱 자체 저장소가 기기 간 동기화를 담당).
   const SYNC_GAS_URL = 'https://script.google.com/macros/s/AKfycbxF_EAgsKbjsXikZJ5MNWmpCIS3aM6OaNSmk70bHrKImtKD5Z9IssH9sF_r9gCpaKJ8/exec';
   let syncQueue = {};
   let syncTimer = null;
@@ -1905,6 +2035,224 @@
   function saveClaims(id, list) { writeKey(`gs_claims_${id}`, list); }
   function getLedger(id) { return readKey(`gs_ledger_${id}`, []); }
   function saveLedger(id, list) { writeKey(`gs_ledger_${id}`, list); }
+
+  // ===== 🏦 장부 가계부: 거상 자산 · 부모님께 맡긴 현금 · 저축 금고 =====
+  //  · 거상 자산(gs_profile_{id}.asset) = 미션·녹봉·대결·주식·꾸미기로 움직이는 게임 돈 (세금 대상)
+  //  · 맡긴 현금(gs_cash_{id})           = 부모님이 실제로 보관하시는 현금 (게임 돈과 섞이지 않음)
+  //  · 저축 금고(gs_vault_{id})          = 거상 자산에서 옮겨 둔 저축 (세금 계산에서 제외)
+  //  현금은 게임 자산이 아니므로 세금·주식 50% 한도·꾸미기 결제 어디에도 섞이지 않는다.
+  const CASH_MAX = 1000000;          // 현금 신청 1건 최대 100만 원
+  const CASH_COOLDOWN_MS = 60000;    // 연속 신청 방지(1분)
+  const CASH_PENDING_MAX = 3;        // 대기 중 신청은 최대 3건
+  const CASH_MEMO_MAX = 40;
+
+  // 금액 입력: 정수만 인정하고 0원·음수·소수·문자는 모두 0으로 본다(임의 보정 없음)
+  function parseWon(raw) {
+    const t = String(raw == null ? '' : raw).trim();
+    if (!/^[0-9]{1,9}$/.test(t)) return 0;
+    const n = Number(t);
+    return isFinite(n) && n >= 1 ? n : 0;
+  }
+  function sanitizeWon(v) {
+    const n = Math.floor(Number(v) || 0);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function readBalanceKey(key) {
+    const raw = readKey(key, 0);
+    return sanitizeWon(raw && typeof raw === 'object' ? raw.balance : raw);
+  }
+
+  function getVault(id) { return readBalanceKey(`gs_vault_${id}`); }
+  function saveVault(id, amount) { writeKey(`gs_vault_${id}`, sanitizeWon(amount)); }
+  function getCash(id) { return readBalanceKey(`gs_cash_${id}`); }
+  function saveCash(id, amount) { writeKey(`gs_cash_${id}`, sanitizeWon(amount)); }
+
+  function getCashReqs(id) {
+    const raw = readKey(`gs_cash_reqs_${id}`, []);
+    return Array.isArray(raw) ? raw.filter(r => r && typeof r === 'object' && r.id) : [];
+  }
+  function saveCashReqs(id, list) {
+    writeKey(`gs_cash_reqs_${id}`, (Array.isArray(list) ? list : []).slice(0, 30));
+  }
+
+  // 💵 자녀의 현금 '신청' — 이 단계에서는 어느 잔액도 바뀌지 않는다(부모 승인 때만 반영)
+  //    type 'in' = 현금 맡기기, 'out' = 맡긴 현금 꺼내기
+  function requestCash(childId, type, rawAmount, rawMemo) {
+    const kind = type === 'out' ? 'out' : 'in';
+    const amount = parseWon(rawAmount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    if (amount > CASH_MAX) return { ok: false, reason: 'too_much', max: CASH_MAX };
+    const memo = String(rawMemo == null ? '' : rawMemo).replace(/\s+/g, ' ').trim().slice(0, CASH_MEMO_MAX)
+      || (kind === 'out' ? '현금 꺼냄' : '현금 맡김');
+    const list = getCashReqs(childId);
+    const pending = list.filter(r => r.status === 'pending');
+    if (pending.some(r => r.type === kind && Number(r.amount) === amount && r.memo === memo)) {
+      return { ok: false, reason: 'duplicate' };
+    }
+    const now = Date.now();
+    const lastTs = list.reduce((m, r) => Math.max(m, Number(r.ts || 0)), 0);
+    if (now - lastTs < CASH_COOLDOWN_MS) {
+      return { ok: false, reason: 'cooldown', wait: Math.max(1, Math.ceil((CASH_COOLDOWN_MS - (now - lastTs)) / 1000)) };
+    }
+    if (pending.length >= CASH_PENDING_MAX) return { ok: false, reason: 'too_many' };
+    if (kind === 'out') {
+      const cash = getCash(childId);
+      const outPending = pending.filter(r => r.type === 'out').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      if (!(cash > 0)) return { ok: false, reason: 'empty' };
+      if (amount + outPending > cash) {
+        return { ok: false, reason: 'over', cash, left: Math.max(0, cash - outPending) };
+      }
+    }
+    const req = {
+      id: 'r_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      type: kind, amount, memo, status: 'pending', date: todayStr(), ts: now
+    };
+    list.unshift(req);
+    saveCashReqs(childId, list);
+    return { ok: true, id: req.id, type: kind, amount, memo };
+  }
+
+  // ✅ 부모 승인 — 승인 순간 맡긴 현금 잔액이 바뀌고 장부에 [현금] 기록이 남는다
+  function approveCashRequest(childId, reqId) {
+    const list = getCashReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    const amount = parseWon(target.amount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    const kind = target.type === 'out' ? 'out' : 'in';
+    const cash = getCash(childId);
+    if (kind === 'out' && cash < amount) return { ok: false, reason: 'insufficient', cash };
+    const next = kind === 'out' ? cash - amount : cash + amount;
+    saveCash(childId, next);
+    target.status = 'approved';
+    target.approvedOn = todayStr();
+    saveCashReqs(childId, list);
+
+    const led = getLedger(childId);
+    led.unshift({
+      title: kind === 'out'
+        ? `[현금 꺼냄] ${target.memo} -${won(amount)}`
+        : `[현금 맡김] ${target.memo} +${won(amount)}`,
+      note: (kind === 'out' ? '부모님이 확인하고 돌려주심' : '부모님이 확인하고 받아 주심') + ` · ${todayStr()}`,
+      delta: kind === 'out' ? -amount : amount,
+      cat: 'cash',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, type: kind, memo: target.memo, cash: next };
+  }
+
+  // 🙅 거절 — 상태만 바꾸고 어느 잔액도 바뀌지 않는다
+  function rejectCashRequest(childId, reqId) {
+    const list = getCashReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'rejected';
+    target.reviewedOn = todayStr();
+    saveCashReqs(childId, list);
+    return { ok: true, amount: Number(target.amount) || 0, type: target.type, memo: target.memo };
+  }
+
+  // 👨‍👩‍👧 부모가 직접 기록하는 현금 입금·차감 (신청 없이 바로 반영)
+  function parentCashAdjust(childId, type, rawAmount, rawMemo) {
+    const kind = type === 'out' ? 'out' : 'in';
+    const amount = parseWon(rawAmount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    if (amount > CASH_MAX) return { ok: false, reason: 'too_much', max: CASH_MAX };
+    const memo = String(rawMemo == null ? '' : rawMemo).replace(/\s+/g, ' ').trim().slice(0, CASH_MEMO_MAX)
+      || (kind === 'out' ? '부모님 현금 차감' : '부모님 현금 입금');
+    const cash = getCash(childId);
+    if (kind === 'out' && cash < amount) return { ok: false, reason: 'insufficient', cash };
+    const next = kind === 'out' ? cash - amount : cash + amount;
+    saveCash(childId, next);
+
+    const led = getLedger(childId);
+    led.unshift({
+      title: kind === 'out' ? `[현금 차감] ${memo} -${won(amount)}` : `[현금 입금] ${memo} +${won(amount)}`,
+      note: `부모님이 직접 기록 · ${todayStr()}`,
+      delta: kind === 'out' ? -amount : amount,
+      cat: 'cash',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, type: kind, cash: next };
+  }
+
+  // 🏦 거상 자산 → 저축 금고 (금고 돈은 세금 계산에서 빠진다)
+  function vaultDeposit(childId, rawAmount) {
+    const amount = parseWon(rawAmount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    const p = getProfile(childId);
+    const asset = Math.floor(Number(p.asset || 0));
+    if (!(asset > 0)) return { ok: false, reason: 'empty' };
+    if (asset < amount) return { ok: false, reason: 'poor', need: amount - asset, asset };
+    p.asset = asset - amount;
+    saveProfile(childId, p);
+    const vault = getVault(childId) + amount;
+    saveVault(childId, vault);
+    const led = getLedger(childId);
+    led.unshift({
+      title: `[금고 예치] -${won(amount)}`,
+      note: `거상 자산 → 저축 금고 · 세금 계산 제외 · ${todayStr()}`,
+      delta: -amount,
+      cat: 'vault',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, asset: Number(p.asset || 0), vault };
+  }
+
+  // 🏦 저축 금고 → 거상 자산 (꺼내기)
+  function vaultWithdraw(childId, rawAmount) {
+    const amount = parseWon(rawAmount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    const vault = getVault(childId);
+    if (!(vault > 0)) return { ok: false, reason: 'empty' };
+    if (vault < amount) return { ok: false, reason: 'over', vault, need: amount - vault };
+    const p = getProfile(childId);
+    p.asset = Math.floor(Number(p.asset || 0)) + amount;
+    saveProfile(childId, p);
+    saveVault(childId, vault - amount);
+    const led = getLedger(childId);
+    led.unshift({
+      title: `[금고 출금] +${won(amount)}`,
+      note: `저축 금고 → 거상 자산 · ${todayStr()}`,
+      delta: amount,
+      cat: 'vault',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, asset: Number(p.asset || 0), vault: vault - amount };
+  }
+
+  // 🏛️ 세금은 거상 자산(asset)에만 매긴다 → 금고·맡긴 현금은 자동으로 과세 제외
+  function taxBaseOf(profile) {
+    return Math.max(0, Math.floor(Number((profile && profile.asset) || 0)));
+  }
+  function estTaxOf(profile, settings) {
+    const rate = Number((settings && settings.taxRate) || 0);
+    return Math.max(0, Math.round(taxBaseOf(profile) * rate / 100));
+  }
+
+  // 🪙 가계부 분류 — 저장된 cat이 없던 예전 기록은 제목으로 판별한다
+  function ledgerCat(entry) {
+    const c = entry && entry.cat;
+    if (c === 'cash' || c === 'vault' || c === 'game') return c;
+    const t = String((entry && entry.title) || '');
+    if (t.indexOf('[금고') === 0) return 'vault';
+    if (t.indexOf('[현금') === 0) return 'cash';
+    return 'game';
+  }
+  function catLabel(c) {
+    return c === 'cash' ? '💵 현금' : c === 'vault' ? '🏦 금고' : '🪙 거상';
+  }
+  function catName(c) {
+    return c === 'cash' ? '현금' : c === 'vault' ? '금고' : '거상';
+  }
 
   // ✅ 미션 승인 정산 — 부모가 '해결 승인'을 누르는 순간 자산에 +100원(건당)이 바로 적립되고,
   //    장부에 `[미션] 미션명 +100원`이 남는다. EXP도 함께 오른다.
@@ -2222,7 +2570,8 @@
     const strip = document.getElementById('childStrip');
     strip.innerHTML = '';
     children.forEach(ch => {
-      const pendingCount = getClaims(ch.id).filter(x => x.status === 'pending').length;
+      const pendingCount = getClaims(ch.id).filter(x => x.status === 'pending').length
+        + getCashReqs(ch.id).filter(x => x.status === 'pending').length;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'child-pill' + (ch.id === activeChild.id ? ' selected' : '');
@@ -2296,13 +2645,30 @@
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
     const bonus = Number(profile.monthBonus || 0);
     const totalExpected = baseMonth + bonus;
-    const estTax = Math.max(0, Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100));
+    const estTax = estTaxOf(profile, settings);
+    const vaultNow = getVault(activeChild.id);
+    const cashNow = getCash(activeChild.id);
     document.getElementById('assetAmount').textContent = won(profile.asset || 0);
+    const cashEl = document.getElementById('cashAmount');
+    if (cashEl) cashEl.textContent = won(cashNow);
+    const vaultEl = document.getElementById('vaultAmount');
+    if (vaultEl) vaultEl.textContent = won(vaultNow);
+    const openLedger = () => {
+      if (isParentMode) return;
+      activeTab = 'history';
+      sessionStorage.setItem('gs_active_tab', activeTab);
+      render();
+    };
+    ['cashBox', 'vaultBox'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.onclick = openLedger;
+    });
     document.getElementById('salaryAmount').textContent = won(totalExpected);
     document.getElementById('financeNote').textContent =
       `신분 녹봉 ${won(baseMonth)}`
       + (bonus > 0 ? ` + 이전 보너스 ${won(bonus)}` : '')
-      + ` · 세율 ${settings.taxRate}% (예상 세금 ${won(estTax)})`;
+      + ` · 세율 ${settings.taxRate}% (예상 세금 ${won(estTax)} · 거상 자산 기준)`
+      + (vaultNow + cashNow > 0 ? ' · 금고·맡긴 현금은 세금 제외' : '');
 
     // Right column
     const rightCol = document.getElementById('rightCol');
@@ -2636,6 +3002,376 @@
     }
   }
 
+  // ===== 🪙 장부 = 가계부 (거상 자산 · 맡긴 현금 · 금고를 구분해서 본다) =====
+  let ledgerFilter;
+  try { ledgerFilter = sessionStorage.getItem('gs_ledger_filter') || 'all'; } catch (_) { ledgerFilter = 'all'; }
+
+  // 제목 앞의 [현금 맡김] 같은 꼬리표는 배지로 대신하므로 화면에서는 짧게 보여 준다
+  function ledgerDisplayTitle(entry, cat) {
+    const t = String((entry && entry.title) || '');
+    if (cat !== 'cash' && cat !== 'vault') return t;
+    const map = {
+      '[현금 맡김]': '맡김 ·', '[현금 꺼냄]': '꺼냄 ·', '[현금 입금]': '입금 ·', '[현금 차감]': '차감 ·',
+      '[금고 예치]': '예치', '[금고 출금]': '출금'
+    };
+    const keys = Object.keys(map);
+    for (let i = 0; i < keys.length; i++) {
+      if (t.indexOf(keys[i]) !== 0) continue;
+      const body = t.slice(keys[i].length).trim().replace(/\s*[+-]?[\d,]+원$/, '').trim();
+      const head = map[keys[i]];
+      return body ? (head.slice(-1) === '·' ? `${head} ${body}` : `${head} · ${body}`) : head.replace(/\s*·\s*$/, '');
+    }
+    return t;
+  }
+
+  function renderLedgerTab(card, container, activeChild, profile, ledger, claims) {
+    const childId = activeChild.id;
+    const asset = Math.floor(Number(profile.asset || 0));
+    const cash = getCash(childId);
+    const vault = getVault(childId);
+
+    // 1) 가계부 요약 — 세 가지 돈을 한눈에
+    const sumCard = document.createElement('section');
+    sumCard.className = 'card';
+    const sh = document.createElement('h3');
+    sh.className = 'section-title';
+    sh.textContent = '🪙 내 가계부';
+    sumCard.appendChild(sh);
+
+    const grid = document.createElement('div');
+    grid.className = 'ledger-sum';
+    [
+      { cls: 'game', k: '거상 자산', v: asset, n: '미션·녹봉·대결·주식' },
+      { cls: 'cash', k: '맡긴 현금', v: cash, n: '부모님 보관 중' },
+      { cls: 'vault', k: '저축 금고', v: vault, n: '세금 제외' }
+    ].forEach(it => {
+      const box = document.createElement('div');
+      box.className = 'ledger-sum-box ' + it.cls;
+      const k = document.createElement('div');
+      k.className = 'lk';
+      k.textContent = it.k;
+      const v = document.createElement('div');
+      v.className = 'lv';
+      v.textContent = won(it.v);
+      const n = document.createElement('div');
+      n.className = 'ln';
+      n.textContent = it.n;
+      box.appendChild(k);
+      box.appendChild(v);
+      box.appendChild(n);
+      grid.appendChild(box);
+    });
+    sumCard.appendChild(grid);
+
+    const tot = document.createElement('div');
+    tot.className = 'acc-sum';
+    const tl = document.createElement('span');
+    tl.textContent = '전체 합계';
+    const tv = document.createElement('span');
+    tv.textContent = won(asset + cash + vault);
+    tot.appendChild(tl);
+    tot.appendChild(tv);
+    sumCard.appendChild(tot);
+
+    const note = document.createElement('div');
+    note.className = 'finance-note';
+    note.textContent = '거상 자산에만 주간 세금이 매겨져요. 부모님께 맡긴 현금과 금고는 게임 돈과 따로 관리돼요.';
+    sumCard.appendChild(note);
+    container.appendChild(sumCard);
+
+    // 2) 부모님 은행 — 현금 맡기기·꺼내기 / 금고 예치·출금
+    container.appendChild(buildBankCard(activeChild, asset, cash, vault));
+
+    // 3) 내역 — 분류 배지 + 필터
+    const lh = document.createElement('h3');
+    lh.className = 'section-title';
+    lh.textContent = '📜 내역';
+    card.appendChild(lh);
+
+    const FILTERS = [
+      { id: 'all', label: '전체' },
+      { id: 'game', label: '🪙 거상' },
+      { id: 'cash', label: '💵 현금' },
+      { id: 'vault', label: '🏦 금고' }
+    ];
+    if (!FILTERS.some(f => f.id === ledgerFilter)) ledgerFilter = 'all';
+    const tabs = document.createElement('div');
+    tabs.className = 'cat-tabs';
+    FILTERS.forEach(f => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat-tab' + (ledgerFilter === f.id ? ' active' : '');
+      b.textContent = f.label;
+      b.onclick = () => {
+        ledgerFilter = f.id;
+        try { sessionStorage.setItem('gs_ledger_filter', ledgerFilter); } catch (_) {}
+        render();
+      };
+      tabs.appendChild(b);
+    });
+    card.appendChild(tabs);
+
+    const rows = (Array.isArray(ledger) ? ledger : []).map(e => ({ kind: 'ledger', cat: ledgerCat(e), e }));
+    if (ledgerFilter === 'all' || ledgerFilter === 'game') {
+      (Array.isArray(claims) ? claims : []).forEach(c => rows.push({ kind: 'claim', cat: 'game', c }));
+    }
+    const shown = rows.filter(r => ledgerFilter === 'all' || r.cat === ledgerFilter);
+
+    if (shown.length === 0) {
+      const emp = document.createElement('div');
+      emp.className = 'empty-state';
+      emp.textContent = ledgerFilter === 'all' ? '아직 장부 기록이 없어요.' : `${catName(ledgerFilter)} 내역이 아직 없어요.`;
+      card.appendChild(emp);
+      return;
+    }
+
+    shown.slice(0, 15).forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'log-row';
+      const left = document.createElement('div');
+      const t = document.createElement('div');
+      t.style.fontWeight = '700';
+      const badge = document.createElement('span');
+      badge.className = 'cat-badge ' + item.cat;
+      badge.textContent = catName(item.cat);
+      t.appendChild(badge);
+
+      const right = document.createElement('strong');
+      if (item.kind === 'ledger') {
+        const e = item.e;
+        const label = document.createElement('span');
+        label.style.fontWeight = '600';
+        label.textContent = ledgerDisplayTitle(e, item.cat);
+        t.appendChild(label);
+        const meta = document.createElement('div');
+        meta.className = 'log-meta';
+        meta.textContent = e.note || e.date || '';
+        left.appendChild(t);
+        left.appendChild(meta);
+        const d = Number(e.delta || 0);
+        right.style.color = d >= 0 ? 'var(--jade)' : 'var(--accent)';
+        right.textContent = (d >= 0 ? '+' : '') + won(d);
+      } else {
+        const c = item.c;
+        const label = document.createElement('span');
+        label.style.fontWeight = '600';
+        label.textContent = `미션: ${c.title}`;
+        t.appendChild(label);
+        const meta = document.createElement('div');
+        meta.className = 'log-meta';
+        const claimReward = Number(c.reward != null ? c.reward : MISSION_BONUS) || 0;
+        const stText = c.status === 'approved' ? `해결 (자산 +${won(claimReward)} 적립)`
+          : c.status === 'rejected' ? '미해결 (변동 없음)' : '승인 대기';
+        meta.textContent = `${c.date} · ${stText}`;
+        left.appendChild(t);
+        left.appendChild(meta);
+        right.style.fontWeight = '700';
+        right.style.fontSize = '12.5px';
+        right.style.color = c.status === 'approved' ? 'var(--jade)' : c.status === 'rejected' ? 'var(--text-muted)' : 'var(--gold)';
+        right.textContent = c.status === 'approved' ? `+${c.exp} EXP / +${won(claimReward)}`
+          : c.status === 'rejected' ? '그대로' : '대기중';
+      }
+      row.appendChild(left);
+      row.appendChild(right);
+      card.appendChild(row);
+    });
+  }
+
+  // 🏦 부모님 은행 카드 — 현금(부모 승인)과 금고(거상 자산 저축)를 한 화면에
+  function buildBankCard(activeChild, asset, cash, vault) {
+    const childId = activeChild.id;
+    const card = document.createElement('section');
+    card.className = 'card';
+    const h = document.createElement('h3');
+    h.className = 'section-title';
+    h.textContent = '🏦 부모님 은행';
+    card.appendChild(h);
+
+    const mkInput = (ph, opts) => {
+      const el = document.createElement('input');
+      el.type = (opts && opts.text) ? 'text' : 'number';
+      if (!opts || !opts.text) { el.inputMode = 'numeric'; el.min = '1'; el.step = '100'; }
+      if (opts && opts.maxLength) el.maxLength = opts.maxLength;
+      el.placeholder = ph;
+      return el;
+    };
+
+    // 💵 맡긴 현금
+    const cashBox = document.createElement('div');
+    cashBox.className = 'bank-box';
+    cashBox.style.marginBottom = '10px';
+    const ch = document.createElement('h4');
+    ch.textContent = `💵 맡긴 현금 ${won(cash)}`;
+    cashBox.appendChild(ch);
+    const cd = document.createElement('div');
+    cd.className = 'bank-desc';
+    cd.textContent = '세뱃돈·용돈을 부모님께 맡겨요. 부모님이 승인하면 맡긴 현금이 되고, 필요할 때 꺼내기 신청도 할 수 있어요. (게임 돈과 섞이지 않아요)';
+    cashBox.appendChild(cd);
+
+    const cashAmt = mkInput('금액 (원)');
+    cashAmt.style.marginBottom = '6px';
+    const cashMemo = mkInput('내용 (예: 할머니 용돈, 문구 사기)', { text: true, maxLength: 20 });
+    cashMemo.style.marginBottom = '6px';
+    const cashQuick = document.createElement('div');
+    cashQuick.className = 'bank-quick';
+    [1000, 5000, 10000].forEach(a => {
+      const qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'btn btn-sm btn-soft';
+      qb.textContent = won(a);
+      qb.onclick = () => { cashAmt.value = String(a); };
+      cashQuick.appendChild(qb);
+    });
+    cashBox.appendChild(cashQuick);
+
+    const cashRow = document.createElement('div');
+    cashRow.className = 'bank-row';
+    const submitCash = (kind) => {
+      const amount = parseWon(cashAmt.value);
+      if (!amount) {
+        showToast(kind === 'out' ? '꺼낼 금액을 1원 이상 숫자로 입력해 주세요' : '맡길 금액을 1원 이상 숫자로 입력해 주세요');
+        return;
+      }
+      const r = requestCash(childId, kind, amount, cashMemo.value);
+      if (!r.ok) {
+        if (r.reason === 'duplicate') showToast('같은 금액·내용의 신청이 이미 기다리고 있어요');
+        else if (r.reason === 'cooldown') showToast(`신청은 1분에 한 번만 할 수 있어요 (${r.wait}초 뒤 다시)`);
+        else if (r.reason === 'too_many') showToast('부모님 확인을 기다리는 신청이 3건이에요. 처리된 뒤 다시 신청해 주세요');
+        else if (r.reason === 'too_much') showToast(`한 번에 ${won(r.max)}까지 신청할 수 있어요`);
+        else if (r.reason === 'over') showToast(`맡긴 현금보다 많이 꺼낼 수 없어요 (꺼낼 수 있는 금액 ${won(r.left)})`);
+        else if (r.reason === 'empty') showToast('맡긴 현금이 없어요');
+        else showToast('신청하지 못했어요');
+        return;
+      }
+      render();
+      burstCelebration(false);
+      showToast(kind === 'out' ? '💵 부모님께 현금 꺼내기를 신청했어요!' : '💵 부모님께 현금 맡기기를 신청했어요!');
+    };
+    const inBtn = document.createElement('button');
+    inBtn.type = 'button';
+    inBtn.className = 'btn btn-primary btn-sm';
+    inBtn.style.flex = '1';
+    inBtn.textContent = '맡기기 신청';
+    inBtn.onclick = () => submitCash('in');
+    const outBtn = document.createElement('button');
+    outBtn.type = 'button';
+    outBtn.className = 'btn btn-soft btn-sm';
+    outBtn.style.flex = '1';
+    outBtn.textContent = '꺼내기 신청';
+    outBtn.onclick = () => submitCash('out');
+    cashRow.appendChild(inBtn);
+    cashRow.appendChild(outBtn);
+    cashBox.appendChild(cashAmt);
+    cashBox.appendChild(cashMemo);
+    cashBox.appendChild(cashRow);
+
+    const reqs = getCashReqs(childId);
+    if (reqs.length > 0) {
+      const listH = document.createElement('div');
+      listH.className = 'stat-k';
+      listH.style.margin = '10px 0 2px';
+      listH.textContent = '내 신청 내역';
+      cashBox.appendChild(listH);
+      reqs.slice(0, 4).forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'bank-req';
+        const left = document.createElement('div');
+        const t = document.createElement('div');
+        t.style.fontWeight = '700';
+        t.textContent = `${r.type === 'out' ? '꺼내기' : '맡기기'} · ${r.memo} ${won(r.amount)}`;
+        const m = document.createElement('div');
+        m.className = 'log-meta';
+        const st = r.status === 'approved' ? '승인 완료'
+          : r.status === 'rejected' ? '거절됨 (변동 없음)' : '부모님 확인 중';
+        m.textContent = `${r.date} · ${st}`;
+        left.appendChild(t);
+        left.appendChild(m);
+        const right = document.createElement('strong');
+        right.style.fontSize = '12px';
+        right.style.color = r.status === 'approved' ? 'var(--jade)' : r.status === 'rejected' ? 'var(--text-muted)' : 'var(--gold)';
+        right.textContent = r.status === 'approved' ? '완료' : r.status === 'rejected' ? '거절' : '대기';
+        row.appendChild(left);
+        row.appendChild(right);
+        cashBox.appendChild(row);
+      });
+    }
+    card.appendChild(cashBox);
+
+    // 🏦 저축 금고
+    const vaultBox = document.createElement('div');
+    vaultBox.className = 'bank-box';
+    const vh = document.createElement('h4');
+    vh.textContent = `🏦 저축 금고 ${won(vault)}`;
+    vaultBox.appendChild(vh);
+    const vd = document.createElement('div');
+    vd.className = 'bank-desc';
+    vd.textContent = '거상 자산에서 금고로 옮겨 두면 주간 세금이 매겨지지 않아요. 필요할 때 바로 꺼낼 수 있어요.';
+    vaultBox.appendChild(vd);
+
+    const vAmt = mkInput('금액 (원)');
+    vAmt.style.marginBottom = '6px';
+    const vQuick = document.createElement('div');
+    vQuick.className = 'bank-quick';
+    [1000, 5000].forEach(a => {
+      const qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'btn btn-sm btn-soft';
+      qb.textContent = won(a);
+      qb.onclick = () => { vAmt.value = String(a); };
+      vQuick.appendChild(qb);
+    });
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'btn btn-sm btn-soft';
+    allBtn.textContent = '자산 전액';
+    allBtn.onclick = () => { vAmt.value = String(asset); };
+    vQuick.appendChild(allBtn);
+    vaultBox.appendChild(vQuick);
+
+    const vRow = document.createElement('div');
+    vRow.className = 'bank-row';
+    const vIn = document.createElement('button');
+    vIn.type = 'button';
+    vIn.className = 'btn btn-primary btn-sm';
+    vIn.style.flex = '1';
+    vIn.textContent = '예치';
+    vIn.onclick = () => {
+      const amount = parseWon(vAmt.value);
+      if (!amount) { showToast('예치할 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      if (asset <= 0) { showToast('거상 자산이 없어 예치할 수 없어요'); return; }
+      if (amount > asset) { showToast(`거상 자산(${won(asset)})보다 많이 예치할 수 없어요`); return; }
+      openConfirm('🏦 금고 예치', `거상 자산 ${won(asset)}에서 ${won(amount)}을 금고로 옮길까요? 금고 돈에는 세금이 매겨지지 않아요.`, () => {
+        const r = vaultDeposit(childId, amount);
+        if (!r.ok) { showToast(r.reason === 'poor' ? '거상 자산이 부족해요' : '예치하지 못했어요'); return; }
+        render();
+        burstCelebration(false);
+        showToast(`🏦 ${won(r.amount)} 예치 완료! 금고 ${won(r.vault)}`);
+      });
+    };
+    const vOut = document.createElement('button');
+    vOut.type = 'button';
+    vOut.className = 'btn btn-soft btn-sm';
+    vOut.style.flex = '1';
+    vOut.textContent = '출금';
+    vOut.onclick = () => {
+      const amount = parseWon(vAmt.value);
+      if (!amount) { showToast('출금할 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      if (vault <= 0) { showToast('금고에 든 돈이 없어요'); return; }
+      if (amount > vault) { showToast(`금고 잔액(${won(vault)})보다 많이 꺼낼 수 없어요`); return; }
+      const r = vaultWithdraw(childId, amount);
+      if (!r.ok) { showToast('출금하지 못했어요'); return; }
+      render();
+      showToast(`🏦 ${won(r.amount)} 꺼냄! 거상 자산 ${won(r.asset)}`);
+    };
+    vRow.appendChild(vIn);
+    vRow.appendChild(vOut);
+    vaultBox.appendChild(vAmt);
+    vaultBox.appendChild(vRow);
+    card.appendChild(vaultBox);
+
+    return card;
+  }
+
   function renderChildPanel(container, activeChild, missions, claims, ledger) {
     // 🧭 자녀 모드 메뉴 — 모바일 3열 × 2줄 타일 (같은 동작을 두 곳에 두지 않는다)
     const MENU = [
@@ -2684,12 +3420,30 @@
         chips.appendChild(s);
       };
       const allDone = dailyMissions.length > 0 && doneToday >= dailyMissions.length;
+      const vaultNow = getVault(activeChild.id);
+      const cashNow = getCash(activeChild.id);
+      const waitDep = getCashReqs(activeChild.id).filter(r => r.status === 'pending').length;
       addChip(`📜 오늘 미션 ${doneToday}/${dailyMissions.length} 완료`, allDone ? 'done' : '');
       if (waitToday > 0) addChip(`⏳ 승인 대기 ${waitToday}건`);
+      addChip(`💵 맡긴 현금 ${won(cashNow)}`);
+      addChip(`🏦 금고 ${won(vaultNow)}`);
+      if (waitDep > 0) addChip(`💵 부모님 확인 중 ${waitDep}건`);
       strip.appendChild(chips);
+
+      const bankBtn = document.createElement('button');
+      bankBtn.type = 'button';
+      bankBtn.className = 'home-link';
+      bankBtn.textContent = '🪙 가계부 · 부모님 은행';
+      bankBtn.onclick = () => {
+        activeTab = 'history';
+        sessionStorage.setItem('gs_active_tab', activeTab);
+        render();
+      };
+      strip.appendChild(bankBtn);
+
       const tip = document.createElement('div');
       tip.className = 'home-tip';
-      tip.textContent = '💰 자산늘리기를 누르면 오늘의 미션이 열려요.';
+      tip.textContent = '💰 자산늘리기를 누르면 오늘의 미션이 열려요. 현금을 맡기거나 금고에 저축하려면 가계부·부모님 은행을 누르세요.';
       strip.appendChild(tip);
       container.appendChild(strip);
       return;
@@ -3010,60 +3764,7 @@
     } else if (activeTab === 'wardrobe') {
       renderWardrobePanel(card, activeChild);
     } else {
-      const h = document.createElement('h3');
-      h.className = 'section-title';
-      h.textContent = '녹봉 · 세금 · 미션 · 꾸미기 장부';
-      card.appendChild(h);
-
-      if (ledger.length === 0 && claims.length === 0) {
-        const emp = document.createElement('div');
-        emp.className = 'empty-state';
-        emp.textContent = '아직 장부 기록이 없어요.';
-        card.appendChild(emp);
-      } else {
-        ledger.slice(0, 15).forEach(entry => {
-          const row = document.createElement('div');
-          row.className = 'log-row';
-          const left = document.createElement('div');
-          const t = document.createElement('strong');
-          t.textContent = entry.title;
-          const meta = document.createElement('div');
-          meta.className = 'log-meta';
-          meta.textContent = entry.note;
-          left.appendChild(t);
-          left.appendChild(meta);
-          const right = document.createElement('strong');
-          right.style.color = entry.delta >= 0 ? 'var(--jade)' : 'var(--accent)';
-          right.textContent = (entry.delta >= 0 ? '+' : '') + won(entry.delta);
-          row.appendChild(left);
-          row.appendChild(right);
-          card.appendChild(row);
-        });
-
-        claims.slice(0, 15).forEach(c => {
-          const row = document.createElement('div');
-          row.className = 'log-row';
-          const left = document.createElement('div');
-          const t = document.createElement('div');
-          t.style.fontWeight = '600';
-          t.textContent = `미션: ${c.title}`;
-          const meta = document.createElement('div');
-          meta.className = 'log-meta';
-          const claimReward = Number(c.reward != null ? c.reward : MISSION_BONUS) || 0;
-          const stText = c.status === 'approved' ? `해결 (자산 +${won(claimReward)} 적립)` : c.status === 'rejected' ? '미해결 (변동 없음)' : '승인 대기';
-          meta.textContent = `${c.date} · ${stText}`;
-          left.appendChild(t);
-          left.appendChild(meta);
-          const right = document.createElement('div');
-          right.style.fontWeight = '700';
-          right.style.fontSize = '12.5px';
-          right.style.color = c.status === 'approved' ? 'var(--jade)' : c.status === 'rejected' ? 'var(--text-muted)' : 'var(--gold)';
-          right.textContent = c.status === 'approved' ? `+${c.exp} EXP / +${won(claimReward)}` : c.status === 'rejected' ? '그대로' : '대기중';
-          row.appendChild(left);
-          row.appendChild(right);
-          card.appendChild(row);
-        });
-      }
+      renderLedgerTab(card, container, activeChild, getProfile(activeChild.id), ledger, claims);
     }
     container.appendChild(card);
   }
@@ -5123,105 +5824,118 @@ zoo:동물원`;
     card.appendChild(resetBtn);
   }
 
+  // 👑 엄마·아빠 관리자 화면 — 매일 쓰는 3가지만 위에, 나머지는 접어 둔다
+  //   1) 🔔 승인 대기함 (미션 보고 · 칭찬 요청 · 현금 입출금 신청)
+  //   2) 👨‍👩‍👧‍👦 자녀별 가계부 (거상 자산 · 맡긴 현금 · 금고 + 현금 입출금 / 벌금·보상)
+  //   3) ⚙️ 설정 · 주급 · 세율 · 미션 편집 (기본 접힘)
+  function parentOpenState() {
+    try {
+      const raw = sessionStorage.getItem('gs_p_open');
+      const o = raw ? JSON.parse(raw) : null;
+      if (o && typeof o === 'object') return { child: String(o.child || ''), panel: String(o.panel || '') };
+    } catch (_) {}
+    return { child: '', panel: '' };
+  }
+  function setParentOpen(child, panel) {
+    try { sessionStorage.setItem('gs_p_open', JSON.stringify({ child: child || '', panel: panel || '' })); } catch (_) {}
+  }
+
   function renderParentConsole(container, settings, children, activeChild, profile, missions, rank) {
-    // 1. Pending mission approvals
-    const approvalCard = document.createElement('section');
-    approvalCard.className = 'card';
-    const ah = document.createElement('h3');
-    ah.className = 'section-title';
-    ah.textContent = '✅ 승인 대기함 (미션 · 특별보상)';
-    approvalCard.appendChild(ah);
+    const whoName = ch => `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
+    const money = n => won(Math.floor(Number(n) || 0));
 
-    let totalPending = 0;
+    // ── 모으기: 승인 대기 (미션 · 칭찬 · 현금)
+    const items = [];
     children.forEach(ch => {
-      const chClaims = getClaims(ch.id);
-      chClaims.filter(c => c.status === 'pending').forEach(c => {
-        totalPending++;
-        const row = document.createElement('div');
-        row.className = 'log-row';
-        const left = document.createElement('div');
-        const title = document.createElement('div');
-        title.style.fontWeight = '700';
-        title.textContent = `[미션] ${ch.name}: ${c.title}`;
-        const meta = document.createElement('div');
-        meta.className = 'log-meta';
-        meta.textContent = `${c.date} · 승인 시 +${c.exp} EXP · 자산 +${Number(c.reward != null ? c.reward : MISSION_BONUS)}원 즉시 적립`
-          + (c.date !== todayStr() ? ' · 지난 날짜 보고' : '');
-        left.appendChild(title);
-        left.appendChild(meta);
+      getClaims(ch.id).filter(c => c.status === 'pending').forEach(c => items.push({ ch, kind: 'mission', c }));
+      readKey(`gs_bonus_req_${ch.id}`, []).filter(r => r && r.status === 'pending').forEach(r => items.push({ ch, kind: 'bonus', r }));
+      getCashReqs(ch.id).filter(r => r.status === 'pending').forEach(r => items.push({ ch, kind: 'cash', r }));
+    });
 
-        const btns = document.createElement('div');
-        btns.style.display = 'flex';
-        btns.style.gap = '6px';
-        const okBtn = document.createElement('button');
-        okBtn.type = 'button';
-        okBtn.className = 'btn btn-primary btn-sm';
-        okBtn.textContent = '해결 승인';
-        okBtn.onclick = () => {
-          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 미션을 승인할 수 있어요'); return; }
+    // ── 1. 🔔 승인 대기함
+    const inbox = document.createElement('section');
+    inbox.className = 'card';
+    const ih = document.createElement('h3');
+    ih.className = 'section-title p-inbox-title';
+    ih.appendChild(document.createTextNode('🔔 승인 대기함'));
+    if (items.length > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'p-count';
+      badge.textContent = String(items.length);
+      ih.appendChild(badge);
+    }
+    inbox.appendChild(ih);
+
+    if (items.length === 0) {
+      const emp = document.createElement('div');
+      emp.className = 'empty-state';
+      emp.textContent = '지금 확인할 요청이 없어요. 자녀가 보고하면 여기에 모여요.';
+      inbox.appendChild(emp);
+    }
+
+    items.forEach(it => {
+      const ch = it.ch;
+      const row = document.createElement('div');
+      row.className = 'p-row';
+      const info = document.createElement('div');
+      info.className = 'p-row-info';
+      const title = document.createElement('div');
+      title.className = 'p-row-title';
+      const meta = document.createElement('div');
+      meta.className = 'log-meta';
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      const acts = document.createElement('div');
+      acts.className = 'p-acts';
+
+      if (it.kind === 'mission') {
+        const c = it.c;
+        const reward = Number(c.reward != null ? c.reward : MISSION_BONUS) || 0;
+        title.textContent = `📜 ${ch.name} · ${c.title}`;
+        meta.textContent = `${c.date} · +${Number(c.exp) || 0} EXP · 자산 +${won(reward)}`;
+        const ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'btn btn-primary btn-sm';
+        ok.textContent = '승인';
+        ok.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 승인할 수 있어요'); return; }
           const r = approveMissionClaim(ch.id, c.claimId);
           if (!r.ok) return;
           render();
           burstCelebration(r.promoted);
-          if (r.promoted) {
-            showToast(`🎉 ${ch.name} 님이 [${r.rankName}]으로 진급! 자산 +${won(r.reward)} 즉시 적립 (주간 녹봉 +1,000원!)`);
-          } else {
-            showToast(`${ch.name} 미션 승인! 자산 +${won(r.reward)} 즉시 적립 (+${r.exp} EXP)`);
-          }
+          showToast(r.promoted
+            ? `🎉 ${ch.name} [${r.rankName}] 진급! 자산 +${won(r.reward)} 적립`
+            : `${ch.name} 미션 승인! 자산 +${won(r.reward)} (+${r.exp} EXP)`);
         };
-
-        const noBtn = document.createElement('button');
-        noBtn.type = 'button';
-        noBtn.className = 'btn btn-soft btn-sm';
-        noBtn.textContent = '미해결';
-        noBtn.onclick = () => {
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'btn btn-soft btn-sm';
+        no.textContent = '거절';
+        no.onclick = () => {
+          if (!isParentMode) return;
           const r = rejectMissionClaim(ch.id, c.claimId);
           if (!r.ok) return;
           render();
-          showToast('미해결 처리됨 (용돈 변동 없음)');
+          showToast('미해결 처리 (자산 변동 없음)');
         };
-        btns.appendChild(okBtn);
-        btns.appendChild(noBtn);
-        row.appendChild(left);
-        row.appendChild(btns);
-        approvalCard.appendChild(row);
-      });
-    });
-
-    // 🌟 특별 보상(칭찬) 요청 — 금액은 부모가 직접 정해 승인
-    children.forEach(ch => {
-      const BKEY = `gs_bonus_req_${ch.id}`;
-      const reqs = readKey(BKEY, []);
-      reqs.filter(r => r.status === 'pending').forEach(r => {
-        totalPending++;
-        const row = document.createElement('div');
-        row.className = 'log-row';
-        row.style.flexDirection = 'column';
-        row.style.alignItems = 'stretch';
-        row.style.gap = '8px';
-
-        const left = document.createElement('div');
-        const title = document.createElement('div');
-        title.style.fontWeight = '700';
-        title.textContent = `[특별보상] ${ch.name}: ${r.text}`;
-        const meta = document.createElement('div');
-        meta.className = 'log-meta';
+        acts.appendChild(ok);
+        acts.appendChild(no);
+      } else if (it.kind === 'bonus') {
+        const r = it.r;
+        title.textContent = `🌟 ${ch.name} · ${r.text}`;
         meta.textContent = `${r.date} · 칭찬 요청 · 승인 시 +30 EXP`;
-        left.appendChild(title);
-        left.appendChild(meta);
-        row.appendChild(left);
+        row.classList.add('col');
 
         const ctrl = document.createElement('div');
-        ctrl.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
-
+        ctrl.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px;';
         const amtIn = document.createElement('input');
         amtIn.type = 'number';
         amtIn.min = '1';
         amtIn.step = '10';
         amtIn.value = '200';
         amtIn.inputMode = 'numeric';
-        amtIn.style.cssText = 'width:86px;padding:6px 8px;border-radius:9px;border:1.5px solid var(--border);font-weight:800;text-align:right;background:var(--bg);color:var(--text);';
-
+        amtIn.style.cssText = 'width:92px;padding:7px 9px;border-radius:10px;border:1.5px solid var(--border);font-weight:800;text-align:right;background:var(--bg);color:var(--text);';
         [100, 300, 500].forEach(a => {
           const qb = document.createElement('button');
           qb.type = 'button';
@@ -5232,26 +5946,25 @@ zoo:동물원`;
         });
         ctrl.appendChild(amtIn);
 
-        const okBtn = document.createElement('button');
-        okBtn.type = 'button';
-        okBtn.className = 'btn btn-primary btn-sm';
-        okBtn.textContent = '🎁 승인·지급';
-        okBtn.onclick = () => {
-          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 보상을 지급할 수 있어요'); return; }
-          const amount = readAmount(amtIn, 100000);
-          if (!amount) { showToast('보상 금액은 1원 이상 숫자로 입력해 주세요 (0원·음수 불가)'); return; }
-          const capped = amount;
-          const listNow = readKey(BKEY, []);
+        const ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'btn btn-primary btn-sm';
+        ok.textContent = '🎁 승인·지급';
+        ok.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
+          const amount = parseWon(amtIn.value);
+          if (!amount) { showToast('보상 금액은 1원 이상 숫자로 입력해 주세요'); return; }
+          const listNow = readKey(`gs_bonus_req_${ch.id}`, []);
           const target = listNow.find(x => x.id === r.id);
           if (!target || target.status !== 'pending') return;
           target.status = 'approved';
-          target.amount = capped;
+          target.amount = amount;
           target.approvedOn = todayStr();
-          writeKey(BKEY, listNow);
+          writeKey(`gs_bonus_req_${ch.id}`, listNow);
 
           const p = getProfile(ch.id);
           const prevLevel = getRankForExp(p.exp, ch.gender).level;
-          p.asset = Number(p.asset || 0) + capped;
+          p.asset = Number(p.asset || 0) + amount;
           p.exp = Number(p.exp || 0) + 30;
           saveProfile(ch.id, p);
 
@@ -5259,132 +5972,269 @@ zoo:동물원`;
           led.unshift({
             title: `[특별보상] ${r.text}`,
             note: `부모님 칭찬 보상 · +30 EXP · ${todayStr()}`,
-            delta: capped
+            delta: amount,
+            cat: 'game',
+            date: todayStr(),
+            ts: Date.now()
           });
           saveLedger(ch.id, led);
           const newRank = getRankForExp(p.exp, ch.gender);
           render();
           burstCelebration(newRank.level > prevLevel);
-          if (newRank.level > prevLevel) {
-            showToast(`🎁 ${ch.name} ${won(capped)} 특별 보상! [${newRank.info.name}]으로 진급했어요`);
-          } else {
-            showToast(`🎁 ${ch.name}에게 ${won(capped)} 특별 보상 지급! (+30 EXP)`);
-          }
+          showToast(newRank.level > prevLevel
+            ? `🎁 ${ch.name} ${won(amount)} 보상! [${newRank.info.name}] 진급`
+            : `🎁 ${ch.name}에게 ${won(amount)} 보상 지급 (+30 EXP)`);
         };
-
-        const holdBtn = document.createElement('button');
-        holdBtn.type = 'button';
-        holdBtn.className = 'btn btn-soft btn-sm';
-        holdBtn.textContent = '보류';
-        holdBtn.onclick = () => {
-          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 처리할 수 있어요'); return; }
-          const listNow = readKey(BKEY, []);
+        const hold = document.createElement('button');
+        hold.type = 'button';
+        hold.className = 'btn btn-soft btn-sm';
+        hold.textContent = '보류';
+        hold.onclick = () => {
+          if (!isParentMode) return;
+          const listNow = readKey(`gs_bonus_req_${ch.id}`, []);
           const target = listNow.find(x => x.id === r.id);
           if (!target || target.status !== 'pending') return;
           target.status = 'rejected';
           target.amount = 0;
-          writeKey(BKEY, listNow);
+          writeKey(`gs_bonus_req_${ch.id}`, listNow);
           render();
-          showToast('이번 칭찬 요청은 보류했어요 (지급 없음)');
+          showToast('이번 칭찬 요청은 보류했어요');
         };
+        ctrl.appendChild(ok);
+        ctrl.appendChild(hold);
+        acts.appendChild(ctrl);
+      } else {
+        const r = it.r;
+        const isOut = r.type === 'out';
+        title.textContent = `${isOut ? '💵 현금 꺼내기' : '💰 현금 맡기기'} · ${ch.name}`;
+        meta.textContent = `${r.memo} ${won(r.amount)} · ${r.date} · 승인하면 맡긴 현금 ${isOut ? '-' : '+'}${won(r.amount)}`;
+        const ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'btn btn-primary btn-sm';
+        ok.textContent = '승인';
+        ok.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 승인할 수 있어요'); return; }
+          const res = approveCashRequest(ch.id, r.id);
+          if (!res.ok) {
+            showToast(res.reason === 'insufficient' ? `맡긴 현금이 부족해요 (현재 ${won(res.cash)})` : '승인하지 못했어요');
+            return;
+          }
+          render();
+          burstCelebration(false);
+          showToast(`${ch.name} ${isOut ? '현금 꺼냄' : '현금 맡김'} ${won(res.amount)} 반영! 맡긴 현금 ${won(res.cash)}`);
+        };
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'btn btn-soft btn-sm';
+        no.textContent = '거절';
+        no.onclick = () => {
+          if (!isParentMode) return;
+          const res = rejectCashRequest(ch.id, r.id);
+          if (!res.ok) return;
+          render();
+          showToast('현금 신청을 거절했어요 (잔액 변동 없음)');
+        };
+        acts.appendChild(ok);
+        acts.appendChild(no);
+      }
 
-        ctrl.appendChild(okBtn);
-        ctrl.appendChild(holdBtn);
-        row.appendChild(ctrl);
-        approvalCard.appendChild(row);
-      });
+      row.appendChild(info);
+      row.appendChild(acts);
+      inbox.appendChild(row);
     });
+    container.appendChild(inbox);
 
-    if (totalPending === 0) {
-      const emp = document.createElement('div');
-      emp.className = 'empty-state';
-      emp.textContent = '승인 대기 중인 미션·칭찬 요청이 없어요.';
-      approvalCard.appendChild(emp);
-    }
-    container.appendChild(approvalCard);
+    // ── 2. 👨‍👩‍👧‍👦 자녀별 가계부
+    const fam = document.createElement('section');
+    fam.className = 'card';
+    const fh = document.createElement('h3');
+    fh.className = 'section-title';
+    fh.textContent = '👨‍👩‍👧‍👦 자녀별 가계부';
+    fam.appendChild(fh);
+    const fhint = document.createElement('div');
+    fhint.className = 'finance-note';
+    fhint.style.marginBottom = '10px';
+    fhint.textContent = '거상 자산은 게임 돈, 맡긴 현금은 부모님이 보관 중인 실제 현금, 금고는 저축이에요.';
+    fam.appendChild(fhint);
 
-    // 2. Salary payout & Tax deduction
-    const payCard = document.createElement('section');
-    payCard.className = 'card';
-    const ph = document.createElement('h3');
-    ph.className = 'section-title';
-    ph.textContent = `💰 ${activeChild.name} 주간 녹봉 지급 · 세금 차감`;
-    payCard.appendChild(ph);
+    const open = parentOpenState();
+    children.forEach(ch => {
+      const cp = getProfile(ch.id);
+      const asset = Math.floor(Number(cp.asset || 0));
+      const cash = getCash(ch.id);
+      const vault = getVault(ch.id);
+      const waitCount = getClaims(ch.id).filter(c => c.status === 'pending').length
+        + getCashReqs(ch.id).filter(r => r.status === 'pending').length;
 
+      const row = document.createElement('div');
+      row.className = 'p-child' + (open.child === ch.id ? ' open' : '');
+      const head = document.createElement('div');
+      head.className = 'p-child-head';
+      const who = document.createElement('div');
+      who.className = 'p-child-who';
+      who.textContent = whoName(ch);
+      const total = document.createElement('div');
+      total.className = 'p-child-total';
+      total.textContent = money(asset + cash + vault);
+      head.appendChild(who);
+      head.appendChild(total);
+      row.appendChild(head);
+
+      const chips = document.createElement('div');
+      chips.className = 'p-child-chips';
+      [['🪙 거상', asset, 'game'], ['💵 현금', cash, 'cash'], ['🏦 금고', vault, 'vault']].forEach(t => {
+        const c = document.createElement('span');
+        c.className = 'p-chip ' + t[2];
+        c.textContent = `${t[0]} ${money(t[1])}`;
+        chips.appendChild(c);
+      });
+      if (waitCount > 0) {
+        const w = document.createElement('span');
+        w.className = 'p-chip';
+        w.style.color = 'var(--accent)';
+        w.textContent = `확인 대기 ${waitCount}`;
+        chips.appendChild(w);
+      }
+      row.appendChild(chips);
+
+      const btns = document.createElement('div');
+      btns.className = 'p-child-btns';
+      const cashB = document.createElement('button');
+      cashB.type = 'button';
+      cashB.className = 'btn btn-soft btn-sm';
+      cashB.textContent = '💵 현금 입출금';
+      cashB.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 할 수 있어요'); return; }
+        const same = open.child === ch.id && open.panel === 'cash';
+        setParentOpen(same ? '' : ch.id, same ? '' : 'cash');
+        render();
+      };
+      const penB = document.createElement('button');
+      penB.type = 'button';
+      penB.className = 'btn btn-soft btn-sm';
+      penB.textContent = '💸 벌금·보상';
+      penB.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 할 수 있어요'); return; }
+        const same = open.child === ch.id && open.panel === 'pen';
+        setParentOpen(same ? '' : ch.id, same ? '' : 'pen');
+        render();
+      };
+      btns.appendChild(cashB);
+      btns.appendChild(penB);
+      row.appendChild(btns);
+
+      if (open.child === ch.id && open.panel === 'cash') row.appendChild(buildParentCashPanel(ch, cash));
+      if (open.child === ch.id && open.panel === 'pen') row.appendChild(buildParentPenPanel(ch, asset));
+      fam.appendChild(row);
+    });
+    container.appendChild(fam);
+
+    // ── 3. ⚙️ 설정 (기본 접힘)
+    const det = document.createElement('details');
+    det.className = 'p-settings';
+    det.open = (sessionStorage.getItem('gs_p_settings_open') === '1');
+    det.ontoggle = () => { try { sessionStorage.setItem('gs_p_settings_open', det.open ? '1' : '0'); } catch (_) {} };
+    const sum = document.createElement('summary');
+    sum.textContent = '⚙️ 설정 · 주급 · 세율 · 미션 편집';
+    det.appendChild(sum);
+    const body = document.createElement('div');
+    body.className = 'p-settings-body';
+    det.appendChild(body);
+
+    // 주간 녹봉 지급 + 세금 (지금 고른 자녀)
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
     const bonus = Number(profile.monthBonus || 0);
     const totalSalary = baseMonth + bonus;
-    const taxAmt = Math.max(0, Math.round(Number(profile.asset || 0) * Number(settings.taxRate || 0) / 100));
+    const taxAmt = estTaxOf(profile, settings);
+
+    const paySub = document.createElement('div');
+    paySub.className = 'p-sub';
+    const pTitle = document.createElement('h4');
+    pTitle.textContent = `💰 ${activeChild.name} 주간 녹봉 · 세금`;
+    paySub.appendChild(pTitle);
 
     const payBtn = document.createElement('button');
     payBtn.type = 'button';
     payBtn.className = 'btn btn-primary';
     payBtn.style.width = '100%';
-    payBtn.style.marginBottom = '10px';
-    payBtn.textContent = `💸 이번 주 녹봉 지급 (${won(totalSalary)})`;
+    payBtn.style.marginBottom = '8px';
+    payBtn.textContent = `💸 주간 녹봉 지급 (${won(totalSalary)})`;
     payBtn.onclick = () => {
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 녹봉을 지급할 수 있어요'); return; }
       openConfirm(
         '주간 녹봉 지급',
         `${activeChild.name}(${rank.info.name})에게 주간 녹봉 ${won(baseMonth)}`
         + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
-        + ` = 총 ${won(totalSalary)}을 지급하고 자산에 더할까요?`,
+        + ` = 총 ${won(totalSalary)}을 거상 자산에 더할까요?`,
         () => {
           const p = getProfile(activeChild.id);
           p.asset = Number(p.asset || 0) + totalSalary;
           p.monthBonus = 0;
           saveProfile(activeChild.id, p);
-
           const led = getLedger(activeChild.id);
           led.unshift({
             title: `주간 녹봉 지급 (${rank.info.name})`,
             note: `기본 녹봉 ${won(baseMonth)}` + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '') + ` · ${todayStr()}`,
-            delta: totalSalary
+            delta: totalSalary,
+            cat: 'game',
+            date: todayStr(),
+            ts: Date.now()
           });
           saveLedger(activeChild.id, led);
           render();
-          showToast(`${activeChild.name} 자산에 ${won(totalSalary)} 입금 완료!`);
+          showToast(`${activeChild.name} 거상 자산에 ${won(totalSalary)} 지급!`);
         }
       );
     };
-    payCard.appendChild(payBtn);
+    paySub.appendChild(payBtn);
 
     const taxBtn = document.createElement('button');
     taxBtn.type = 'button';
     taxBtn.className = 'btn btn-accent';
     taxBtn.style.width = '100%';
-    taxBtn.style.marginBottom = '12px';
-    taxBtn.textContent = `🏛️ 보유 자산에서 세금 차감 (${settings.taxRate}% = ${won(taxAmt)})`;
+    taxBtn.style.marginBottom = '8px';
+    taxBtn.textContent = `🏛️ 세금 차감 (${settings.taxRate}% = ${won(taxAmt)})`;
     taxBtn.onclick = () => {
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 세금을 차감할 수 있어요'); return; }
-      if ((profile.asset || 0) <= 0 || taxAmt <= 0) {
-        showToast('차감할 자산 또는 세금이 없어요');
-        return;
-      }
+      if ((profile.asset || 0) <= 0 || taxAmt <= 0) { showToast('차감할 거상 자산 또는 세금이 없어요'); return; }
       openConfirm(
-        '세금 징수 (자산에서 별도 차감)',
-        `${activeChild.name}의 보유 자산 ${won(profile.asset)}에서 세금 ${won(taxAmt)}(${settings.taxRate}%)을 별도 차감할까요?`,
+        '세금 징수 (거상 자산 기준)',
+        `${activeChild.name}의 거상 자산 ${won(profile.asset)}에서 세금 ${won(taxAmt)}(${settings.taxRate}%)을 차감할까요?\n금고 ${won(getVault(activeChild.id))} · 맡긴 현금 ${won(getCash(activeChild.id))}은 대상이 아니에요.`,
         () => {
           const p = getProfile(activeChild.id);
           const deducted = Math.min(Number(p.asset || 0), taxAmt);
           p.asset = Math.max(0, Number(p.asset || 0) - deducted);
           saveProfile(activeChild.id, p);
-
           const led = getLedger(activeChild.id);
           led.unshift({
             title: `세금 징수 (${settings.taxRate}%)`,
-            note: `보유 자산에서 별도 차감 · ${todayStr()}`,
-            delta: -deducted
+            note: `거상 자산에서 차감 · ${todayStr()}`,
+            delta: -deducted,
+            cat: 'game',
+            date: todayStr(),
+            ts: Date.now()
           });
           saveLedger(activeChild.id, led);
           render();
-          showToast(`세금 ${won(deducted)}이 자산에서 차감되었어요`);
+          showToast(`세금 ${won(deducted)} 차감했어요`);
         }
       );
     };
-    payCard.appendChild(taxBtn);
+    paySub.appendChild(taxBtn);
 
-    // Base salary & tax rate settings
+    const taxHint = document.createElement('div');
+    taxHint.className = 'bank-desc';
+    taxHint.style.margin = '0';
+    taxHint.textContent = '세금은 거상 자산에만 매겨져요. 금고·맡긴 현금은 빠져요.';
+    paySub.appendChild(taxHint);
+    body.appendChild(paySub);
+
+    // 녹봉 기준 · 세율
+    const setSub = document.createElement('div');
+    setSub.className = 'p-sub';
+    const sTitle = document.createElement('h4');
+    sTitle.textContent = '⚖️ 녹봉 기준 · 세율';
+    setSub.appendChild(sTitle);
     const setGrid = document.createElement('div');
     setGrid.className = 'input-grid';
     const baseWrap = document.createElement('div');
@@ -5394,7 +6244,6 @@ zoo:동물원`;
     baseIn.step = '1000';
     baseIn.value = String(settings.baseSalary || 1000);
     baseWrap.appendChild(baseIn);
-
     const taxWrap = document.createElement('div');
     taxWrap.innerHTML = '<div class="stat-k">세율 (%)</div>';
     const taxIn = document.createElement('input');
@@ -5403,17 +6252,15 @@ zoo:동물원`;
     taxIn.max = '50';
     taxIn.value = String(settings.taxRate ?? 10);
     taxWrap.appendChild(taxIn);
-
     setGrid.appendChild(baseWrap);
     setGrid.appendChild(taxWrap);
-    payCard.appendChild(setGrid);
-
+    setSub.appendChild(setGrid);
     const saveSetBtn = document.createElement('button');
     saveSetBtn.type = 'button';
     saveSetBtn.className = 'btn btn-soft';
     saveSetBtn.style.width = '100%';
     saveSetBtn.style.marginTop = '8px';
-    saveSetBtn.textContent = '녹봉 기준 · 세율 저장 (신분당 +1,000원)';
+    saveSetBtn.textContent = '저장 (신분당 +1,000원)';
     saveSetBtn.onclick = () => {
       const b = Math.max(1000, parseInt(baseIn.value, 10) || 1000);
       const t = Math.max(0, Math.min(50, parseInt(taxIn.value, 10) || 0));
@@ -5421,113 +6268,19 @@ zoo:동물원`;
       render();
       showToast('녹봉 기준과 세율을 저장했어요');
     };
-    payCard.appendChild(saveSetBtn);
-    container.appendChild(payCard);
+    setSub.appendChild(saveSetBtn);
+    body.appendChild(setSub);
 
-    // 2-2. 💸 부모님 벌금 부과 (관리자 전용)
-    const fineCard = document.createElement('section');
-    fineCard.className = 'card';
-    const fineH = document.createElement('h3');
-    fineH.className = 'section-title';
-    fineH.textContent = `💸 ${activeChild.name} 벌금 부과`;
-    fineCard.appendChild(fineH);
-
-    const fineInfo = document.createElement('div');
-    fineInfo.className = 'finance-note';
-    fineInfo.style.marginBottom = '10px';
-    fineInfo.textContent = `현재 보유 자산 ${won(profile.asset || 0)} · 벌금은 바로 차감되고 장부에 기록돼요. (이 화면은 엄마·아빠 관리자만 볼 수 있어요)`;
-    fineCard.appendChild(fineInfo);
-
-    const fineReasonWrap = document.createElement('div');
-    fineReasonWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;';
-    const fineReasonLabel = document.createElement('div');
-    fineReasonLabel.className = 'stat-k';
-    fineReasonLabel.textContent = '벌금 사유 (비워 두면 "부모님 벌금")';
-    const fineReasonIn = document.createElement('input');
-    fineReasonIn.type = 'text';
-    fineReasonIn.maxLength = 40;
-    fineReasonIn.placeholder = '예: 정리정돈 안 함, 약속 어김';
-    fineReasonWrap.appendChild(fineReasonLabel);
-    fineReasonWrap.appendChild(fineReasonIn);
-    fineCard.appendChild(fineReasonWrap);
-
-    const fineAmtWrap = document.createElement('div');
-    fineAmtWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;';
-    const fineAmtLabel = document.createElement('div');
-    fineAmtLabel.className = 'stat-k';
-    fineAmtLabel.textContent = '벌금 금액 (원)';
-    const fineAmtIn = document.createElement('input');
-    fineAmtIn.type = 'number';
-    fineAmtIn.min = '1';
-    fineAmtIn.step = '10';
-    fineAmtIn.value = '100';
-    fineAmtIn.placeholder = '벌금 금액';
-    fineAmtIn.inputMode = 'numeric';
-    fineAmtWrap.appendChild(fineAmtLabel);
-    fineAmtWrap.appendChild(fineAmtIn);
-    fineCard.appendChild(fineAmtWrap);
-
-    const fineQuick = document.createElement('div');
-    fineQuick.style.cssText = 'display:flex;gap:6px;margin-bottom:10px;';
-    [100, 500, 1000].forEach(amt => {
-      const qb = document.createElement('button');
-      qb.type = 'button';
-      qb.className = 'btn btn-sm btn-soft';
-      qb.style.flex = '1';
-      qb.textContent = won(amt);
-      qb.onclick = () => { fineAmtIn.value = String(amt); };
-      fineQuick.appendChild(qb);
-    });
-    fineCard.appendChild(fineQuick);
-
-    const fineBtn = document.createElement('button');
-    fineBtn.type = 'button';
-    fineBtn.className = 'btn btn-accent';
-    fineBtn.style.width = '100%';
-    fineBtn.style.marginBottom = '10px';
-    fineBtn.textContent = '💸 벌금 부과';
-    fineBtn.onclick = () => {
-      if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 벌금을 부과할 수 있어요'); return; }
-      const amount = readAmount(fineAmtIn, 1000000);
-      const reason = (fineReasonIn.value || '').trim() || '부모님 벌금';
-      if (!amount) { showToast('벌금 금액은 1원 이상 숫자로 입력해 주세요 (0원·음수 불가)'); return; }
-      const before = Number(getProfile(activeChild.id).asset || 0);
-      const after = before - amount;
-      openConfirm(
-        '💸 벌금 부과',
-        `${activeChild.name}에게 [${reason}] 사유로 벌금 ${won(amount)}을(를) 부과할까요? 보유 자산 ${won(before)} → ${won(after)} (마이너스도 가능)`,
-        () => {
-          const p = getProfile(activeChild.id);
-          p.asset = Number(p.asset || 0) - amount;
-          saveProfile(activeChild.id, p);
-          const led = getLedger(activeChild.id);
-          led.unshift({
-            title: `[벌금] ${reason}`,
-            note: `부모님 벌금 부과 ${won(amount)} 차감 · ${todayStr()}`,
-            delta: -amount
-          });
-          saveLedger(activeChild.id, led);
-          render();
-          showToast(`💸 ${activeChild.name}에게 ${won(amount)} 벌금 부과! (사유: ${reason})`);
-        }
-      );
-    };
-    fineCard.appendChild(fineBtn);
-    container.appendChild(fineCard);
-
-    // 3. Mission management
-    const mCard = document.createElement('section');
-    mCard.className = 'card';
-    const mh = document.createElement('h3');
-    mh.className = 'section-title';
-    mh.textContent = `📝 미션 제시·관리 (승인 시 자산 +${MISSION_BONUS}원 즉시 적립)`;
-    mCard.appendChild(mh);
-
+    // 미션 관리
+    const mSub = document.createElement('div');
+    mSub.className = 'p-sub';
+    const mTitle = document.createElement('h4');
+    mTitle.textContent = `📝 미션 관리 (승인 시 자산 +${MISSION_BONUS}원)`;
+    mSub.appendChild(mTitle);
     const mHint = document.createElement('div');
-    mHint.className = 'bingo-hint';
-    mHint.style.cssText = 'text-align:left;margin:-2px 0 10px;';
-    mHint.textContent = '매일 미션은 자정(00:00)마다 자동으로 다시 열려요. 1회성 미션은 한 번 해결하면 계속 완료로 남아요.';
-    mCard.appendChild(mHint);
+    mHint.className = 'bank-desc';
+    mHint.textContent = '매일 미션은 자정(00:00)에 다시 열려요. 1회성 미션은 한 번만 인정돼요.';
+    mSub.appendChild(mHint);
 
     const form = document.createElement('div');
     form.className = 'form-row';
@@ -5543,7 +6296,6 @@ zoo:동물원`;
     freqSel.innerHTML = '<option value="daily">매일 반복</option><option value="once">1회성</option>';
     grid.appendChild(expIn);
     grid.appendChild(freqSel);
-
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'btn btn-accent';
@@ -5552,12 +6304,7 @@ zoo:동물원`;
       const t = titleIn.value.trim();
       if (!t) { showToast('미션 내용을 입력해 주세요'); return; }
       const list = getMissions();
-      list.push({
-        id: 'm_' + Date.now(),
-        title: t,
-        exp: Math.max(5, parseInt(expIn.value, 10) || 30),
-        freq: freqSel.value
-      });
+      list.push({ id: 'm_' + Date.now(), title: t, exp: Math.max(5, parseInt(expIn.value, 10) || 30), freq: freqSel.value });
       writeKey('gs_missions', list);
       render();
       showToast('새 미션을 추가했어요');
@@ -5565,13 +6312,14 @@ zoo:동물원`;
     form.appendChild(titleIn);
     form.appendChild(grid);
     form.appendChild(addBtn);
-    mCard.appendChild(form);
+    mSub.appendChild(form);
 
     missions.forEach(m => {
       const row = document.createElement('div');
       row.className = 'log-row';
       const left = document.createElement('div');
-      left.textContent = `${m.title} (+${m.exp} EXP / 승인 시 자산 +${MISSION_BONUS}원 즉시 적립 · ${m.freq === 'once' ? '1회' : '매일'})`;
+      left.style.fontSize = '12.5px';
+      left.textContent = `${m.title} (+${m.exp} EXP · 승인 시 +${MISSION_BONUS}원 · ${m.freq === 'once' ? '1회' : '매일'})`;
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn btn-soft btn-sm';
@@ -5583,26 +6331,25 @@ zoo:동물원`;
       };
       row.appendChild(left);
       row.appendChild(del);
-      mCard.appendChild(row);
+      mSub.appendChild(row);
     });
-    container.appendChild(mCard);
+    body.appendChild(mSub);
 
-    // 4. Child & PIN settings
-    const fCard = document.createElement('section');
-    fCard.className = 'card';
-    const fh = document.createElement('h3');
-    fh.className = 'section-title';
-    fh.textContent = '👨‍👩‍👧‍👦 자녀 성별 추가 · 비밀번호';
-    fCard.appendChild(fh);
+    // 자녀 추가 · PIN 변경
+    const fSub = document.createElement('div');
+    fSub.className = 'p-sub';
+    const fTitle = document.createElement('h4');
+    fTitle.textContent = '👨‍👩‍👧‍👦 자녀 성별 추가 · 비밀번호';
+    fSub.appendChild(fTitle);
 
     const addChildRow = document.createElement('div');
     addChildRow.style.display = 'flex';
     addChildRow.style.gap = '6px';
-    addChildRow.style.marginBottom = '10px';
+    addChildRow.style.marginBottom = '8px';
     const cIn = document.createElement('input');
     cIn.placeholder = '자녀 이름';
     const gSel = document.createElement('select');
-    gSel.style.width = '88px';
+    gSel.style.width = '92px';
     gSel.innerHTML = '<option value="M">남아</option><option value="F">여아</option>';
     const cBtn = document.createElement('button');
     cBtn.type = 'button';
@@ -5622,7 +6369,7 @@ zoo:동물원`;
     addChildRow.appendChild(cIn);
     addChildRow.appendChild(gSel);
     addChildRow.appendChild(cBtn);
-    fCard.appendChild(addChildRow);
+    fSub.appendChild(addChildRow);
 
     const pinRow = document.createElement('div');
     pinRow.style.display = 'flex';
@@ -5645,10 +6392,180 @@ zoo:동물원`;
     };
     pinRow.appendChild(pIn);
     pinRow.appendChild(pSaveBtn);
-    fCard.appendChild(pinRow);
-    container.appendChild(fCard);
+    fSub.appendChild(pinRow);
+    body.appendChild(fSub);
+
+    container.appendChild(det);
   }
 
+  // 👨‍👩‍👧 부모가 직접 기록하는 현금 입출금 패널
+  function buildParentCashPanel(ch, cash) {
+    const box = document.createElement('div');
+    box.className = 'bank-box p-panel';
+    const d = document.createElement('div');
+    d.className = 'bank-desc';
+    d.textContent = `지금 맡긴 현금 ${won(cash)} · 실제로 받거나 돌려준 돈을 앱에 바로 기록해요.`;
+    box.appendChild(d);
+    const amt = document.createElement('input');
+    amt.type = 'number';
+    amt.inputMode = 'numeric';
+    amt.min = '1';
+    amt.step = '100';
+    amt.placeholder = '금액 (원)';
+    const memo = document.createElement('input');
+    memo.type = 'text';
+    memo.maxLength = 40;
+    memo.placeholder = '내용 (예: 세뱃돈, 학용품)';
+    const row = document.createElement('div');
+    row.className = 'bank-row';
+
+    const record = (kind) => {
+      if (!isParentMode) return;
+      const amount = parseWon(amt.value);
+      if (!amount) { showToast('금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      const r = parentCashAdjust(ch.id, kind, amount, memo.value);
+      if (!r.ok) {
+        if (r.reason === 'insufficient') showToast(`맡긴 현금이 부족해요 (현재 ${won(r.cash)})`);
+        else if (r.reason === 'too_much') showToast(`한 번에 ${won(r.max)}까지예요`);
+        else showToast('기록하지 못했어요');
+        return;
+      }
+      setParentOpen(ch.id, 'cash');
+      render();
+      burstCelebration(false);
+      showToast(`${ch.name} 맡긴 현금 ${kind === 'out' ? '-' : '+'}${won(r.amount)} → ${won(r.cash)}`);
+    };
+
+    const inB = document.createElement('button');
+    inB.type = 'button';
+    inB.className = 'btn btn-primary btn-sm';
+    inB.style.flex = '1';
+    inB.textContent = '➕ 입금 기록';
+    inB.onclick = () => record('in');
+    const outB = document.createElement('button');
+    outB.type = 'button';
+    outB.className = 'btn btn-soft btn-sm';
+    outB.style.flex = '1';
+    outB.textContent = '➖ 차감 기록';
+    outB.onclick = () => record('out');
+    row.appendChild(inB);
+    row.appendChild(outB);
+    box.appendChild(amt);
+    box.appendChild(memo);
+    box.appendChild(row);
+    return box;
+  }
+
+  // 💸 벌금(거상 자산 차감) · 🎁 칭찬 보상(거상 자산 지급)
+  function buildParentPenPanel(ch, asset) {
+    const box = document.createElement('div');
+    box.className = 'bank-box p-panel';
+    const d = document.createElement('div');
+    d.className = 'bank-desc';
+    d.textContent = `지금 거상 자산 ${won(asset)} · 벌금은 거상 자산에서 차감하고, 보상은 거상 자산에 더해요.`;
+    box.appendChild(d);
+
+    const amt = document.createElement('input');
+    amt.type = 'number';
+    amt.inputMode = 'numeric';
+    amt.min = '1';
+    amt.step = '100';
+    amt.value = '100';
+    amt.placeholder = '금액 (원)';
+    const memo = document.createElement('input');
+    memo.type = 'text';
+    memo.maxLength = 40;
+    memo.placeholder = '내용 (예: 정리정돈 안 함)';
+
+    const quick = document.createElement('div');
+    quick.className = 'bank-quick';
+    [100, 500, 1000].forEach(a => {
+      const qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'btn btn-sm btn-soft';
+      qb.textContent = won(a);
+      qb.onclick = () => { amt.value = String(a); };
+      quick.appendChild(qb);
+    });
+
+    const row = document.createElement('div');
+    row.className = 'bank-row';
+    const fineB = document.createElement('button');
+    fineB.type = 'button';
+    fineB.className = 'btn btn-accent btn-sm';
+    fineB.style.flex = '1';
+    fineB.textContent = '💸 벌금';
+    fineB.onclick = () => {
+      if (!isParentMode) return;
+      const amount = parseWon(amt.value);
+      const reason = (memo.value || '').trim() || '부모님 벌금';
+      if (!amount) { showToast('벌금 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      const before = Number(getProfile(ch.id).asset || 0);
+      openConfirm(
+        '💸 벌금 부과',
+        `${ch.name}에게 [${reason}] 사유로 벌금 ${won(amount)}을 부과할까요?\n거상 자산 ${won(before)} → ${won(before - amount)}`,
+        () => {
+          const p = getProfile(ch.id);
+          p.asset = Number(p.asset || 0) - amount;
+          saveProfile(ch.id, p);
+          const led = getLedger(ch.id);
+          led.unshift({
+            title: `[벌금] ${reason}`,
+            note: `부모님 벌금 ${won(amount)} 차감 · ${todayStr()}`,
+            delta: -amount,
+            cat: 'game',
+            date: todayStr(),
+            ts: Date.now()
+          });
+          saveLedger(ch.id, led);
+          setParentOpen(ch.id, 'pen');
+          render();
+          showToast(`💸 ${ch.name} 벌금 ${won(amount)} (${reason})`);
+        }
+      );
+    };
+    const bonusB = document.createElement('button');
+    bonusB.type = 'button';
+    bonusB.className = 'btn btn-primary btn-sm';
+    bonusB.style.flex = '1';
+    bonusB.textContent = '🎁 칭찬 보상';
+    bonusB.onclick = () => {
+      if (!isParentMode) return;
+      const amount = parseWon(amt.value);
+      const reason = (memo.value || '').trim() || '부모님 칭찬';
+      if (!amount) { showToast('보상 금액을 1원 이상 숫자로 입력해 주세요'); return; }
+      const p = getProfile(ch.id);
+      const prevLevel = getRankForExp(p.exp, ch.gender).level;
+      p.asset = Number(p.asset || 0) + amount;
+      p.exp = Number(p.exp || 0) + 30;
+      saveProfile(ch.id, p);
+      const led = getLedger(ch.id);
+      led.unshift({
+        title: `[칭찬 보상] ${reason}`,
+        note: `부모님 보상 +30 EXP · ${todayStr()}`,
+        delta: amount,
+        cat: 'game',
+        date: todayStr(),
+        ts: Date.now()
+      });
+      saveLedger(ch.id, led);
+      const nr = getRankForExp(p.exp, ch.gender);
+      setParentOpen(ch.id, 'pen');
+      render();
+      burstCelebration(nr.level > prevLevel);
+      showToast(nr.level > prevLevel
+        ? `🎁 ${ch.name} ${won(amount)} 보상! [${nr.info.name}] 진급`
+        : `🎁 ${ch.name}에게 ${won(amount)} 보상 (+30 EXP)`);
+    };
+    row.appendChild(fineB);
+    row.appendChild(bonusB);
+
+    box.appendChild(quick);
+    box.appendChild(amt);
+    box.appendChild(memo);
+    box.appendChild(row);
+    return box;
+  }
 
   // === 🎵 웅장한 배경음 & 효과음 (iOS Audio + WebAudio SFX) ===
   let soundMuted = sessionStorage.getItem('gs_sound_muted') === '1';
