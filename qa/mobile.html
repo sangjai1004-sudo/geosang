@@ -11,7 +11,7 @@
 <script>
   const p = new URLSearchParams(location.search);
   const src = p.get('src') || 'app-test.html';
-  document.getElementById('ph').src = src;
+  document.getElementById('ph').src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
   document.getElementById('lbl').textContent = src + ' · 390x844';
 </script>
 </body></html>
