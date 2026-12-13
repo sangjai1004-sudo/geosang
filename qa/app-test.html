@@ -1020,7 +1020,7 @@
 <script>
 /* QA 전용: 저장소를 메모리로 바꿔 실제 기기·백엔드 데이터를 건드리지 않는다 */
 (function(){
-  var mem = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 0, \"asset\": 0, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 520, \"asset\": -300, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 40, \"asset\": 1045, \"monthBonus\": 0}"};
+  var mem = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 0, \"asset\": 0, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 520, \"asset\": -300, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 750, \"asset\": 1045, \"monthBonus\": 0}"};
   Storage.prototype.getItem = function(k){ return Object.prototype.hasOwnProperty.call(mem,k) ? mem[k] : null; };
   Storage.prototype.setItem = function(k,v){ mem[k] = String(v); };
   Storage.prototype.removeItem = function(k){ delete mem[k]; };
