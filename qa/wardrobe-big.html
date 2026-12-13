@@ -6,7 +6,7 @@
   .cell { text-align:center; }
   .frame { position:relative; border-radius:26px; background:#faf6ee; border:2.5px solid rgba(201,147,43,.55); overflow:hidden; display:flex; align-items:center; justify-content:center; }
   .char-float { position:relative; width:100%; height:100%; }
-  .ci { width:100%; height:100%; object-fit:cover; display:block; }
+  .ci { width:100%; height:100%; object-fit:contain; display:block; }
   .ov { position:absolute; pointer-events:none; }
   .char-part { position:absolute; transform:translate(-50%,-50%); }
   .char-part svg { width:100%; height:auto; display:block; overflow:visible; filter:drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
@@ -196,7 +196,7 @@
     const nw = imgEl.naturalWidth || 1024;
     const nh = imgEl.naturalHeight || 1536;
     if (!nw || !nh) return;
-    const sc = Math.max(fw / nw, fh / nh);
+    const sc = Math.min(fw / nw, fh / nh);
     layerEl.style.width = (nw * sc).toFixed(1) + 'px';
     layerEl.style.height = (nh * sc).toFixed(1) + 'px';
     layerEl.style.left = ((fw - nw * sc) / 2).toFixed(1) + 'px';

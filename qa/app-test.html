@@ -318,8 +318,8 @@
   }
   .char-frame {
     position: relative;
-    width: 196px;
-    height: 196px;
+    width: 200px;
+    height: 250px;
     border-radius: 26px;
     background: #faf6ee;
     border: 2.5px solid rgba(201, 147, 43, 0.55);
@@ -361,7 +361,7 @@
   .char-img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
   }
   .char-frame.hop .char-float {
@@ -387,7 +387,7 @@
   .wd-frame {
     position: relative;
     width: 168px;
-    height: 168px;
+    height: 208px;
     border-radius: 24px;
     background: #faf6ee;
     border: 2.5px solid rgba(201, 147, 43, 0.55);
@@ -1368,7 +1368,7 @@
     const nw = imgEl.naturalWidth || 1024;
     const nh = imgEl.naturalHeight || 1536;
     if (!nw || !nh) return;
-    const sc = Math.max(fw / nw, fh / nh);
+    const sc = Math.min(fw / nw, fh / nh);
     layerEl.style.width = (nw * sc).toFixed(1) + 'px';
     layerEl.style.height = (nh * sc).toFixed(1) + 'px';
     layerEl.style.left = ((fw - nw * sc) / 2).toFixed(1) + 'px';
