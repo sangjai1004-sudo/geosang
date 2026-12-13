@@ -515,6 +515,72 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   }
 
+  /* 💰 용돈벌기 강조 메뉴 + 홈(내 정보) 화면 */
+  .tab-btn.cta {
+    flex: 1 1 100%;
+    background: linear-gradient(135deg, var(--gold), #e5a93c);
+    color: #3a2408;
+    font-size: 15.5px;
+    padding: 12px 8px;
+    box-shadow: 0 4px 12px rgba(201, 138, 30, 0.28);
+  }
+  .tab-btn.cta.active {
+    background: linear-gradient(135deg, var(--gold), #e5a93c);
+    color: #3a2408;
+  }
+  .me-stats { margin-top: 14px; margin-bottom: 8px; }
+  .rank-details {
+    margin-top: 12px;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+  }
+  .rank-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    list-style: none;
+  }
+  .rank-details summary::-webkit-details-marker { display: none; }
+  .rank-details summary::before { content: '▸'; margin-right: 4px; }
+  .rank-details[open] summary::before { content: '▾'; }
+  .rank-plan-hint { font-weight: 700; color: var(--gold); }
+  .rank-details .roadmap { border-top: none; margin-top: 6px; padding-top: 2px; }
+  .home-hero { text-align: center; padding: 8px 2px 2px; }
+  .home-title { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+  .home-sub { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+  .home-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+  .home-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .home-cta {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 16px 12px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--gold), #e5a93c);
+    color: #3a2408;
+    font-family: 'Pretendard', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(201, 138, 30, 0.3);
+  }
+  .home-cta:active { transform: translateY(1px); }
+  .home-tip { margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+
   /* Games Arena */
   .game-picker {
     display: grid;
@@ -925,7 +991,7 @@
   <div class="main-grid">
     <!-- Left Column -->
     <div class="col">
-      <section class="card hero-card">
+      <section class="card hero-card me-card">
         <div class="hero-top">
           <span id="rankTag" class="rank-tag">1단계 · 노비</span>
           <span id="expPill" class="exp-pill">0 EXP</span>
@@ -953,22 +1019,22 @@
           </div>
         </div>
 
-        <div id="roadmap" class="roadmap"></div>
-      </section>
-
-      <section class="card">
-        <h3 class="section-title" style="margin-bottom:10px;">💰 내 자산 & 이번 주 녹봉</h3>
-        <div class="stat-grid">
+        <div class="stat-grid me-stats">
           <div class="stat-box">
             <div class="stat-k">내 보유 자산</div>
             <div id="assetAmount" class="stat-v gold">0원</div>
           </div>
           <div class="stat-box">
-            <div class="stat-k">이번 주 예상 녹봉</div>
+            <div class="stat-k">이번 주 녹봉</div>
             <div id="salaryAmount" class="stat-v jade">1,000원</div>
           </div>
         </div>
         <div id="financeNote" class="finance-note"></div>
+
+        <details id="rankDetails" class="rank-details">
+          <summary><span>👑 신분 승급표 보기</span><span id="rankPlanHint" class="rank-plan-hint"></span></summary>
+          <div id="roadmap" class="roadmap"></div>
+        </details>
       </section>
     </div>
 
@@ -1410,6 +1476,9 @@
   }
   document.getElementById('enterChildBtn').onclick = () => {
     isParentMode = false;
+    // 자녀 모드는 항상 '내 정보(신분·자산·녹봉) + 용돈벌기 입구'에서 시작한다.
+    activeTab = 'home';
+    sessionStorage.setItem('gs_active_tab', activeTab);
     sessionStorage.setItem('gs_parent_mode', '0');
     sessionStorage.setItem('gs_intro_seen', '1');
     splashEl.classList.add('hidden');
@@ -1429,7 +1498,7 @@
   };
 
   let selectedChildId = sessionStorage.getItem('gs_selected_child') || getChildren()[0]?.id || 'yongseong';
-  let activeTab = sessionStorage.getItem('gs_active_tab') || 'missions';
+  let activeTab = sessionStorage.getItem('gs_active_tab') || 'home';
   // 🛡️ 보안: 관리자 모드는 화면을 새로 열 때마다 PIN을 다시 입력해야 진입 (자녀가 몰래 켜 둔 상태로 남지 않음)
   let isParentMode = false;
 
@@ -1576,7 +1645,11 @@
         dot.textContent = String(pendingCount);
         btn.appendChild(dot);
       }
-      btn.onclick = () => { selectedChildId = ch.id; render(); };
+      btn.onclick = () => {
+        selectedChildId = ch.id;
+        if (!isParentMode) { activeTab = 'home'; sessionStorage.setItem('gs_active_tab', activeTab); }
+        render();
+      };
       strip.appendChild(btn);
     });
 
@@ -1625,6 +1698,8 @@
       step.appendChild(pay);
       roadmapEl.appendChild(step);
     });
+    const planHint = document.getElementById('rankPlanHint');
+    if (planHint) planHint.textContent = `지금 ${rank.info.name} · 최고 ${RANKS[RANKS.length - 1][gKey].name}`;
 
     // Finance summary
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
@@ -1971,47 +2046,78 @@
   }
 
   function renderChildPanel(container, activeChild, missions, claims, ledger) {
+    // 🧭 자녀 모드 메뉴: '용돈벌기'를 크게 두고 나머지 메뉴는 그대로 유지
+    const MENU = [
+      { id: 'missions', label: '💰 용돈벌기', cta: true },
+      { id: 'history', label: '🪙 장부' },
+      { id: 'games', label: '🎮 대결장' },
+      { id: 'chat', label: '💬 가족방' },
+      { id: 'stock', label: '📈 주식투자' }
+    ];
     const tabs = document.createElement('div');
     tabs.className = 'tabs';
-    const t1 = document.createElement('button');
-    t1.type = 'button';
-    t1.className = 'tab-btn' + (activeTab === 'missions' ? ' active' : '');
-    t1.textContent = '📜 오늘의 미션';
-    t1.onclick = () => { activeTab = 'missions'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
-
-    const t2 = document.createElement('button');
-    t2.type = 'button';
-    t2.className = 'tab-btn' + (activeTab === 'history' ? ' active' : '');
-    t2.textContent = '🪙 장부';
-    t2.onclick = () => { activeTab = 'history'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
-
-    const t3 = document.createElement('button');
-    t3.type = 'button';
-    t3.className = 'tab-btn' + (activeTab === 'games' ? ' active' : '');
-    t3.textContent = '🎮 대결장';
-    t3.onclick = () => { activeTab = 'games'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
-
-    const t4 = document.createElement('button');
-    t4.type = 'button';
-    t4.className = 'tab-btn' + (activeTab === 'chat' ? ' active' : '');
-    t4.textContent = '💬 가족 방';
-    t4.onclick = () => { activeTab = 'chat'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
-
-    const t5 = document.createElement('button');
-    t5.type = 'button';
-    t5.className = 'tab-btn' + (activeTab === 'stock' ? ' active' : '');
-    t5.textContent = '📈 주식투자';
-    t5.onclick = () => { activeTab = 'stock'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
-
-    tabs.appendChild(t1);
-    tabs.appendChild(t2);
-    tabs.appendChild(t3);
-    tabs.appendChild(t4);
-    tabs.appendChild(t5);
+    MENU.forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab-btn' + (m.cta ? ' cta' : '') + (activeTab === m.id ? ' active' : '');
+      b.textContent = m.label;
+      b.onclick = () => { activeTab = m.id; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
+      tabs.appendChild(b);
+    });
     container.appendChild(tabs);
 
     const card = document.createElement('section');
     card.className = 'card';
+
+    const today = todayStr();
+    const dailyMissions = missions.filter(m => m.freq !== 'once');
+    const todayClaims = claims.filter(c => c.date === today);
+    const doneToday = dailyMissions.filter(m => todayClaims.some(c => c.missionId === m.id && c.status === 'approved')).length;
+    const waitToday = dailyMissions.filter(m => todayClaims.some(c => c.missionId === m.id && c.status === 'pending')).length;
+
+    if (activeTab === 'home' || !MENU.some(m => m.id === activeTab)) {
+      // 🏠 첫 화면: 신분·자산·녹봉은 왼쪽 내 정보 카드에 보이고,
+      //    여기서는 오늘 진행 요약과 '용돈벌기' 입구만 간결하게 보여 준다.
+      const home = document.createElement('div');
+      home.className = 'home-hero';
+      const hh = document.createElement('h3');
+      hh.className = 'home-title';
+      hh.textContent = `안녕, ${activeChild.name}아! 👋`;
+      home.appendChild(hh);
+      const hp = document.createElement('p');
+      hp.className = 'home-sub';
+      hp.textContent = '오늘도 미션으로 용돈을 벌어 신분을 올려 보자!';
+      home.appendChild(hp);
+
+      const chips = document.createElement('div');
+      chips.className = 'home-chips';
+      const addChip = (txt) => {
+        const s = document.createElement('span');
+        s.className = 'home-chip';
+        s.textContent = txt;
+        chips.appendChild(s);
+      };
+      addChip(`📜 오늘 미션 ${doneToday}/${dailyMissions.length} 완료`);
+      if (waitToday > 0) addChip(`⏳ 승인 대기 ${waitToday}건`);
+      if (dailyMissions.length > 0 && doneToday >= dailyMissions.length) addChip('🎉 오늘 미션 모두 해냈어요');
+      home.appendChild(chips);
+
+      const cta = document.createElement('button');
+      cta.type = 'button';
+      cta.className = 'home-cta';
+      cta.textContent = '💰 용돈벌기';
+      cta.onclick = () => { activeTab = 'missions'; sessionStorage.setItem('gs_active_tab', activeTab); render(); };
+      home.appendChild(cta);
+
+      const tip = document.createElement('div');
+      tip.className = 'home-tip';
+      tip.textContent = '누르면 오늘의 미션이 열려요 · 🪙 장부 · 🎮 대결장 · 💬 가족방 · 📈 주식투자는 위 메뉴에서';
+      home.appendChild(tip);
+
+      card.appendChild(home);
+      container.appendChild(card);
+      return;
+    }
 
     if (activeTab === 'missions') {
       const h = document.createElement('h3');
