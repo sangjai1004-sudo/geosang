@@ -842,7 +842,7 @@
   .p-chip.cash { background: var(--jade-soft); color: var(--jade); border-color: rgba(31, 111, 91, 0.3); }
   .p-chip.vault { background: var(--sky-soft); color: var(--sky); border-color: rgba(42, 111, 151, 0.3); }
   .p-child-btns { display: flex; gap: 6px; }
-  .p-child-btns .btn { flex: 1; }
+  .p-child-btns .btn { flex: 1; white-space: nowrap; font-size: 12.5px; padding: 8px 4px; }
   .p-panel { margin-top: 9px; }
   .p-panel input { margin-bottom: 6px; }
   .p-settings { margin-top: 2px; }
@@ -6153,7 +6153,8 @@ zoo:동물원`;
     const h = document.createElement('h3');
     h.textContent = `${ch.name} 화면은 비밀번호로 잠겨 있어요`;
     const p = document.createElement('p');
-    p.textContent = '가족끼리 서로의 미션·장부·프로필을 건드리지 못하도록 4자리 비밀번호를 걸어 두었어요. 처음 비밀번호는 1234예요.';
+    p.textContent = '가족끼리 서로의 미션·장부·프로필을 건드리지 못하도록 4자리 비밀번호를 걸어 두었어요.'
+      + (isChildPinDefault(ch.id) ? ' 처음 비밀번호는 1234예요.' : '');
     const openB = document.createElement('button');
     openB.type = 'button';
     openB.className = 'btn btn-primary';
@@ -6184,7 +6185,8 @@ zoo:동물원`;
     if (!ch) return;
     childPinTargetId = ch.id;
     document.getElementById('childPinTitle').textContent = `🔒 ${ch.name} 비밀번호`;
-    document.getElementById('childPinDesc').textContent = `${ch.name} 화면을 열려면 4자리 비밀번호를 입력해 주세요. (처음 비밀번호 1234)`;
+    document.getElementById('childPinDesc').textContent = `${ch.name} 화면을 열려면 4자리 비밀번호를 입력해 주세요.`
+      + (isChildPinDefault(ch.id) ? ' (처음 비밀번호 1234)' : '');
     childPinInputEl.value = '';
     childPinErrEl.style.display = 'none';
     childPinModalEl.classList.add('open');
