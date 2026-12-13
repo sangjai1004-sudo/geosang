@@ -2170,6 +2170,12 @@
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
   function todayStr() { return seoulDateStr(new Date()); }
+  // 🗓️ '2026-12-13' 같은 날짜가 며칠 전인지 (주급 이중 지급 경고에 쓴다)
+  function daysSinceDate(dateStr) {
+    const t = Date.parse(String(dateStr || '') + 'T00:00:00+09:00');
+    if (!isFinite(t)) return 9999;
+    return Math.floor((Date.now() - t) / 86400000);
+  }
   function currentMonthStr() { return todayStr().slice(0, 7); }
   function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
 
@@ -2366,11 +2372,21 @@
   }
 
   function getSettings() {
-    return readKey('gs_settings', { baseSalary: 1000, taxRate: 10 });
+    const raw = readKey('gs_settings', null);
+    const s = (raw && typeof raw === 'object') ? Object.assign({}, raw) : {};
+    s.baseSalary = Number.isFinite(Number(s.baseSalary)) && Number(s.baseSalary) > 0 ? Number(s.baseSalary) : 1000;
+    s.taxRate = Number.isFinite(Number(s.taxRate)) ? Number(s.taxRate) : 10;
+    return s;
   }
   function getChildren() { return orderChildren(readKey('gs_child_list', DEFAULT_CHILDREN)); }
   function getProfile(id) {
-    return readKey(`gs_profile_${id}`, { exp: 0, asset: 0, monthBonus: 0 });
+    const raw = readKey(`gs_profile_${id}`, null);
+    const p = (raw && typeof raw === 'object') ? Object.assign({}, raw) : {};
+    // ☁️ 다른 폰/예전 기록에서 숫자가 아닌 값이 와도 NaN원·undefined EXP 가 화면에 나오지 않게
+    p.exp = Number(p.exp) || 0;
+    p.asset = Number(p.asset) || 0;
+    p.monthBonus = Number(p.monthBonus) || 0;
+    return p;
   }
   function saveProfile(id, p) { writeKey(`gs_profile_${id}`, p); }
   // 미션이 아직 예전 기본 세트 그대로면 새 6가지 세트로 한 번만 바꿔 준다(완료 기록·장부는 건드리지 않음)
@@ -2388,7 +2404,16 @@
   }
   function getMissions() {
     migrateMissionSet();
-    return readKey('gs_missions', DEFAULT_MISSIONS);
+    const raw = readKey('gs_missions', DEFAULT_MISSIONS);
+    // ☁️ 동기화로 예전 형식·깨진 값이 들어와도 화면이 멈추지 않게 객체만 받는다
+    if (!Array.isArray(raw)) return JSON.parse(JSON.stringify(DEFAULT_MISSIONS));
+    return raw.filter(m => m && typeof m === 'object').map(m => {
+      const out = Object.assign({}, m);
+      if (!Number.isFinite(Number(out.exp))) out.exp = 30;   // +undefined EXP 방지(숫자가 아니면 기본 30)
+      if (out.freq !== 'once') out.freq = 'daily';
+      if (typeof out.title !== 'string') out.title = String(out.title == null ? '' : out.title);
+      return out;
+    });
   }
 
   // 📅 오늘의 미션 상태: 매일 미션은 '오늘 날짜'로 보고한 기록만 인정한다.
@@ -2407,9 +2432,15 @@
     if (m.some(c => c.status === 'approved')) return 'done';
     return 'open';
   }
-  function getClaims(id) { return readKey(`gs_claims_${id}`, []); }
+  function getClaims(id) {
+    const raw = readKey(`gs_claims_${id}`, []);
+    return Array.isArray(raw) ? raw.filter(c => c && typeof c === 'object') : [];
+  }
   function saveClaims(id, list) { writeKey(`gs_claims_${id}`, list); }
-  function getLedger(id) { return readKey(`gs_ledger_${id}`, []); }
+  function getLedger(id) {
+    const raw = readKey(`gs_ledger_${id}`, []);
+    return Array.isArray(raw) ? raw.filter(e => e && typeof e === 'object') : [];
+  }
   function saveLedger(id, list) { writeKey(`gs_ledger_${id}`, list); }
 
   // ===== 🏦 장부 가계부: 거상 자산 · 부모님께 맡긴 현금 · 저축 금고 =====
@@ -2637,6 +2668,19 @@
     const claims = getClaims(childId);
     const target = claims.find(x => x.claimId === claimId);
     if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    // 🛡️ 같은 미션·같은 날짜(1회성 미션은 기간 무관)에 이미 승인된 보고가 있으면 두 번 적립하지 않는다.
+    //    (예전에 생긴 중복 보고나 다른 폰에서 두 번 승인한 경우를 여기서 막고, 중복 건은 '미해결'로 정리한다)
+    const missionDef = getMissions().find(mm => mm && mm.id === target.missionId) || null;
+    const onceMission = !!(missionDef && missionDef.freq === 'once');
+    const dup = claims.some(x => x && x.claimId !== target.claimId && x.status === 'approved'
+      && x.missionId === target.missionId && (onceMission || x.date === target.date));
+    if (dup) {
+      target.status = 'rejected';
+      target.duplicate = true;
+      target.reviewedOn = todayStr();
+      saveClaims(childId, claims);
+      return { ok: false, reason: 'duplicate' };
+    }
     const child = getChildren().find(c => c.id === childId) || { id: childId, gender: 'M' };
     const reward = Math.max(0, Number(target.reward != null ? target.reward : MISSION_BONUS) || 0);
     const gainedExp = Math.max(0, Number(target.exp || 0) || 0);
@@ -2686,7 +2730,10 @@
     return { ok: true };
   }
 
-  function getChat() { return readKey('gs_family_chat', []); }
+  function getChat() {
+    const raw = readKey('gs_family_chat', []);
+    return Array.isArray(raw) ? raw.filter(m => m && typeof m === 'object') : [];
+  }
   function saveChat(list) { writeKey('gs_family_chat', list.slice(0, 60)); }
   function getParentPin() { return readKey('gs_parent_pin', '100465'); }
   function getDailyNet(id) { return Number(readKey(`gs_daily_net_${id}_${todayStr()}`, 0)); }
@@ -4076,7 +4123,14 @@
           btn.className = 'btn btn-primary';
           btn.textContent = '해결 보고!';
           btn.onclick = () => {
+            // 🛡️ 연타·두 기기 동시 보고 방지: 이 미션은 오늘 이미 보고(대기/승인)했으면 더 만들지 않는다.
             const listNow = getClaims(activeChild.id);
+            const dayNow = todayStr();
+            if (missionStateToday(listNow, m, dayNow) !== 'open') {
+              render();
+              showToast('이 미션은 이미 보고했어요. 엄마·아빠 확인을 기다려 주세요!');
+              return;
+            }
             listNow.unshift({
               claimId: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               missionId: m.id,
@@ -4084,7 +4138,7 @@
               exp: m.exp,
               reward: MISSION_BONUS,
               status: 'pending',
-              date: today,
+              date: dayNow,
               ts: Date.now()
             });
             saveClaims(activeChild.id, listNow);
@@ -5361,17 +5415,25 @@ zoo:동물원`;
   }
 
   // 🎲 1,000개에서 중복 없이 10문제 + 각 문제마다 뜻 4개(정답 1 + 오답 3, 서로 다른 뜻)
+  //    오답을 고를 때 '뜻 조각'까지 비교한다 — 예: 정답 '적합한'에 오답 '맞다, 적합한'이 섞이면
+  //    둘 다 맞는 보기가 되어 아이가 억울하게 틀리므로, 한 조각이라도 겹치는 뜻은 오답으로 쓰지 않는다.
+  function vocabMeaningParts(m) {
+    return String(m == null ? '' : m).split(/[,·\/]/).map(s => s.trim()).filter(Boolean);
+  }
   function vocabBuildRound() {
     const picks = vocabShuffle(VOCAB).slice(0, VOCAB_PER_ROUND);
     return picks.map(pick => {
       const wrong = [];
-      const used = [pick.m];
+      const used = vocabMeaningParts(pick.m);
+      const sharePart = parts => parts.some(p => used.indexOf(p) >= 0);
       let guard = 0;
-      while (wrong.length < 3 && guard < 500) {
+      while (wrong.length < 3 && guard < 4000) {
         guard++;
         const cand = VOCAB[Math.floor(Math.random() * VOCAB.length)];
-        if (!cand || used.indexOf(cand.m) >= 0) continue;
-        used.push(cand.m);
+        if (!cand || cand.w === pick.w) continue;
+        const parts = vocabMeaningParts(cand.m);
+        if (!parts.length || sharePart(parts)) continue;
+        parts.forEach(p => used.push(p));
         wrong.push(cand.m);
       }
       const opts = vocabShuffle([pick.m].concat(wrong));
@@ -6691,7 +6753,13 @@ zoo:동물원`;
         ok.onclick = () => {
           if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 승인할 수 있어요'); return; }
           const r = approveMissionClaim(ch.id, c.claimId);
-          if (!r.ok) return;
+          if (!r.ok) {
+            if (r.reason === 'duplicate') {
+              render();
+              showToast('이미 승인된 미션이에요 · 중복 보고는 미해결로 정리했어요');
+            }
+            return;
+          }
           render();
           burstCelebration(r.promoted);
           showToast(r.promoted
@@ -6989,17 +7057,22 @@ zoo:동물원`;
     payBtn.style.width = '100%';
     payBtn.style.marginBottom = '8px';
     payBtn.textContent = `💸 주간 녹봉 지급 (${won(totalSalary)})`;
+    const paidDaysAgo = profile.lastSalaryOn ? daysSinceDate(profile.lastSalaryOn) : 9999;
+    const paidThisWeek = paidDaysAgo >= 0 && paidDaysAgo < 7;
     payBtn.onclick = () => {
       if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 녹봉을 지급할 수 있어요'); return; }
       openConfirm(
         '주간 녹봉 지급',
         `${activeChild.name}(${rank.info.name})에게 주간 녹봉 ${won(baseMonth)}`
         + (bonus > 0 ? ` + 이전 미션 보너스 ${won(bonus)}` : '')
-        + ` = 총 ${won(totalSalary)}을 거상 자산에 더할까요?`,
+        + ` = 총 ${won(totalSalary)}을 거상 자산에 더할까요?`
+        + (paidThisWeek ? `\n⚠️ 이번 주에 이미 지급했어요 (${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)}). 한 번 더 지급할까요?` : ''),
         () => {
           const p = getProfile(activeChild.id);
           p.asset = Number(p.asset || 0) + totalSalary;
           p.monthBonus = 0;
+          p.lastSalaryOn = todayStr();
+          p.lastSalaryAmount = totalSalary;
           saveProfile(activeChild.id, p);
           const led = getLedger(activeChild.id);
           led.unshift({
@@ -7017,6 +7090,13 @@ zoo:동물원`;
       );
     };
     paySub.appendChild(payBtn);
+    const payNote = document.createElement('div');
+    payNote.className = 'bank-desc';
+    payNote.style.margin = '0 0 8px';
+    payNote.textContent = paidThisWeek
+      ? `이번 주 지급 기록: ${profile.lastSalaryOn} · ${won(profile.lastSalaryAmount || 0)} (한 번 더 지급하면 또 더해져요)`
+      : '이번 주에는 아직 녹봉을 지급하지 않았어요.';
+    paySub.appendChild(payNote);
 
     const taxBtn = document.createElement('button');
     taxBtn.type = 'button';
