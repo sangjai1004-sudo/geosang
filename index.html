@@ -6230,7 +6230,7 @@ zoo:동물원`;
     childPinAdminTarget = ch;
     document.getElementById('childPinAdminTitle').textContent = `🔐 ${ch.name} 비밀번호`;
     document.getElementById('childPinAdminDesc').textContent =
-      `지금 비밀번호: ${childPinOf(ch.id)}${isChildPinDefault(ch.id) ? ' (기본 1234)' : ''} · 새 4자리 숫자를 입력하고 저장하세요.`;
+      `지금 비밀번호: ${childPinOf(ch.id)}${isChildPinDefault(ch.id) ? ' (기본값)' : ''} · 새 4자리 숫자를 입력하고 저장하세요.`;
     document.getElementById('childPinAdminInput').value = '';
     childPinAdminErrEl.style.display = 'none';
     childPinAdminModalEl.classList.add('open');
