@@ -53,6 +53,9 @@
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.45;
     overflow-x: hidden;
+    /* 한글은 단어 중간에서 끊지 않는다(‘거상 자산’이 ‘거/상 자산’으로 갈라지지 않게) */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   body {
     padding-bottom: calc(32px + env(safe-area-inset-bottom));
@@ -193,6 +196,7 @@
     font-size: 13px;
     font-weight: 700;
     padding: 7px 10px;
+    min-height: 36px;
     border-radius: 999px;
     cursor: pointer;
   }
@@ -322,8 +326,9 @@
   }
   .char-frame {
     position: relative;
-    width: 200px;
-    height: 250px;
+    width: min(214px, 60vw);
+    aspect-ratio: 2 / 3;
+    height: auto;
     border-radius: 26px;
     background: #faf6ee;
     border: 2.5px solid rgba(201, 147, 43, 0.55);
@@ -365,7 +370,8 @@
   .char-img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    object-position: center;
     display: block;
   }
   .char-frame.hop .char-float {
@@ -390,8 +396,9 @@
   .wd-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 0 14px; }
   .wd-frame {
     position: relative;
-    width: 168px;
-    height: 208px;
+    width: 156px;
+    aspect-ratio: 2 / 3;
+    height: auto;
     border-radius: 24px;
     background: #faf6ee;
     border: 2.5px solid rgba(201, 147, 43, 0.55);
@@ -401,10 +408,10 @@
     justify-content: center;
   }
   .wd-cap { font-size: 13px; font-weight: 700; color: var(--text-muted); }
-  .wd-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
-  .wd-cats::-webkit-scrollbar { display: none; }
+  .wd-cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 4px; margin-bottom: 10px; }
   .wd-cat {
-    flex: 1 1 auto;
+    flex: 1 1 30%;
+    min-height: 34px;
     border: 1.5px solid var(--border);
     background: var(--bg);
     color: var(--text-muted);
@@ -519,7 +526,7 @@
   }
   .road-thumb {
     width: 48px;
-    height: 48px;
+    height: 72px;
     border-radius: 12px;
     object-fit: cover;
     border: 1.5px solid var(--border);
@@ -537,11 +544,21 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* 폰 폭에서는 6단계가 한 줄에 다 들어가게 (가로 스크롤 없이) */
+  @media (max-width: 519px) {
+    .roadmap { gap: 4px; overflow-x: visible; }
+    .road-step { flex: 1 1 0; min-width: 0; }
+    .road-thumb { width: 100%; height: auto; aspect-ratio: 2 / 3; }
+    .road-label { font-size: 10.5px; }
+    .road-pay { font-size: 9.5px; }
+  }
 
   /* 👑 부모 전용 메인 화면 */
   .main-grid.parent-view { grid-template-columns: 1fr; }
-  .child-bar { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
-  .child-bar .child-strip { flex: 1; min-width: 0; margin-bottom: 0; }
+  /* 자녀 알약이 먼저 한 줄을 다 쓰고, 잠금/전환 버튼은 아래 줄 오른쪽으로 내려간다 */
+  .child-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 14px; }
+  .child-bar .child-strip { flex: 1 1 100%; min-width: 0; margin-bottom: 0; }
+  .child-bar #childSwitchBtn { margin-left: auto; }
   .child-lock-btn {
     flex-shrink: 0;
     border: 1.5px dashed var(--border);
@@ -565,8 +582,8 @@
   .p-main-head .finance-note { margin: 0; padding: 0; background: transparent; font-size: 12.5px; }
   .p-lock-btn { flex-shrink: 0; }
   .p-rank-thumb {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 48px;
     border-radius: 10px;
     object-fit: cover;
     border: 1.5px solid var(--border);
@@ -614,7 +631,7 @@
     padding: 8px;
     margin-bottom: 10px;
   }
-  .rank-preview-img { height: 220px; max-width: 100%; object-fit: contain; display: block; }
+  .rank-preview-img { height: 240px; aspect-ratio: 2 / 3; width: auto; max-width: 100%; object-fit: cover; display: block; border-radius: 12px; }
   .rank-preview-name { font-family: 'Jua', sans-serif; font-size: 22px; margin: 0 0 2px; text-align: center; }
   .rank-preview-desc { font-size: 13px; color: var(--text-muted); text-align: center; margin: 0 0 10px; }
   .rank-preview-rows { display: flex; flex-direction: column; gap: 6px; }
@@ -728,8 +745,10 @@
     color: var(--text-muted);
     list-style: none;
   }
+  .rank-sum-left { white-space: nowrap; flex-shrink: 0; }
+  .rank-plan-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .rank-details summary::-webkit-details-marker { display: none; }
-  .rank-sum-left { display: flex; align-items: center; gap: 4px; }
+  .rank-sum-left { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .rank-chev { display: inline-block; font-size: 13px; color: var(--gold); transition: transform 0.2s ease; }
   .rank-details[open] .rank-chev { transform: rotate(180deg); }
   .rank-plan-hint { font-weight: 700; color: var(--gold); }
@@ -772,7 +791,7 @@
     background: var(--bg); border: 1px solid var(--border);
   }
   .home-link {
-    display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; min-height: 36px;
     background: var(--gold-soft); border: 1.5px solid var(--gold); color: var(--gold);
     font-family: 'Pretendard', sans-serif; font-weight: 800; font-size: 12.5px;
     padding: 7px 12px; border-radius: 999px; cursor: pointer;
@@ -785,7 +804,7 @@
   .cat-tabs::-webkit-scrollbar { display: none; }
   .cat-tab {
     flex: 1 1 auto; border: 1.5px solid var(--border); background: var(--bg);
-    color: var(--text-muted); border-radius: 999px; padding: 7px 8px;
+    color: var(--text-muted); border-radius: 999px; padding: 7px 8px; min-height: 34px;
     font-size: 11.5px; white-space: nowrap; font-weight: 700; cursor: pointer;
     font-family: 'Pretendard', sans-serif;
   }
@@ -1305,6 +1324,7 @@
     border: none;
     border-radius: 12px;
     padding: 9px 13px;
+    min-height: 38px;
     font-family: 'Pretendard', sans-serif;
     font-weight: 700;
     font-size: 13px;
@@ -1317,7 +1337,7 @@
   .btn-soft { background: var(--bg-subtle); color: var(--text); border: 1px solid var(--border); }
   .btn-pending { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(201,138,30,0.3); cursor: default; }
   .btn-done { background: var(--jade-soft); color: var(--jade); cursor: default; }
-  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+  .btn-sm { padding: 7px 11px; min-height: 34px; font-size: 12px; border-radius: 9px; }
 
   .log-row {
     display: flex;
@@ -1414,8 +1434,8 @@
     box-shadow: 0 0 0 1px rgba(243, 200, 107, 0.25) inset;
   }
   .child-pick-avatar {
-    width: 58px;
-    height: 70px;
+    width: 54px;
+    height: 81px;
     border-radius: 14px;
     object-fit: cover;
     background: #3a2718;
@@ -1535,7 +1555,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
 <script>
 /* QA 전용: 저장소를 메모리로 바꿔 실제 기기·백엔드 데이터를 건드리지 않는다 */
 (function(){
-  var seed = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 260, \"asset\": 1000, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 0, \"asset\": 950, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 780, \"asset\": 1245, \"monthBonus\": 0}", "gs_cash_yongseong": "500", "gs_vault_yongjun": "300", "gs_vault_hayoung": "0", "gs_ledger_yongseong": "[{\"id\": \"qa-l1\", \"date\": \"2026-12-13\", \"type\": \"mission\", \"amount\": 100, \"memo\": \"방 정리하고 엄마 확인받기\", \"ts\": 1765600000000}, {\"id\": \"qa-l2\", \"date\": \"2026-12-12\", \"type\": \"cash_in\", \"amount\": 500, \"memo\": \"부모님께 현금 맡김\", \"ts\": 1765510000000}]", "gs_ledger_yongjun": "[{\"id\": \"qa-l3\", \"date\": \"2026-12-13\", \"type\": \"vault_in\", \"amount\": 300, \"memo\": \"저축 금고에 예치\", \"ts\": 1765600000000}]", "gs_ledger_hayoung": "[{\"id\": \"qa-l4\", \"date\": \"2026-12-13\", \"type\": \"stock\", \"amount\": -55, \"memo\": \"주식투자 손실\", \"ts\": 1765600000000}]", "gs_claims_yongseong": "[{\"claimId\": \"qa-m1\", \"missionId\": \"m_qa\", \"title\": \"방 정리하고 엄마 확인받기\", \"date\": \"2026-12-13\", \"status\": \"pending\", \"exp\": 30, \"reward\": 100}]", "gs_cash_reqs_hayoung": "[{\"id\": \"qa-cash-1\", \"type\": \"in\", \"amount\": 1000, \"memo\": \"세뱃돈\", \"date\": \"2026-12-13\", \"ts\": 1765600000000, \"status\": \"pending\"}]", "gs_family_chat": "[{\"id\": \"qa-c1\", \"from\": \"엄마\", \"text\": \"오늘 미션 다 하고 저녁에 맛있는 거 먹자~\", \"ts\": 1765590000000}, {\"id\": \"qa-c2\", \"from\": \"하영\", \"text\": \"나 오늘 영어단어 시험도 보고 금고에 저축도 했어요!\", \"ts\": 1765595000000}]", "gs_stock_yongseong": "{\"invested\": 300, \"avgIndex\": 2450.5}"};
+  var seed = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 260, \"asset\": 1000, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 0, \"asset\": 950, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 780, \"asset\": 1245, \"monthBonus\": 0}", "gs_cash_yongseong": "500", "gs_vault_yongjun": "300", "gs_vault_hayoung": "0", "gs_ledger_yongseong": "[{\"id\": \"qa-l1\", \"title\": \"[미션] 방 정리하고 엄마 확인받기 +100원\", \"note\": \"미션 승인 · 2026-12-13\", \"delta\": 100, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}, {\"id\": \"qa-l2\", \"title\": \"[현금] 부모님께 500원 맡김\", \"note\": \"부모님이 확인하고 받아 주심 · 2026-12-12\", \"delta\": 500, \"cat\": \"cash\", \"date\": \"2026-12-12\", \"ts\": 1765510000000}]", "gs_ledger_yongjun": "[{\"id\": \"qa-l3\", \"title\": \"[금고] 저축 금고에 300원 예치\", \"note\": \"세금 제외 · 2026-12-13\", \"delta\": -300, \"cat\": \"vault\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_ledger_hayoung": "[{\"id\": \"qa-l4\", \"title\": \"[주식매도] 코스피 매도 (55원 손실)\", \"note\": \"원금 300원 → 평가 245원 · 2026-12-13\", \"delta\": -55, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_claims_yongseong": "[{\"claimId\": \"qa-m1\", \"missionId\": \"m_qa\", \"title\": \"방 정리하고 엄마 확인받기\", \"date\": \"2026-12-13\", \"status\": \"pending\", \"exp\": 30, \"reward\": 100}]", "gs_cash_reqs_hayoung": "[{\"id\": \"qa-cash-1\", \"type\": \"in\", \"amount\": 1000, \"memo\": \"세뱃돈\", \"date\": \"2026-12-13\", \"ts\": 1765600000000, \"status\": \"pending\"}]", "gs_family_chat": "[{\"sender\": \"엄마\", \"text\": \"오늘 미션 다 하고 저녁에 맛있는 거 먹자~\", \"time\": \"12-13 09:10\"}, {\"sender\": \"하영\", \"text\": \"나 오늘 영어단어 시험도 보고 금고에 저축도 했어요!\", \"time\": \"12-13 12:40\"}]", "gs_stock_yongseong": "{\"invested\": 300, \"avgIndex\": 2450.5}"};
   var cases = {"normal": {}, "zero": {"gs_profile_yongseong": {"exp": 0, "asset": 0, "monthBonus": 0}, "gs_profile_yongjun": {"exp": 0, "asset": 0, "monthBonus": 0}, "gs_profile_hayoung": {"exp": 0, "asset": 0, "monthBonus": 0}}, "neg": {"gs_profile_yongseong": {"exp": 0, "asset": -350, "monthBonus": 0}, "gs_profile_yongjun": {"exp": 100, "asset": -50, "monthBonus": 0}, "gs_profile_hayoung": {"exp": 0, "asset": 0, "monthBonus": 0}}, "big": {"gs_profile_hayoung": {"exp": 1000, "asset": 1234567, "monthBonus": 0}, "gs_profile_yongseong": {"exp": 999, "asset": 9876543, "monthBonus": 0}}};
   var _get = Storage.prototype.getItem, _set = Storage.prototype.setItem;
   var mem = JSON.parse(JSON.stringify(seed));
@@ -1975,7 +1995,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
     const nw = imgEl.naturalWidth || 1024;
     const nh = imgEl.naturalHeight || 1536;
     if (!nw || !nh) return;
-    const sc = Math.min(fw / nw, fh / nh);
+    const sc = Math.max(fw / nw, fh / nh); // object-fit: cover 와 같은 배율
     layerEl.style.width = (nw * sc).toFixed(1) + 'px';
     layerEl.style.height = (nh * sc).toFixed(1) + 'px';
     layerEl.style.left = ((fw - nw * sc) / 2).toFixed(1) + 'px';
@@ -3073,6 +3093,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
     // Child pills
     const strip = document.getElementById('childStrip');
     strip.innerHTML = '';
+    let selectedPill = null;
     children.forEach(ch => {
       const pendingCount = getClaims(ch.id).filter(x => x.status === 'pending').length
         + getCashReqs(ch.id).filter(x => x.status === 'pending').length;
@@ -3097,7 +3118,12 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
         render();
       };
       strip.appendChild(btn);
+      if (ch.id === activeChild.id) selectedPill = btn;
     });
+    // 자녀가 많아 알약이 넘칠 때도 지금 들어와 있는 자녀가 보이게 한다
+    if (selectedPill && selectedPill.scrollIntoView) {
+      try { selectedPill.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+    }
     const switchBtn = document.getElementById('childSwitchBtn');
     if (switchBtn) {
       switchBtn.style.display = isParentMode ? 'none' : '';
@@ -3168,7 +3194,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
       roadmapEl.appendChild(step);
     });
     const planHint = document.getElementById('rankPlanHint');
-    if (planHint) planHint.textContent = `지금 ${rank.info.name} · 최고 ${RANKS[RANKS.length - 1][gKey].name} · 칸을 누르면 미리보기`;
+    if (planHint) planHint.textContent = `지금 ${rank.info.name} · 최고 ${RANKS[RANKS.length - 1][gKey].name}`;
 
     // Finance summary
     const baseMonth = rankSalary(rank.level, settings.baseSalary);
@@ -7654,5 +7680,10 @@ window.__qaVisible = function() {
   return out.slice(0, 60);
 };
 </script>
+<style>
+/* QA 전용: 아이폰처럼 스크롤바가 폭을 차지하지 않게 (390px 내용 폭) */
+html, body { scrollbar-width: none; }
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+</style>
 </body>
 </html>
