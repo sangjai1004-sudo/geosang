@@ -806,6 +806,181 @@
     margin: 6px 0 0;
   }
 
+  /* 📖 영어단어 테스트 (개인전) */
+  .vocab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vocab-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--gold);
+    text-align: center;
+  }
+  .vocab-sub {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .vocab-rules {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.7;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .vocab-hud {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .vocab-pill {
+    flex: 1;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 4px;
+    border-radius: 9px;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .vocab-pill.practice {
+    color: var(--accent);
+    border-color: rgba(184, 59, 43, 0.3);
+    background: var(--accent-soft);
+  }
+  .vocab-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+  }
+  .vocab-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--gold), #e5a93c);
+    transition: width 0.25s ease;
+  }
+  .vocab-ask {
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .vocab-word {
+    text-align: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(26px, 9vw, 36px);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    padding: 8px 6px 12px;
+    word-break: break-word;
+  }
+  .vocab-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .vocab-opt {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .vocab-opt:active { transform: scale(0.98); }
+  .vocab-opt.correct {
+    background: var(--jade-soft);
+    border-color: var(--jade);
+    color: var(--jade);
+  }
+  .vocab-opt.wrong {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .vocab-opt:disabled { cursor: default; }
+  .vocab-feedback {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .vocab-feedback.good { color: var(--jade); background: var(--jade-soft); }
+  .vocab-feedback.bad { color: var(--accent); background: var(--accent-soft); }
+  .vocab-start { width: 100%; margin-top: 4px; }
+  .vocab-quit { width: 100%; font-size: 12px; padding: 7px; }
+  .vocab-score {
+    text-align: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .vocab-score.pass { color: var(--jade); }
+  .vocab-score.fail { color: var(--accent); }
+  .vocab-result-line {
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    line-height: 1.5;
+  }
+  .vocab-result-line.good {
+    color: var(--jade);
+    background: var(--jade-soft);
+    border-color: rgba(31, 111, 91, 0.3);
+  }
+  .vocab-note {
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 9px 11px;
+    background: var(--bg);
+  }
+  .vocab-note-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .vocab-note-row {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    padding: 3px 0;
+    border-top: 1px solid var(--border);
+  }
+  .vocab-note-row:first-of-type { border-top: none; }
+  .vocab-note-row strong {
+    min-width: 46%;
+    color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .vocab-note-row span { color: var(--text-muted); }
+  .vocab-opt, .vocab-word { touch-action: manipulation; }
+
   /* 🌙 오늘의 미션 · 자정 리셋 안내 */
   .mission-day-hint {
     text-align: center;
@@ -2909,19 +3084,1335 @@
     return '';
   }
 
+  // ===== 📖 영어단어 테스트 (개인전) =====
+  //  · 중고등 필수 영단어 1,000개를 한 줄에 `단어:한국어 뜻`으로 담았다(같은 단어·같은 뜻은 없음).
+  //  · 개인전이라 방 번호·상대 없이 바로 시작하고, 10문제 중 8문제 이상 맞히면 통과.
+  //  · 보상은 하루 2회까지(한국 시간 자정에 새로 열림) — 2회를 다 받으면 연습 모드로 계속 풀 수 있다.
+  const VOCAB_RAW = `abandon:버리다, 포기하다
+ability:능력
+abnormal:비정상적인
+aboard:배 위에, 탑승한
+abolish:폐지하다
+abroad:해외에
+absence:부재, 결석
+absent:결석한
+absolute:절대적인
+absorb:흡수하다
+abstract:추상적인
+absurd:불합리한
+abundant:풍부한
+accent:억양, 강조
+accompany:동행하다
+accumulate:축적하다
+accuse:비난하다, 고발하다
+achieve:달성하다
+acknowledge:인정하다
+adequate:충분한
+adopt:입양하다, 채택하다
+advantage:이점
+advertise:광고하다
+advise:충고하다
+afford:여유가 있다
+agenda:의제
+aggressive:공격적인
+agriculture:농업
+aim:목표, 겨냥하다
+alcohol:알코올
+alike:닮은
+alive:살아 있는
+ambition:야망
+ancient:고대의
+annoy:짜증나게 하다
+anxious:불안한, 열망하는
+appetite:식욕
+applaud:박수갈채를 보내다
+approach:접근하다
+approve:승인하다
+argue:주장하다, 논쟁하다
+arrest:체포하다
+arrive:도착하다
+artificial:인공적인
+ashamed:부끄러운
+aspect:측면
+assist:거들다
+associate:연관시키다
+assure:보장하다, 안심시키다
+athlete:운동선수
+attack:공격하다
+attend:참석하다
+attitude:태도
+audience:관객, 청중
+author:저자
+authority:권위, 당국
+awake:깨어 있는
+awkward:어색한
+axis:축
+bare:벌거벗은, 최소한의
+bargain:흥정하다, 거래
+beloved:사랑받는
+betray:배신하다
+bitter:쓴, 쓰라린
+blame:비난하다, 탓하다
+blank:빈, 공백
+blast:폭발
+bleed:피를 흘리다
+block:막다, 덩어리
+bloom:꽃피다
+boast:자랑하다
+boil:끓다
+bold:대담한
+bond:유대
+border:경계
+bounce:튀다
+boundary:경계선
+brave:용감한
+breath:숨
+breathe:숨쉬다
+breed:번식하다, 기르다
+broad:넓은
+budget:예산
+burden:부담, 짐
+bystander:구경꾼
+cancel:취소하다
+candidate:후보자
+capital:수도, 자본
+capture:사로잡다
+carve:조각하다
+casual:격식 없는
+cause:원인, 일으키다
+caution:주의
+cease:중단하다
+certain:확실한
+champion:챔피언
+cheat:부정행위를 하다
+cherish:소중히 하다
+choice:선택권
+circumstance:환경, 상황
+civil:시민의, 민간의
+clarify:명확히 하다
+climate:기후
+clue:단서
+collapse:붕괴하다
+comfort:위로, 편안함
+command:명령하다
+committee:위원회
+communicate:의사소통하다
+compete:경쟁하다
+complete:완성하다, 완전한
+complex:복잡한
+complicated:까다로운
+compose:구성하다, 작곡하다
+conclude:결론짓다
+concrete:구체적인, 콘크리트
+confess:고백하다
+confidence:자신감, 신뢰
+confirm:확인하다
+congratulate:축하 인사를 하다
+connect:연결하다
+conscious:의식하는
+consider:고려하다
+consult:상담하다
+consume:소비하다
+contain:포함하다
+contest:경연, 경쟁
+contract:계약
+contrast:대조
+contribute:기여하다
+convenient:편리한
+cooperate:협력하다
+core:핵심
+correct:올바른, 고치다
+cost:비용이 들다
+courage:용기
+creature:생물
+cruel:잔인한
+cultivate:경작하다, 기르다
+culture:문화
+cure:치료하다
+current:현재의, 흐름
+cycle:순환, 자전거
+damage:손상, 손해를 입히다
+dark:어두운
+dash:돌진하다
+deadline:마감 기한
+debate:토론
+debt:빚
+decade:10년
+decay:부패하다
+deceive:속이다
+decide:결심하다
+decorate:장식하다
+decrease:감소하다
+defeat:패배시키다
+defend:방어하다
+define:정의하다
+deliberate:의도적인
+delicate:섬세한
+deliver:배달하다
+demand:요구하다
+demonstrate:입증하다, 시위하다
+depend:의존하다
+describe:묘사하다
+design:설계하다, 디자인
+despair:절망
+desperate:필사적인
+despite:그럼에도 불구하고
+detail:세부 사항
+determine:결정하다
+develop:발달시키다
+device:장치
+devote:바치다, 헌신하다
+difficult:어려운
+dig:파다
+diligent:근면한
+disagree:반대하다
+disease:병
+disguise:변장하다
+disgust:혐오감
+dismiss:해고하다, 기각하다
+display:전시하다, 보여주다
+distance:거리
+distinguish:구별하다
+distract:주의를 흐트러뜨리다
+distrust:불신하다
+divide:나누다
+dizzy:어지러운
+document:문서
+donate:기부하다
+dramatic:극적인
+dread:두려워하다
+dream:꿈꾸다
+dress:옷을 입다
+drift:표류하다
+drill:구멍을 뚫다, 훈련
+drop:떨어뜨리다
+drown:익사하다
+drug:약물
+due:만기인, 예정된
+dull:지루한, 둔한
+dust:먼지
+duty:의무
+dye:염색하다
+eager:열망하는
+earn:벌다
+echo:메아리
+effect:효과
+effort:노력
+elect:선출하다
+electric:전기의
+elegant:우아한
+elevate:들어올리다
+embrace:포옹하다, 받아들이다
+emerge:나타나다
+emotion:감정
+empty:빈
+endanger:위험에 빠뜨리다
+endure:견디다
+enemy:적
+engage:참여시키다, 약속하다
+enormous:거대한
+enthusiasm:열정
+entire:전체의
+entrance:입구
+envy:부러워하다
+escape:탈출하다
+essential:꼭 필요한
+establish:설립하다
+eternal:영원한
+evaluate:평가하다
+exaggerate:과장하다
+except:제외하고
+execute:실행하다
+exercise:운동하다
+exhaust:지치게 하다, 배기가스
+expand:확장하다
+expense:비용
+experiment:실험
+explode:폭발하다
+express:표현하다
+extend:연장하다
+external:외부의
+extinct:멸종된
+factor:요인
+faith:믿음, 신념
+fake:가짜의
+fame:명성
+fancy:화려한, 상상하다
+fantastic:환상적인
+fashion:유행, 방식
+fasten:단단히 잠그다
+fatal:치명적인
+fatigue:피로
+fault:결점, 잘못
+favor:호의, 찬성하다
+feed:먹이를 주다
+fellow:동료의
+fertile:비옥한
+fetch:가지러 가다
+fever:열
+field:들판, 분야
+fierce:사나운
+fill:채우다
+final:마지막의
+fine:훌륭한, 벌금
+firm:회사, 단단한
+fit:맞다, 적합한
+flame:불꽃
+flash:번쩍이다
+flat:평평한
+flee:달아나다
+flood:홍수
+flourish:번성하다
+fluent:유창한
+follow:따르다
+fond:좋아하는
+forbid:금지하다
+forecast:예보
+forgive:용서하다
+formal:격식 있는
+former:전자의
+fragile:깨지기 쉬운
+frank:솔직한
+freedom:자유
+freeze:얼다
+frequent:빈번한
+fresh:신선한
+friction:마찰
+frontier:국경, 미개척지
+frown:찡그리다
+fruit:과일
+fuel:연료
+funeral:장례식
+furniture:가구
+future:미래
+gain:획득하다
+gamble:도박하다
+garbage:쓰레기
+gaze:응시하다
+general:일반적인
+generation:세대
+generous:관대한
+genius:천재
+gentle:상냥한
+genuine:진짜의
+ghost:유령
+gift:선물, 재능
+glare:눈부시게 빛나다
+glimpse:흘끗 봄
+globe:지구
+glory:영광
+glow:빛나다
+grab:움켜쥐다
+grace:우아함, 은혜
+grade:등급, 학년
+graduate:졸업하다
+grand:웅장한
+grasp:움켜쥐다, 이해하다
+grateful:감사하는
+gratitude:감사
+grave:무덤, 중대한
+gravity:중력, 심각성
+greedy:탐욕스러운
+greet:인사하다
+grief:큰 슬픔
+grip:꽉 잡다
+gross:총체의, 역겨운
+guard:지키다
+guess:짐작하다
+guest:손님
+guidance:지도, 안내
+guilt:죄책감
+gulf:만, 골
+halt:중지하다
+handle:다루다, 손잡이
+handy:간편한
+hardly:거의 …않다
+harmony:조화
+harvest:수확
+hate:미워하다
+hazard:위험 요소
+heal:치유하다
+heap:더미
+heart:심장, 마음
+heat:열, 데우다
+heaven:천국
+hedge:울타리, 방어
+heir:상속인
+help:돕다
+heritage:유산
+hesitate:망설이다
+hike:하이킹하다, 인상하다
+history:역사
+hobby:취미
+hole:구멍
+hollow:속이 빈
+holy:신성한
+honest:정직한
+horizon:수평선
+horror:공포감
+host:주최하다, 주인
+hostile:적대적인
+human:인간의
+humble:겸허한
+humid:습한
+husband:남편
+hygiene:위생
+ideal:이상적인
+idle:게으른, 빈
+ignore:무시하다
+illegal:불법의
+illness:질병
+imitate:모방하다
+immediate:즉시의
+immense:막대한
+immigrant:이민자
+impact:영향
+imply:암시하다
+impossible:불가능한
+impress:깊은 인상을 주다
+impulse:충동
+income:소득
+increase:증가하다
+incredible:믿기 어려운
+individual:개인, 개별의
+inevitable:피할 수 없는
+infinite:무한한
+influence:영향을 주다
+inform:알리다
+ingredient:재료
+inhabit:거주하다
+inherit:상속받다
+innocent:무죄의, 순수한
+inquire:묻다, 조사하다
+insect:곤충
+insert:삽입하다
+insight:통찰력
+insist:주장하다
+inspect:점검하다
+install:설치하다
+instance:사례
+instant:즉각적인
+instinct:본능
+institute:기관, 설립하다
+instruct:지시하다, 가르치다
+insult:모욕하다
+intend:의도하다
+intense:강렬한
+interest:관심, 이자
+interfere:간섭하다
+interpret:해석하다
+interrupt:방해하다
+interval:간격
+interview:면접, 인터뷰
+intimate:친밀한
+invade:침략하다
+invitation:초대
+invite:초대하다
+iron:쇠, 다리미
+isolate:고립시키다
+issue:문제, 발행하다
+jam:잼, 막힘
+jealous:질투하는
+jewel:보석
+journal:일지, 학술지
+journey:여정
+joy:환희
+juice:주스
+junior:손아래의
+justice:정의
+keen:예리한, 열심인
+kick:차다
+kidnap:납치하다
+kill:죽이다
+kind:친절한, 종류
+kindly:친절하게
+kingdom:왕국
+knee:무릎
+knit:뜨개질하다
+knot:매듭
+know:알다
+knowledge:지식
+labor:노동
+lack:부족
+ladder:사다리
+lag:뒤처지다
+landscape:풍경
+lane:차선, 좁은 길
+last:마지막의, 지속하다
+laundry:세탁물
+leaf:잎
+leak:새다
+leap:도약하다
+legend:전설
+leisure:여가
+lessen:줄어들게 하다
+lesson:수업, 교훈
+liberty:해방, 자유
+library:도서관
+likely:가능성이 높은
+liquid:액체
+literature:문학
+load:짐을 싣다
+local:지역의
+logic:논리
+lonely:외로운
+look:보다
+loud:시끄러운
+loyal:충성스러운
+mad:화난, 미친
+magazine:잡지
+magnet:자석
+mail:우편
+main:주요한
+maintain:유지하다
+majority:다수
+make:만들다
+manual:설명서, 손으로 하는
+manufacture:제조하다
+march:행진하다
+mark:표시, 표시하다
+marriage:결혼
+marvelous:놀라운
+mask:가면
+match:성냥, 경기
+matter:문제, 중요하다
+mature:성숙한
+maximum:최대의
+maybe:어쩌면
+meal:식사
+meat:고기
+mechanical:기계의
+medicine:약, 의학
+medium:중간의, 매체
+melt:녹다
+mend:수선하다
+menu:메뉴
+mercy:자비
+merge:합병하다
+merit:장점
+method:방법
+middle:중간
+might:힘, …일지도 모른다
+mild:온화한
+milk:우유
+minimum:최소의
+minor:사소한
+miracle:기적
+mirror:거울
+mischief:장난
+miserable:비참한
+misery:불행
+mislead:그릇 인도하다
+miss:놓치다, 그리워하다
+mission:임무
+mistake:실수
+mobile:움직이는, 이동식의
+mock:조롱하다
+modern:현대의
+modest:겸손한
+moist:촉촉한
+money:돈
+monkey:원숭이
+monument:기념물
+moon:달
+morning:아침
+mortal:죽을 운명의
+mother:어머니
+motive:동기
+mount:올라가다, 설치하다
+mountain:산
+mourn:애도하다
+movie:영화
+mud:진흙
+murder:살인하다
+muscle:근육
+mystery:수수께끼
+myth:신화
+nail:못, 손톱
+naked:벌거벗은
+nation:국가
+neat:정돈된
+necessary:필요한
+neck:목
+need:필요하다
+negotiate:협상하다
+neighbor:이웃
+nephew:조카
+nerve:신경
+nest:둥지
+net:그물
+neutral:중립의
+never:결코 …않다
+next:다음의
+nice:좋은
+niece:조카딸
+night:밤
+noble:고귀한
+nod:끄덕이다
+noise:소음
+none:아무도 …않다
+nonsense:말도 안 되는 것
+normal:정상의
+nose:코
+novel:소설, 새로운
+now:지금
+nuclear:핵의
+number:숫자
+numerous:수많은
+nut:견과류
+obey:복종하다
+obtain:얻다
+obvious:분명한
+occasion:경우, 행사
+occupy:차지하다
+occur:일어나다
+offer:제공하다
+office:사무실
+once:한 번
+operate:작동하다, 수술하다
+optimistic:낙관적인
+option:선택
+order:명령, 주문하다
+ordinary:평범한
+organ:장기, 기관
+origin:기원
+outside:밖에
+overlook:간과하다
+owe:빚지다
+paint:그림을 그리다
+pair:한 쌍
+pale:창백한
+panel:패널, 위원단
+parade:행렬
+pardon:사면하다
+parent:부모
+park:공원, 주차하다
+particular:특정한
+partner:동반자
+passport:여권
+past:과거
+path:오솔길, 경로
+patience:인내
+pause:잠시 멈추다
+pay:지불하다
+peak:정상
+peasant:농부
+peculiar:특이한
+people:사람들
+percent:퍼센트
+period:기간
+permit:허락하다
+persist:고집하다, 지속하다
+person:사람
+persuade:설득하다
+pet:애완동물
+petrol:휘발유
+philosophy:철학
+photograph:사진을 찍다
+physical:신체의, 물리적인
+picture:그림
+piece:한 조각
+pile:쌓다
+pilot:조종사
+pity:연민
+place:장소
+plan:계획
+plastic:플라스틱
+plate:접시
+pleasant:즐거운
+pleasure:기쁨
+plenty:풍부
+plunge:뛰어들다
+poet:시인
+point:가리키다, 요점
+poison:독
+polar:극지의
+polite:예의 바른
+population:인구
+port:항구
+position:위치, 직위
+possess:소유하다
+postpone:연기하다
+potential:잠재적인
+pour:붓다
+practice:연습
+precious:소중한
+prepare:준비하다
+present:현재의, 선물
+preserve:보존하다
+president:대통령, 회장
+pretend:…인 척하다
+prevent:막다
+print:인쇄하다
+prior:이전의
+probably:아마도
+procedure:절차
+process:과정
+produce:생산하다
+product:제품
+profound:깊은, 심오한
+program:프로그램
+project:계획, 투사하다
+promote:촉진하다, 승진시키다
+proof:증거
+propose:제안하다
+prospect:전망
+protest:항의하다
+proud:자랑스러운
+provide:공급하다
+publish:출판하다
+punish:처벌하다
+purchase:구입하다
+puzzle:수수께끼, 당황하게 하다
+quantity:양
+quarrel:말다툼하다
+quarter:4분의 1
+queen:여왕
+quick:빠른
+quiet:조용한
+quit:그만두다
+quite:상당히
+rail:철도, 난간
+rain:비
+raise:올리다, 기르다
+range:범위
+rank:순위
+rare:드문
+rate:비율, 요금
+reach:도달하다
+react:반응하다
+read:읽다
+realize:깨닫다, 실현하다
+reason:이유
+rebel:반란을 일으키다
+recall:기억해내다
+receive:받다
+recipe:조리법
+recognize:알아보다
+recommend:추천하다
+reduce:줄이다
+refer:언급하다, 참조하다
+reform:개혁하다
+refuse:거절하다
+register:등록하다
+reject:거부하다
+relate:관련시키다
+reluctant:꺼리는
+rely:의지하다
+remind:상기시키다
+remove:제거하다
+repeat:반복하다
+replace:대체하다
+report:보고하다
+reputation:평판
+require:필요로 하다
+research:연구
+resemble:닮다
+resource:자원
+responsible:책임이 있는
+rest:쉬다, 나머지
+restrict:제한하다
+retire:은퇴하다
+reveal:드러내다
+revenge:복수
+rich:부유한
+rid:없애다
+ride:타다
+right:오른쪽, 옳은
+ring:반지, 울리다
+risk:위험
+rival:경쟁자
+river:강
+road:길
+rob:빼앗다
+rope:밧줄
+rough:거친
+routine:일상
+royal:왕실의
+rub:문지르다
+rude:무례한
+ruin:파괴하다
+rule:규칙, 지배하다
+run:달리다
+sacrifice:희생하다
+sail:항해하다
+sale:판매
+salt:소금
+sand:모래
+satisfy:만족시키다
+scarce:부족한
+scene:장면
+scheme:계획, 책략
+school:학교
+scold:꾸짖다
+scrape:긁어내다
+scratch:긁다
+scream:비명을 지르다
+script:대본, 문자
+sculpture:조각
+search:찾다
+season:계절
+seat:좌석
+second:둘째의, 초
+secure:안전한, 확보하다
+seed:씨
+seize:붙잡다
+seldom:좀처럼 …않다
+selfish:이기적인
+send:보내다
+sensible:분별 있는
+series:연속, 시리즈
+set:놓다, 세트
+settle:정착하다, 해결하다
+shade:그늘
+shallow:얕은
+shame:수치심
+share:나누다, 몫
+sharp:날카로운
+shelter:피난처
+shoe:신발
+shop:가게
+short:짧은
+shout:외치다
+shrink:줄어들다
+shy:수줍은
+sight:시력, 광경
+sign:표시, 서명하다
+silk:비단
+silly:바보 같은
+similar:비슷한
+sing:노래하다
+single:단 하나의
+sister:자매
+sit:앉다
+size:크기
+skip:건너뛰다
+sleep:자다
+slight:약간의
+slow:느린
+smart:영리한
+snake:뱀
+soap:비누
+society:사회
+soft:부드러운
+some:얼마간의
+son:아들
+song:노래
+soon:곧
+sore:아픈
+sorrow:슬픔
+sound:소리, 건전한
+space:공간, 우주
+speak:말하다
+special:특별한
+specific:구체적인
+speech:연설, 말
+speed:속도
+spell:철자를 쓰다
+spend:쓰다, 보내다
+sphere:구, 영역
+spirit:정신
+spite:악의
+spoil:망치다
+sponsor:후원하다
+stairs:계단
+stand:서다, 견디다
+standard:기준
+start:시작하다
+starve:굶주리다
+statue:조각상
+status:지위, 상태
+stay:머무르다
+steady:꾸준한
+steam:증기
+step:걸음, 단계
+stiff:뻣뻣한
+still:아직, 가만히
+stimulate:자극하다
+stock:주식, 재고
+stomach:위, 배
+stone:돌
+stop:멈추다
+store:가게, 저장하다
+storm:폭풍
+story:이야기
+straight:곧은
+strategy:전략
+stream:시내, 흐름
+stress:강조하다, 스트레스
+stretch:늘이다
+strike:파업, 치다
+strong:강한
+structure:구조
+student:학생
+succeed:성공하다
+sufficient:충분한 양의
+sugar:설탕
+suitable:적합한
+summer:여름
+suppose:추측하다
+surprise:놀라게 하다
+survive:살아남다
+swallow:삼키다
+swear:맹세하다
+sweat:땀
+switch:전환하다, 스위치
+sympathy:동정
+system:체계
+tail:꼬리
+tale:옛이야기
+tall:키가 큰
+target:목표
+taste:맛보다
+telephone:전화
+temper:기질, 화
+temperature:온도
+tension:긴장
+term:용어, 기간
+terror:공포
+thief:도둑
+thirst:갈증
+thought:생각
+threat:위협
+through:통과하여
+thumb:엄지손가락
+thunder:천둥
+tide:조수
+tidy:깔끔한
+tight:꽉 끼는
+till:…까지
+tired:피곤한
+title:제목
+tolerate:참다, 용인하다
+tooth:이빨
+top:꼭대기
+tough:힘든, 단단한
+tour:관광하다
+toward:…쪽으로
+towel:수건
+town:마을
+track:길, 추적하다
+traffic:교통
+tragedy:비극
+train:기차, 훈련하다
+transform:변형시키다
+translate:번역하다
+trap:덫
+travel:여행하다
+treasure:보물
+treat:대하다, 치료하다
+treaty:조약
+tremble:떨다
+trend:추세
+tribe:종족
+trip:여행
+trouble:문제
+trousers:바지
+trust:신뢰하다
+truth:진실
+try:시도하다
+tunnel:터널
+turn:돌다, 차례
+ugly:못생긴
+ultimate:궁극적인
+umbrella:우산
+unable:할 수 없는
+uncle:삼촌
+uncover:폭로하다
+understand:이해하다
+unite:연합하다
+universe:우주
+university:대학
+unless:…하지 않으면
+urban:도시의
+urgent:긴급한
+usual:보통의
+utter:완전한, 말하다
+vacant:비어 있는
+vacation:방학, 휴가
+vain:헛된, 허영심 많은
+valid:유효한
+valuable:귀중한
+van:밴, 짐차
+vanish:사라지다
+variety:다양성
+various:다양한
+vary:변하다
+vehicle:차량
+venture:모험, 모험하다
+verse:시, 구절
+version:판, 버전
+vertical:수직의
+victory:승리
+view:경치, 견해
+virtue:미덕
+visit:방문하다
+vital:필수적인
+vivid:생생한
+vocabulary:어휘
+volume:부피, 음량
+volunteer:자원봉사자
+voyage:항해
+wake:깨다
+wash:씻다
+wave:파도, 흔들다
+way:길, 방법
+wealth:부
+wear:입다
+weather:날씨
+weave:짜다
+wedding:결혼식
+week:주
+weigh:무게가 나가다
+weight:무게
+welcome:환영하다
+welfare:복지
+well:잘, 우물
+west:서쪽
+wheel:바퀴
+whistle:휘파람
+will:의지, …할 것이다
+wing:날개
+wise:현명한
+wish:바라다
+without:…없이
+wonder:궁금해하다, 경이
+wood:나무, 숲
+wool:양털
+work:일하다
+worse:더 나쁜
+worth:가치가 있는
+write:쓰다
+yell:소리치다
+yellow:노란
+youth:청년, 젊음
+zero:영, 0
+zoo:동물원`;
+  const VOCAB = VOCAB_RAW.split('\n').map(line => {
+    const at = line.indexOf(':');
+    return { w: line.slice(0, at), m: line.slice(at + 1) };
+  }).filter(v => v.w && v.m);
+  const VOCAB_PER_ROUND = 10;
+  const VOCAB_PASS_SCORE = 8;
+  const VOCAB_REWARD = 100;
+  const VOCAB_REWARD_EXP = 30;
+  const VOCAB_DAILY_MAX = 2;
+  // 진행 중인 문제는 기기 안에만 둔다(동기화 키가 아니라 'gsv_' 접두) — 다른 폰 화면을 건드리지 않음
+  const vocabQuizKey = (id) => `gsv_quiz_${id}`;
+  // 🛡️ 하루 보상 횟수는 가족 폰끼리 함께 세도록 동기화되는 gs_ 키에 남긴다
+  const vocabDailyKey = (id, day) => `gs_vocab_daily_${id}_${day || todayStr()}`;
+
+  function vocabShuffle(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  // 🎲 1,000개에서 중복 없이 10문제 + 각 문제마다 뜻 4개(정답 1 + 오답 3, 서로 다른 뜻)
+  function vocabBuildRound() {
+    const picks = vocabShuffle(VOCAB).slice(0, VOCAB_PER_ROUND);
+    return picks.map(pick => {
+      const wrong = [];
+      const used = [pick.m];
+      let guard = 0;
+      while (wrong.length < 3 && guard < 500) {
+        guard++;
+        const cand = VOCAB[Math.floor(Math.random() * VOCAB.length)];
+        if (!cand || used.indexOf(cand.m) >= 0) continue;
+        used.push(cand.m);
+        wrong.push(cand.m);
+      }
+      const opts = vocabShuffle([pick.m].concat(wrong));
+      return { w: pick.w, m: pick.m, opts: opts, ans: opts.indexOf(pick.m) };
+    });
+  }
+
+  function vocabDailyCount(id) {
+    return Math.max(0, Number(readKey(vocabDailyKey(id), 0)) || 0);
+  }
+
+  // 🪙 통과 보상 — 8/10 이상이면 자산 +100원 · +30 EXP, 장부에 [영어단어] 기록. 하루 2회까지.
+  //    적립 전에 오늘 횟수를 먼저 올려 두어 두 번 눌러도 두 번 적립되지 않는다.
+  function vocabAward(childId, score) {
+    const got = Math.max(0, Number(score) || 0);
+    if (got < VOCAB_PASS_SCORE) return { ok: false, reason: 'fail', score: got, today: vocabDailyCount(childId) };
+    const dayKey = vocabDailyKey(childId);
+    const used = Math.max(0, Number(readKey(dayKey, 0)) || 0);
+    if (used >= VOCAB_DAILY_MAX) {
+      return { ok: false, reason: 'capped', score: got, today: used };
+    }
+    writeKey(dayKey, used + 1);
+
+    const child = getChildren().find(c => c.id === childId) || { id: childId, gender: 'M' };
+    const p = getProfile(childId);
+    const prevLevel = getRankForExp(p.exp, child.gender).level;
+    p.asset = Number(p.asset || 0) + VOCAB_REWARD;
+    p.exp = Number(p.exp || 0) + VOCAB_REWARD_EXP;
+    saveProfile(childId, p);
+
+    const led = getLedger(childId);
+    led.unshift({
+      title: `[영어단어] 테스트 통과 (${got}/${VOCAB_PER_ROUND}) +${won(VOCAB_REWARD)}`,
+      note: `영어단어 테스트 · ${todayStr()}`,
+      delta: VOCAB_REWARD
+    });
+    saveLedger(childId, led);
+
+    const newRank = getRankForExp(p.exp, child.gender);
+    return {
+      ok: true,
+      score: got,
+      reward: VOCAB_REWARD,
+      exp: VOCAB_REWARD_EXP,
+      asset: Number(p.asset || 0),
+      today: used + 1,
+      remaining: Math.max(0, VOCAB_DAILY_MAX - (used + 1)),
+      prevLevel: prevLevel,
+      level: newRank.level,
+      rankName: newRank.info.name,
+      promoted: newRank.level > prevLevel
+    };
+  }
+
+  function readVocabQuiz(id) {
+    const q = readKey(vocabQuizKey(id), null);
+    if (!q || !Array.isArray(q.qs) || q.qs.length === 0) return null;
+    if (typeof q.idx !== 'number' || q.idx < 0 || q.idx > q.qs.length) return null;
+    if (!q.done && !q.qs[q.idx]) return null;
+    return q;
+  }
+
+  function renderVocabGame(card, activeChild) {
+    const childId = activeChild.id;
+    let host = document.createElement('div');
+    card.appendChild(host);
+
+    const el = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const dailyLeft = () => Math.max(0, VOCAB_DAILY_MAX - vocabDailyCount(childId));
+    const save = (st) => { writeKey(vocabQuizKey(childId), st); paint(); };
+
+    function start(mode) {
+      const st = {
+        qs: vocabBuildRound(),
+        idx: 0,
+        score: 0,
+        wrong: [],
+        picked: -1,
+        done: false,
+        mode: mode,
+        day: todayStr()
+      };
+      save(st);
+      showToast(mode === 'practice' ? '🎯 연습 모드로 시작! (보상 없음)' : '📖 영어단어 테스트 시작!');
+    }
+
+    function answer(st, i) {
+      if (st.picked >= 0) return;
+      const q = st.qs[st.idx];
+      st.picked = i;
+      if (i === q.ans) {
+        st.score = Number(st.score || 0) + 1;
+        if (window.gsPlaySfx) window.gsPlaySfx('stone');
+      } else {
+        st.wrong = (st.wrong || []).concat([{ w: q.w, m: q.m }]);
+      }
+      save(st);
+    }
+
+    function advance(st) {
+      st.idx = Number(st.idx || 0) + 1;
+      st.picked = -1;
+      if (st.idx >= st.qs.length) {
+        st.done = true;
+        st.result = st.mode === 'reward'
+          ? vocabAward(childId, st.score)
+          : { ok: false, reason: 'practice', score: st.score, today: vocabDailyCount(childId) };
+        const r = st.result || {};
+        if (r.ok) {
+          burstCelebration(true);
+          showToast(`🎉 통과! 자산 +${won(r.reward)} · +${r.exp} EXP` + (r.promoted ? ` · ${r.rankName} 승진!` : ''));
+        } else if (r.reason === 'capped') {
+          showToast('오늘 보상 2회를 다 받아 연습으로 기록됐어요.');
+        } else if (r.reason === 'fail') {
+          showToast(`아쉬워요! ${VOCAB_PASS_SCORE}문제 이상이면 통과예요.`);
+        } else {
+          showToast('연습 결과를 기록했어요.');
+        }
+      }
+      save(st);
+    }
+
+    function drawIntro() {
+      const left = dailyLeft();
+      const box = el('div', 'vocab-panel');
+      box.appendChild(el('div', 'vocab-title', '📖 영어단어 테스트 (개인전)'));
+      box.appendChild(el('div', 'vocab-sub', '중고등 필수 영단어 1,000개에서 무작위 10문제 · 4지선다'));
+      const rules = el('div', 'vocab-rules');
+      rules.appendChild(el('div', null, `✅ ${VOCAB_PASS_SCORE}문제 이상 맞히면 통과`));
+      rules.appendChild(el('div', null, `🪙 통과 보상: 자산 +${won(VOCAB_REWARD)} · +${VOCAB_REWARD_EXP} EXP`));
+      rules.appendChild(el('div', null, `🛡️ 보상은 하루 ${VOCAB_DAILY_MAX}회까지 · 오늘 남은 보상 ${left}회`));
+      box.appendChild(rules);
+      box.appendChild(el('div', 'bingo-hint', left > 0
+        ? `오늘 통과 보상 ${vocabDailyCount(childId)}/${VOCAB_DAILY_MAX}회 받았어요. 보상은 매일 자정(00:00)에 새로 열려요.`
+        : `오늘 보상 ${VOCAB_DAILY_MAX}회를 모두 받았어요. 지금부터는 연습 모드로 계속 풀 수 있어요 (보상 없음).`));
+
+      const startBtn = el('button', 'btn btn-primary vocab-start', left > 0 ? '📖 테스트 시작 (10문제)' : '📖 연습 테스트 시작 (보상 없음)');
+      startBtn.type = 'button';
+      startBtn.onclick = () => start(left > 0 ? 'reward' : 'practice');
+      box.appendChild(startBtn);
+
+      if (left > 0) {
+        const pracBtn = el('button', 'btn btn-soft vocab-start', '🎯 무료 연습 (보상 없음)');
+        pracBtn.type = 'button';
+        pracBtn.onclick = () => start('practice');
+        box.appendChild(pracBtn);
+      }
+      host.appendChild(box);
+    }
+
+    function drawQuestion(st) {
+      const q = st.qs[st.idx];
+      const total = st.qs.length;
+      const box = el('div', 'vocab-panel');
+
+      const hud = el('div', 'vocab-hud');
+      hud.appendChild(el('span', 'vocab-pill', `문제 ${st.idx + 1} / ${total}`));
+      hud.appendChild(el('span', 'vocab-pill', `정답 ${st.score}`));
+      hud.appendChild(el('span', 'vocab-pill' + (st.mode === 'practice' ? ' practice' : ''), st.mode === 'practice' ? '연습 (보상 없음)' : '보상 도전'));
+      box.appendChild(hud);
+
+      const bar = el('div', 'vocab-bar');
+      const fill = el('div', 'vocab-bar-fill');
+      fill.style.width = `${Math.round(((st.idx + (st.picked >= 0 ? 1 : 0)) / total) * 100)}%`;
+      bar.appendChild(fill);
+      box.appendChild(bar);
+
+      box.appendChild(el('div', 'vocab-ask', '이 단어의 뜻은?'));
+      box.appendChild(el('div', 'vocab-word', q.w));
+
+      const opts = el('div', 'vocab-opts');
+      q.opts.forEach((text, i) => {
+        const b = el('button', 'vocab-opt', text);
+        b.type = 'button';
+        if (st.picked >= 0) {
+          if (i === q.ans) b.classList.add('correct');
+          else if (i === st.picked) b.classList.add('wrong');
+          b.disabled = true;
+        } else {
+          b.onclick = () => answer(st, i);
+        }
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+
+      if (st.picked >= 0) {
+        const good = st.picked === q.ans;
+        box.appendChild(el('div', 'vocab-feedback ' + (good ? 'good' : 'bad'),
+          good ? '✅ 정답!' : `❌ 오답 — 정답은 «${q.m}»`));
+        const nextBtn = el('button', 'btn btn-primary vocab-start', st.idx + 1 >= total ? '결과 보기' : '다음 문제 →');
+        nextBtn.type = 'button';
+        nextBtn.onclick = () => advance(st);
+        box.appendChild(nextBtn);
+      }
+
+      const quitBtn = el('button', 'btn btn-soft vocab-quit', '그만두기');
+      quitBtn.type = 'button';
+      quitBtn.onclick = () => {
+        writeKey(vocabQuizKey(childId), null);
+        paint();
+        showToast('영어단어 테스트를 그만뒀어요.');
+      };
+      box.appendChild(quitBtn);
+      host.appendChild(box);
+    }
+
+    function drawResult(st) {
+      const total = st.qs.length;
+      const score = Number(st.score || 0);
+      const pass = score >= VOCAB_PASS_SCORE;
+      const r = st.result || {};
+      const left = dailyLeft();
+      const box = el('div', 'vocab-panel');
+
+      box.appendChild(el('div', 'vocab-title', pass ? '🎉 통과!' : '📖 영어단어 테스트 결과'));
+      const scoreEl = el('div', 'vocab-score ' + (pass ? 'pass' : 'fail'), `${score} / ${total}`);
+      box.appendChild(scoreEl);
+      box.appendChild(el('div', 'vocab-sub', pass
+        ? `${VOCAB_PASS_SCORE}문제 이상 통과 기준을 넘었어요!`
+        : `${VOCAB_PASS_SCORE}문제 이상이면 통과예요. 오답 노트를 보고 다시 도전해 보세요!`));
+
+      let line;
+      if (r.ok) line = `🪙 자산 +${won(r.reward)} · +${r.exp} EXP 적립 · 오늘 보상 ${r.today}/${VOCAB_DAILY_MAX}회`;
+      else if (r.reason === 'capped') line = `🛡️ 오늘 보상 ${VOCAB_DAILY_MAX}회를 이미 받아 이번 판은 연습으로 기록됐어요 (보상 없음)`;
+      else if (r.reason === 'fail') line = `💡 통과 기준(${VOCAB_PASS_SCORE}문제)에 못 미쳐 보상은 없어요`;
+      else line = '🎯 연습 모드 결과예요 (보상 없음)';
+      box.appendChild(el('div', 'vocab-result-line' + (r.ok ? ' good' : ''), line));
+      if (r.ok && r.promoted) {
+        box.appendChild(el('div', 'vocab-result-line good', `🏯 신분 상승! 이제 ${r.rankName}이에요.`));
+      }
+
+      const note = el('div', 'vocab-note');
+      const wrongList = Array.isArray(st.wrong) ? st.wrong : [];
+      note.appendChild(el('div', 'vocab-note-title', wrongList.length ? `📝 오답 노트 (${wrongList.length}개)` : '📝 오답 노트 — 모두 맞혔어요!'));
+      wrongList.forEach(w => {
+        const row = el('div', 'vocab-note-row');
+        row.appendChild(el('strong', null, w.w));
+        row.appendChild(el('span', null, w.m));
+        note.appendChild(row);
+      });
+      box.appendChild(note);
+
+      const againBtn = el('button', 'btn btn-primary vocab-start', left > 0 ? '🔁 한 번 더 (10문제)' : '🔁 연습으로 한 번 더');
+      againBtn.type = 'button';
+      againBtn.onclick = () => start(left > 0 ? 'reward' : 'practice');
+      box.appendChild(againBtn);
+
+      const pracBtn = el('button', 'btn btn-soft vocab-start', '🎯 연습 모드로 풀기 (보상 없음)');
+      pracBtn.type = 'button';
+      pracBtn.onclick = () => start('practice');
+      box.appendChild(pracBtn);
+      host.appendChild(box);
+    }
+
+    function paint() {
+      host.textContent = '';
+      const st = readVocabQuiz(childId);
+      if (!st) { drawIntro(); return; }
+      if (st.done) { drawResult(st); return; }
+      drawQuestion(st);
+    }
+
+    paint();
+  }
   function renderGamesArena(card, activeChild) {
     const children = getChildren();
+    if (activeGame !== 'omok' && activeGame !== 'gonu' && activeGame !== 'bingo' && activeGame !== 'vocab') {
+      activeGame = 'omok';
+    }
+    const isVocab = activeGame === 'vocab';
     const h = document.createElement('h3');
     h.className = 'section-title';
-    h.textContent = '🎮 거상 대결장 (50~100원 내기)';
+    h.textContent = isVocab
+      ? '🎮 거상 대결장 · 📖 영어단어 테스트 (개인전)'
+      : '🎮 거상 대결장 (50~100원 내기)';
     card.appendChild(h);
 
-    const dailyNet = getDailyNet(activeChild.id);
-    const capInfo = document.createElement('div');
-    capInfo.className = 'finance-note';
-    capInfo.style.marginBottom = '10px';
-    capInfo.textContent = `${activeChild.name} 오늘 대결 손익: ${dailyNet >= 0 ? '+' : ''}${won(dailyNet)} (하루 최대 ±500원 한도 · 내 자산 ${won(getProfile(activeChild.id).asset)})`;
-    card.appendChild(capInfo);
+    if (!isVocab) {
+      const dailyNet = getDailyNet(activeChild.id);
+      const capInfo = document.createElement('div');
+      capInfo.className = 'finance-note';
+      capInfo.style.marginBottom = '10px';
+      capInfo.textContent = `${activeChild.name} 오늘 대결 손익: ${dailyNet >= 0 ? '+' : ''}${won(dailyNet)} (하루 최대 ±500원 한도 · 내 자산 ${won(getProfile(activeChild.id).asset)})`;
+      card.appendChild(capInfo);
+    }
 
     // 4-digit Room Code & Device Role Lock
     let roomCode = sessionStorage.getItem('gs_room_code') || '1234';
@@ -2933,86 +4424,88 @@
     const savedSeat = sessionStorage.getItem(seatKey);
     let mySeat = savedSeat === '1' || savedSeat === '2' ? savedSeat : lastSeat;
     sessionStorage.setItem(seatKey, mySeat);
-    const roomBar = document.createElement('div');
-    roomBar.style.cssText = 'background:rgba(139,94,43,0.08);border:1px solid rgba(139,94,43,0.22);border-radius:12px;padding:10px;margin-bottom:10px;';
-    const rcRow = document.createElement('div');
-    rcRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;';
-    const rcLabel = document.createElement('span');
-    rcLabel.style.cssText = 'font-size:12px;font-weight:700;white-space:nowrap;';
-    rcLabel.textContent = '🔑 방 번호';
-    const rcInput = document.createElement('input');
-    rcInput.type = 'text'; rcInput.maxLength = 4; rcInput.value = roomCode;
-    rcInput.placeholder = '4자리';
-    rcInput.style.cssText = 'flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid #d1c4b2;font-weight:800;text-align:center;letter-spacing:2px;';
-    const rcJoin = document.createElement('button');
-    rcJoin.type = 'button'; rcJoin.className = 'btn btn-sm btn-accent';
-    rcJoin.textContent = '입장';
-    rcJoin.onclick = () => {
-      const v = (rcInput.value || '').trim().slice(0, 4) || '1234';
-      sessionStorage.setItem('gs_room_code', v);
-      showToast(`🔑 ${v}번 방으로 입장했어요!`);
-      render();
-    };
-    const rcNew = document.createElement('button');
-    rcNew.type = 'button'; rcNew.className = 'btn btn-sm btn-soft';
-    rcNew.textContent = '새 방';
-    rcNew.onclick = () => {
-      const v = String(Math.floor(1000 + Math.random() * 9000));
-      sessionStorage.setItem('gs_room_code', v);
-      showToast(`🎲 새 방 ${v}번 생성! 상대에게 알려주세요.`);
-      render();
-    };
-    rcRow.append(rcLabel, rcInput, rcJoin, rcNew);
-    roomBar.appendChild(rcRow);
-
-    const seatRow = document.createElement('div');
-    seatRow.style.cssText = 'display:flex;gap:6px;';
-    const liveMatch = matchProgress(roomCode);
-    const lockSwitch = !!liveMatch;
-    [{id:'1',label:'내 폰: 1P'},{id:'2',label:'내 폰: 2P'}].forEach(s => {
-      const sb = document.createElement('button');
-      sb.type = 'button';
-      sb.className = 'btn btn-sm ' + (mySeat === s.id ? 'btn-accent' : 'btn-soft');
-      sb.style.flex = '1';
-      sb.textContent = lockSwitch ? `${s.label} 🔒` : s.label;
-      sb.onclick = () => {
-        const code = sessionStorage.getItem('gs_room_code') || '1234';
-        if (matchProgress(code)) {
-          showToast('대결 중에는 역할을 바꿀 수 없어요');
-          return;
-        }
-        sessionStorage.setItem('gs_my_seat', s.id);
-        sessionStorage.setItem('gs_my_seat_' + code, s.id);
+    if (!isVocab) {
+      const roomBar = document.createElement('div');
+      roomBar.style.cssText = 'background:rgba(139,94,43,0.08);border:1px solid rgba(139,94,43,0.22);border-radius:12px;padding:10px;margin-bottom:10px;';
+      const rcRow = document.createElement('div');
+      rcRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;';
+      const rcLabel = document.createElement('span');
+      rcLabel.style.cssText = 'font-size:12px;font-weight:700;white-space:nowrap;';
+      rcLabel.textContent = '🔑 방 번호';
+      const rcInput = document.createElement('input');
+      rcInput.type = 'text'; rcInput.maxLength = 4; rcInput.value = roomCode;
+      rcInput.placeholder = '4자리';
+      rcInput.style.cssText = 'flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid #d1c4b2;font-weight:800;text-align:center;letter-spacing:2px;';
+      const rcJoin = document.createElement('button');
+      rcJoin.type = 'button'; rcJoin.className = 'btn btn-sm btn-accent';
+      rcJoin.textContent = '입장';
+      rcJoin.onclick = () => {
+        const v = (rcInput.value || '').trim().slice(0, 4) || '1234';
+        sessionStorage.setItem('gs_room_code', v);
+        showToast(`🔑 ${v}번 방으로 입장했어요!`);
         render();
       };
-      seatRow.appendChild(sb);
-    });
-    roomBar.appendChild(seatRow);
-    card.appendChild(roomBar);
+      const rcNew = document.createElement('button');
+      rcNew.type = 'button'; rcNew.className = 'btn btn-sm btn-soft';
+      rcNew.textContent = '새 방';
+      rcNew.onclick = () => {
+        const v = String(Math.floor(1000 + Math.random() * 9000));
+        sessionStorage.setItem('gs_room_code', v);
+        showToast(`🎲 새 방 ${v}번 생성! 상대에게 알려주세요.`);
+        render();
+      };
+      rcRow.append(rcLabel, rcInput, rcJoin, rcNew);
+      roomBar.appendChild(rcRow);
 
-    // Wager selector
-    const wagerRow = document.createElement('div');
-    wagerRow.style.display = 'flex';
-    wagerRow.style.gap = '6px';
-    wagerRow.style.marginBottom = '10px';
-    [50, 100, 0].forEach(w => {
-      const wb = document.createElement('button');
-      wb.type = 'button';
-      wb.className = 'btn btn-sm ' + (activeWager === w ? 'btn-accent' : 'btn-soft');
-      wb.style.flex = '1';
-      wb.textContent = w === 0 ? '연습 (0원)' : `내기 ${w}원`;
-      wb.onclick = () => { activeWager = w; sessionStorage.setItem('gs_active_wager', String(w)); render(); };
-      wagerRow.appendChild(wb);
-    });
-    card.appendChild(wagerRow);
+      const seatRow = document.createElement('div');
+      seatRow.style.cssText = 'display:flex;gap:6px;';
+      const liveMatch = matchProgress(roomCode);
+      const lockSwitch = !!liveMatch;
+      [{id:'1',label:'내 폰: 1P'},{id:'2',label:'내 폰: 2P'}].forEach(s => {
+        const sb = document.createElement('button');
+        sb.type = 'button';
+        sb.className = 'btn btn-sm ' + (mySeat === s.id ? 'btn-accent' : 'btn-soft');
+        sb.style.flex = '1';
+        sb.textContent = lockSwitch ? `${s.label} 🔒` : s.label;
+        sb.onclick = () => {
+          const code = sessionStorage.getItem('gs_room_code') || '1234';
+          if (matchProgress(code)) {
+            showToast('대결 중에는 역할을 바꿀 수 없어요');
+            return;
+          }
+          sessionStorage.setItem('gs_my_seat', s.id);
+          sessionStorage.setItem('gs_my_seat_' + code, s.id);
+          render();
+        };
+        seatRow.appendChild(sb);
+      });
+      roomBar.appendChild(seatRow);
+      card.appendChild(roomBar);
 
-    if (lockSwitch) {
-      const lockNote = document.createElement('div');
-      lockNote.className = 'finance-note';
-      lockNote.style.marginBottom = '10px';
-      lockNote.textContent = `🔒 ${liveMatch} 대결이 진행 중이라 내 폰 역할(1P/2P)을 바꿀 수 없어요. 이 판이 끝나거나 새 판을 시작하면 바꿀 수 있어요.`;
-      card.appendChild(lockNote);
-    }
+      // Wager selector
+      const wagerRow = document.createElement('div');
+      wagerRow.style.display = 'flex';
+      wagerRow.style.gap = '6px';
+      wagerRow.style.marginBottom = '10px';
+      [50, 100, 0].forEach(w => {
+        const wb = document.createElement('button');
+        wb.type = 'button';
+        wb.className = 'btn btn-sm ' + (activeWager === w ? 'btn-accent' : 'btn-soft');
+        wb.style.flex = '1';
+        wb.textContent = w === 0 ? '연습 (0원)' : `내기 ${w}원`;
+        wb.onclick = () => { activeWager = w; sessionStorage.setItem('gs_active_wager', String(w)); render(); };
+        wagerRow.appendChild(wb);
+      });
+      card.appendChild(wagerRow);
+
+      if (lockSwitch) {
+        const lockNote = document.createElement('div');
+        lockNote.className = 'finance-note';
+        lockNote.style.marginBottom = '10px';
+        lockNote.textContent = `🔒 ${liveMatch} 대결이 진행 중이라 내 폰 역할(1P/2P)을 바꿀 수 없어요. 이 판이 끝나거나 새 판을 시작하면 바꿀 수 있어요.`;
+        card.appendChild(lockNote);
+      }
+    } // 1:1 대결 전용 영역 끝 (개인전은 방 번호·역할·내기가 없다)
 
     // Game picker
     const picker = document.createElement('div');
@@ -3020,7 +4513,8 @@
     [
       { id: 'omok', label: '⚫⚪ 1:1 오목' },
       { id: 'gonu', label: '🎃 1:1 호박고누' },
-      { id: 'bingo', label: '🔢 1:1 빙고' }
+      { id: 'bingo', label: '🔢 1:1 빙고' },
+      { id: 'vocab', label: '📖 영어단어(개인전)' }
     ].forEach(g => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -3034,7 +4528,9 @@
     const p1Default = children[0]?.id || 'yongseong';
     const p2Default = children[1]?.id || children[0]?.id || 'hayoung';
 
-    if (activeGame === 'gonu') {
+    if (activeGame === 'vocab') {
+      renderVocabGame(card, activeChild);
+    } else if (activeGame === 'gonu') {
       renderGonuGame(card, children, p1Default, p2Default, roomCode, mySeat);
     } else if (activeGame === 'bingo') {
       renderBingoGame(card, children, p1Default, p2Default, roomCode, mySeat);
