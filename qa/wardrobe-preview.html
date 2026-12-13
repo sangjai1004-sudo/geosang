@@ -84,24 +84,24 @@
     // 장신구·옷 포인트
     { id: 'acc_basic', cat: 'acc', name: '기본 차림', price: 0, emoji: '🙂', svg: '' },
     { id: 'acc_scarf', cat: 'acc', name: '비단 목도리', price: 200, emoji: '🧣',
-      w: a => a.headW * 1.05, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.58,
+      w: a => a.headW * 0.92, cx: a => a.headX, cy: a => a.mouthY + a.headW * 0.42,
       svg: '<svg viewBox="0 0 120 62"><path d="M8 24 C30 8, 90 8, 112 24 C104 34, 90 41, 60 41 C30 41, 16 34, 8 24 Z" fill="#7fb6d8"/><path d="M100 34 C112 40, 117 53, 110 59 C102 55, 96 46, 96 38 Z" fill="#5f9dc4"/><path d="M20 24 C40 16, 80 16, 100 24" stroke="rgba(255,255,255,0.55)" stroke-width="2" fill="none"/></svg>' },
     { id: 'acc_pouch', cat: 'acc', name: '복주머니', price: 150, emoji: '🧧',
-      w: a => a.headW * 0.36, cx: a => a.headX + a.headW * 0.55, cy: a => a.mouthY + a.headW * 1.15,
+      w: a => a.headW * 0.34, cx: a => a.headX + a.headW * 0.42, cy: a => a.mouthY + a.headW * 1.02,
       svg: '<svg viewBox="0 0 70 92"><path d="M14 30 C14 18, 56 18, 56 30 C66 44, 66 74, 35 84 C4 74, 4 44, 14 30 Z" fill="#c0392b"/><path d="M14 30 C24 24, 46 24, 56 30" stroke="#8e2a1f" stroke-width="4" fill="none"/><g fill="#ffd76a"><path d="M35 44 l6 10 -12 0 z"/><circle cx="35" cy="66" r="4"/></g><path d="M35 20 C32 10, 38 4, 44 6" stroke="#c9a02a" stroke-width="3" fill="none"/></svg>' },
     { id: 'acc_fan', cat: 'acc', name: '부채', price: 200, emoji: '🪭',
-      w: a => a.headW * 0.62, cx: a => a.headX - a.headW * 0.66, cy: a => a.mouthY + a.headW * 0.92,
+      w: a => a.headW * 0.58, cx: a => a.headX - a.headW * 0.52, cy: a => a.mouthY + a.headW * 0.80,
       svg: '<svg viewBox="0 0 100 112"><path d="M50 100 L14 40 C28 26, 72 26, 86 40 Z" fill="#f6efdd" stroke="#c9a02a" stroke-width="3"/><g stroke="#c9a02a" stroke-width="2"><path d="M50 100 L26 34"/><path d="M50 100 L38 28"/><path d="M50 100 L62 28"/><path d="M50 100 L74 34"/></g><path d="M14 40 C28 26, 72 26, 86 40" stroke="#b8860b" stroke-width="4" fill="none"/><circle cx="50" cy="100" r="5" fill="#c9a02a"/></svg>' },
     // 신발·발밑 이펙트
     { id: 'shoes_basic', cat: 'shoes', name: '그냥 신발', price: 0, emoji: '👟', svg: '' },
     { id: 'shoes_kkot', cat: 'shoes', name: '꽃신', price: 200, emoji: '👡',
-      w: a => a.headW * 0.74, cx: a => a.headX, cy: a => a.footY - a.headW * 0.05,
+      w: a => a.headW * 0.74, cx: a => a.headX, cy: a => a.footY - a.headW * 0.02,
       svg: '<svg viewBox="0 0 120 42"><g fill="#e2577b"><path d="M8 25 C8 12, 44 12, 46 25 C46 31, 38 35, 26 35 C14 35, 8 31, 8 25 Z"/><path d="M74 25 C74 12, 110 12, 112 25 C112 31, 104 35, 92 35 C80 35, 74 31, 74 25 Z"/></g><g fill="#ffd76a"><circle cx="24" cy="21" r="4"/><circle cx="92" cy="21" r="4"/></g></svg>' },
     { id: 'shoes_tiger', cat: 'shoes', name: '호랑이 가죽신', price: 250, emoji: '🐯',
-      w: a => a.headW * 0.8, cx: a => a.headX, cy: a => a.footY - a.headW * 0.05,
+      w: a => a.headW * 0.8, cx: a => a.headX, cy: a => a.footY - a.headW * 0.02,
       svg: '<svg viewBox="0 0 120 46"><g fill="#d98326"><path d="M6 27 C6 10, 48 8, 50 27 C50 37, 38 41, 26 41 C14 41, 6 35, 6 27 Z"/><path d="M72 27 C72 10, 114 8, 116 27 C116 37, 104 41, 92 41 C80 41, 72 35, 72 27 Z"/></g><g stroke="#5a3512" stroke-width="3" fill="none"><path d="M16 17 l4 16"/><path d="M28 15 l2 20"/><path d="M82 17 l4 16"/><path d="M94 15 l2 20"/></g><g fill="#fff"><ellipse cx="18" cy="21" rx="6" ry="4" opacity="0.85"/><ellipse cx="84" cy="21" rx="6" ry="4" opacity="0.85"/></g></svg>' },
     { id: 'shoes_aura', cat: 'shoes', name: '황금 발판', price: 400, emoji: '🌟',
-      w: a => a.headW * 1.55, cx: a => a.headX, cy: a => a.footY + a.headW * 0.03,
+      w: a => a.headW * 1.45, cx: a => a.headX, cy: a => a.footY + a.headW * 0.02,
       svg: '<svg viewBox="0 0 160 52"><defs><radialGradient id="gsAuraGrad"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/><stop offset="1" stop-color="#f0b93c" stop-opacity="0"/></radialGradient></defs><ellipse cx="80" cy="30" rx="76" ry="20" fill="url(#gsAuraGrad)"/><ellipse cx="80" cy="30" rx="52" ry="11" fill="#f6c96a" opacity="0.55"/><g fill="#fff3c4"><circle cx="24" cy="22" r="3"/><circle cx="136" cy="22" r="3"/><circle cx="80" cy="11" r="2.5"/></g></svg>' }
   ];
 
