@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>거상 QA — 영어단어 테스트 (임시)</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #2f2a24; color: #f3ece0; font-family: -apple-system, 'Pretendard', sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #1f1b17; position: sticky; top: 0; z-index: 5; }
+  #bar b { font-size: 12px; align-self: center; margin-right: 6px; color: #f0c05a; }
+  #bar button { font-size: 11.5px; font-weight: 700; padding: 6px 9px; border-radius: 8px; border: 1px solid #6b5a44; background: #3a322a; color: #f3ece0; cursor: pointer; }
+  #bar button:active { transform: scale(0.97); }
+  #stage { display: flex; justify-content: center; padding: 12px; }
+  #phone { width: 390px; height: 844px; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 6px #4a4036, 0 18px 40px rgba(0,0,0,.45); }
+  #frame { width: 390px; height: 844px; border: 0; display: block; }
+  #log { font-size: 11px; padding: 0 12px 16px; color: #cbbfa8; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>QA 전용 · 실제 데이터 차단</b>
+  <button id="bGames">대결장 열기</button>
+  <button id="bVocab">📖 영어단어 열기</button>
+  <button id="bStart">테스트 시작</button>
+  <button id="bAuto">자동 정답 10문제</button>
+  <button id="bAuto3">자동 오답 3문제</button>
+  <button id="bCap">오늘 보상 2회 채우기</button>
+  <button id="bLedger">장부 열기</button>
+  <button id="bErrors">오류 확인</button>
+</div>
+<div id="stage"><div id="phone"><iframe id="frame" title="거상 QA 화면"></iframe></div></div>
+<div id="log"></div>
+<script>
+(function () {
+  const frame = document.getElementById('frame');
+  const logEl = document.getElementById('log');
+  const log = (m) => { logEl.textContent = '[' + new Date().toTimeString().slice(0, 8) + '] ' + m + '\n' + logEl.textContent; };
+
+  function todaySeoul() {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const pick = t => (p.find(x => x.type === t) || {}).value;
+    return pick('year') + '-' + pick('month') + '-' + pick('day');
+  }
+
+  // QA 사본: 실제 가족 데이터·백엔드에 절대 닿지 않도록
+  //  · SYNC_GAS_URL 을 빈 값으로 바꿔 네트워크 동기화를 끊고
+  //  · iframe 안의 localStorage/sessionStorage 를 메모리 저장소로 바꿔 이 기기의 진짜 저장소를 건드리지 않는다
+  const SEED = {
+    'gs_child_list': JSON.stringify([
+      { id: 'qa1', name: '테스트', gender: 'M' },
+      { id: 'qa2', name: '연습', gender: 'F' }
+    ]),
+    'gs_profile_qa1': JSON.stringify({ exp: 0, asset: 0, monthBonus: 0 }),
+    'gs_profile_qa2': JSON.stringify({ exp: 0, asset: 0, monthBonus: 0 }),
+    'gs_ledger_qa1': '[]',
+    'gs_ledger_qa2': '[]',
+    'gs_claims_qa1': '[]',
+    'gs_settings': JSON.stringify({ baseSalary: 1000, taxRate: 10 }),
+    'gs_intro_seen': '1',
+    'gs_active_tab': 'home'
+  };
+
+  const shim = [
+    '<scr' + 'ipt>',
+    '(function(){',
+    '  var mem = {};',
+    '  var seed = ' + JSON.stringify(SEED) + ';',
+    '  Object.keys(seed).forEach(function (k) { mem[k] = seed[k]; });',
+    '  var api = {',
+    '    getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },',
+    '    setItem: function (k, v) { mem[k] = String(v); },',
+    '    removeItem: function (k) { delete mem[k]; },',
+    '    clear: function () { mem = {}; },',
+    '    key: function (i) { return Object.keys(mem)[i] || null; },',
+    '    get length() { return Object.keys(mem).length; }',
+    '  };',
+    '  Object.defineProperty(window, "localStorage", { value: api, configurable: true });',
+    '  Object.defineProperty(window, "sessionStorage", { value: api, configurable: true });',
+    '  window.__qaMem = mem;',
+    '  window.__qaErrors = [];',
+    '  window.addEventListener("error", function (e) { window.__qaErrors.push("error: " + (e.message || e)); });',
+    '  window.addEventListener("unhandledrejection", function (e) { window.__qaErrors.push("promise: " + (e.reason && e.reason.message || e.reason)); });',
+    '})();',
+    '</scr' + 'ipt>'
+  ].join('\n');
+
+  // 검증할 사본: 기본값은 브랜치 커밋의 raw 파일(아직 main에 배포하기 전 코드), ?src= 로 바꿀 수 있다
+  const RAW_SRC = 'https://raw.githubusercontent.com/sangjai1004-sudo/geosang/902079be25fd6c080ffb6de4e21388ceb504c347/index.html';
+
+  async function boot() {
+    const q = new URLSearchParams(location.search);
+    const url = q.get('src') || RAW_SRC;
+    const res = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'ts=' + Date.now(), { cache: 'no-store' });
+    let html = await res.text();
+    const before = (html.match(/SYNC_GAS_URL = '[^']*'/) || [''])[0];
+    html = html.replace(/const SYNC_GAS_URL = '[^']*';/, "const SYNC_GAS_URL = '';");
+    const changed = /SYNC_GAS_URL = '';/.test(html);
+    html = html.replace('<head>', '<head>\n' + shim);
+    log('index.html 불러옴 (' + html.length + '자) · 동기화 주소 제거: ' + (changed ? 'OK' : '실패') + (before ? ' [' + before.slice(0, 40) + '…]' : ''));
+    frame.srcdoc = html;
+  }
+
+  const doc = () => frame.contentWindow.document;
+  const mem = () => frame.contentWindow.__qaMem;
+  const byText = (sel, text) => Array.from(doc().querySelectorAll(sel)).find(b => (b.textContent || '').includes(text));
+
+  function clickTile(label) {
+    const btn = byText('#childPanel .tab-btn, .tab-btn', label);
+    if (!btn) { log('타일 없음: ' + label); return; }
+    btn.click();
+    log('탭 클릭: ' + label);
+  }
+
+  function solveRound(correctCount) {
+    // QA 하네스 전용: 실제 화면의 보기 버튼을 누르고 '다음 문제'를 눌러 10문제를 끝까지 진행한다
+    const submit = () => {};
+    let guard = 0;
+    while (guard++ < 60) {
+      const st = JSON.parse((mem()['gsv_quiz_qa1'] || 'null'));
+      if (!st) { log('진행 상태 없음'); return; }
+      if (st.done) { log('라운드 종료 · 점수 ' + st.score + '/' + st.qs.length); return; }
+      const opts = Array.from(doc().querySelectorAll('.vocab-opt'));
+      if (!opts.length) { log('보기 버튼을 찾지 못함'); return; }
+      const q = st.qs[st.idx];
+      const wantCorrect = (st.score + (st.qs.length - st.idx)) > correctCount ? true : false;
+      // 앞에서부터 원하는 만큼은 정답, 남은 문제는 오답
+      const remainingNeeded = correctCount - st.score;
+      const pickCorrect = remainingNeeded > 0 && (st.idx < correctCount);
+      const idx = pickCorrect ? q.ans : (q.ans + 1) % q.opts.length;
+      opts[idx].click();
+      const next = byText('.btn', st.idx + 1 >= st.qs.length ? '결과 보기' : '다음 문제');
+      if (!next) { log('다음 버튼 없음 (문제 ' + (st.idx + 1) + ')'); return; }
+      next.click();
+    }
+  }
+
+  document.getElementById('bGames').onclick = () => clickTile('대결장');
+  document.getElementById('bVocab').onclick = () => {
+    const b = byText('.game-pick-btn', '영어단어');
+    if (!b) { log('영어단어 버튼 없음 — 대결장을 먼저 열어 주세요'); return; }
+    b.click();
+    log('영어단어(개인전) 선택');
+  };
+  document.getElementById('bStart').onclick = () => {
+    const b = byText('.vocab-start', '시작');
+    if (!b) { log('시작 버튼 없음'); return; }
+    b.click();
+    log('시작: ' + b.textContent);
+  };
+  document.getElementById('bAuto').onclick = () => { solveRound(9); log('자동 풀이(정답 9개 목표) 실행'); };
+  document.getElementById('bAuto3').onclick = () => { solveRound(6); log('자동 풀이(정답 6개 = 탈락) 실행'); };
+  document.getElementById('bCap').onclick = () => {
+    const key = 'gs_vocab_daily_qa1_' + todaySeoul();
+    mem()[key] = '2';
+    delete mem()['gsv_quiz_qa1'];
+    log('오늘 보상 2회로 설정 (' + key + ' = 2) · 대결장 다시 열기');
+  };
+  document.getElementById('bLedger').onclick = () => clickTile('장부');
+  document.getElementById('bErrors').onclick = () => {
+    const errs = frame.contentWindow.__qaErrors || [];
+    log('콘솔/페이지 오류 ' + errs.length + '건' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  };
+
+  frame.addEventListener('load', () => log('iframe 로드 완료'));
+  boot();
+})();
+</script>
+</body>
+</html>
