@@ -180,13 +180,14 @@
   function charOutfitHtml(anchorKey, equipped) {
     const a = outfitAnchor(anchorKey);
     const eq = Object.assign(outfitDefaultEquipped(), equipped || {});
-    return OUT_CATS.map(cat => {
+    return OUT_CATS.map(c => {
+      const cat = c.id;
       const item = outfitItem(eq[cat]);
       if (!item || !item.svg) return '';
       const w = item.w(a) * 100;
       const cx = item.cx(a) * 100;
       const cy = item.cy(a) * 100;
-      const z = cat === 'shoes' && item.id === 'shoes_aura' ? 2 : 3;
+      const z = (cat === 'shoes' && item.id === 'shoes_aura') ? 2 : 3;
       return `<div class="char-part" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%;width:${w.toFixed(2)}%;z-index:${z}">${item.svg}</div>`;
     }).join('');
   }
