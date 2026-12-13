@@ -682,6 +682,8 @@
     font-family: 'Pretendard', sans-serif; font-weight: 800; font-size: 12.5px;
     padding: 7px 12px; border-radius: 999px; cursor: pointer;
   }
+  .log-row > strong { white-space: nowrap; }
+  .bank-req strong, .p-child-total, .p-child-who { white-space: nowrap; }
 
   /* 🪙 장부 가계부 — 분류 배지 · 필터 탭 */
   .cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 10px; scrollbar-width: none; }
@@ -3041,13 +3043,17 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
   // 제목 앞의 [현금 맡김] 같은 꼬리표는 배지로 대신하므로 화면에서는 짧게 보여 준다
   function ledgerDisplayTitle(entry, cat) {
     const t = String((entry && entry.title) || '');
+    if (cat !== 'cash' && cat !== 'vault') return t;
     const map = {
       '[현금 맡김]': '맡김 ·', '[현금 꺼냄]': '꺼냄 ·', '[현금 입금]': '입금 ·', '[현금 차감]': '차감 ·',
-      '[금고 예치]': '예치 ·', '[금고 출금]': '출금 ·'
+      '[금고 예치]': '예치', '[금고 출금]': '출금'
     };
     const keys = Object.keys(map);
     for (let i = 0; i < keys.length; i++) {
-      if (t.indexOf(keys[i]) === 0) return map[keys[i]] + ' ' + t.slice(keys[i].length).trim();
+      if (t.indexOf(keys[i]) !== 0) continue;
+      const body = t.slice(keys[i].length).trim().replace(/\s*[+-]?[\d,]+원$/, '').trim();
+      const head = map[keys[i]];
+      return body ? (head.slice(-1) === '·' ? `${head} ${body}` : `${head} · ${body}`) : head.replace(/\s*·\s*$/, '');
     }
     return t;
   }
