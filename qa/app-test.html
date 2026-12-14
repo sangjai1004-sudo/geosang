@@ -6067,11 +6067,12 @@ zoo:동물원`;
     if (saved === '1' || saved === '2') return saved;
     return sessionStorage.getItem('gs_my_seat') === '2' ? '2' : '1';
   }
-  // 내 자리는 이 기기에서 한 번만 잡는다(두 폰이 같은 자리를 두고 계속 쓰지 않도록)
-  function duelClaimOnce(code) {
+  // 내 자리는 이 기기에서 한 번만 잡는다(두 폰이 같은 자리를 두고 계속 쓰지 않도록).
+  //  · 같은 방이라도 사람이 다르면(하영 → 아빠) 각자 한 번은 자기 자리를 잡을 수 있다.
+  function duelClaimOnce(code, meId) {
     const k = 'gs_duel_claim_' + (code || '1234');
-    if (sessionStorage.getItem(k) === '1') return false;
-    sessionStorage.setItem(k, '1');
+    if (sessionStorage.getItem(k) === meId) return false;
+    sessionStorage.setItem(k, meId);
     return true;
   }
   function ensureDuelRoom(code, me, mySeat) {
@@ -6081,16 +6082,22 @@ zoo:동물원`;
     const rec = readDuelRoom(base);
     let p1 = rec ? rec.p1 : '';
     let p2 = rec ? rec.p2 : '';
-    const mineKey = mySeat === '2' ? 'p2' : 'p1';
-    const oppKey = mySeat === '2' ? 'p1' : 'p2';
+    let seat = mySeat === '2' ? '2' : '1';
+    const keyOf = s => (s === '2' ? 'p2' : 'p1');
     const sideOf = k => (k === 'p1' ? p1 : p2);
     const setSide = (k, v) => { if (k === 'p1') p1 = v; else p2 = v; };
+    // 내가 고른 자리가 남의 자리인데 반대쪽이 비어 있으면 빈 자리로 옮긴다
+    if (!locked && sideOf(keyOf(seat)) && sideOf(keyOf(seat)) !== me.id
+        && !sideOf(keyOf(seat === '2' ? '1' : '2'))) {
+      seat = seat === '2' ? '1' : '2';
+    }
+    const mineKey = keyOf(seat);
+    const oppKey = keyOf(seat === '2' ? '1' : '2');
     let changed = false;
     // 1) 내 자리 확보 — 대결이 진행 중이 아닐 때만
-    if (sideOf(mineKey) !== me.id && !locked && duelClaimOnce(base)) {
-      const oldKey = mineKey === 'p1' ? 'p2' : 'p1';
+    if (sideOf(mineKey) !== me.id && !locked && duelClaimOnce(base, me.id)) {
       const prevOpp = sideOf(mineKey);
-      if (sideOf(oldKey) === me.id) setSide(oldKey, (prevOpp && prevOpp !== me.id) ? prevOpp : '');
+      if (sideOf(oppKey) === me.id) setSide(oppKey, (prevOpp && prevOpp !== me.id) ? prevOpp : '');
       setSide(mineKey, me.id);
       changed = true;
     }
@@ -6101,7 +6108,7 @@ zoo:동물원`;
       changed = true;
     }
     if (changed) writeDuelRoom(base, p1, p2);
-    return { p1: p1, p2: p2 };
+    return { p1: p1, p2: p2, seat: seat };
   }
   // 자리 바꾸기(내 폰 1P ↔ 2P): 두 자리를 맞바꾼다
   function switchDuelSeat(code, me, newSeat) {
@@ -6254,6 +6261,11 @@ zoo:동물원`;
       sessionStorage.setItem('gs_my_seat', mySeat);
       sessionStorage.setItem('gs_my_seat_' + roomCode, mySeat);
       duel = ensureDuelRoom(roomCode, me, mySeat);
+      if (duel.seat && duel.seat !== mySeat) {
+        mySeat = duel.seat;
+        sessionStorage.setItem('gs_my_seat', mySeat);
+        sessionStorage.setItem('gs_my_seat_' + roomCode, mySeat);
+      }
 
       const oppSeat = mySeat === '2' ? '1' : '2';
       const oppId = oppSeat === '1' ? duel.p1 : duel.p2;
@@ -6261,10 +6273,10 @@ zoo:동물원`;
       capInfo.className = 'finance-note';
       capInfo.style.marginBottom = '10px';
       if (isParent) {
-        const netPart = oppId && !isParentPlayerId(oppId)
-          ? ` · ${duelName(oppId)} 오늘 대결 손익 ${getDailyNet(oppId) >= 0 ? '+' : ''}${won(getDailyNet(oppId))}`
-          : '';
-        capInfo.textContent = `👨‍👩‍👧 아빠·엄마는 거상 자산이 없어 승패만 기록돼요. 자녀가 이기면 내기 금액만큼 적립, 지면 차감돼요${netPart}`;
+        const oppChild = oppId && !isParentPlayerId(oppId) ? oppId : '';
+        capInfo.textContent = oppChild
+          ? `🧒 ${duelName(oppChild)} 오늘 대결 손익 ${getDailyNet(oppChild) >= 0 ? '+' : ''}${won(getDailyNet(oppChild))} (하루 ±500원 한도 · 내기 금액만큼 적립/차감)`
+          : '🧒 반대쪽에서 자녀를 고르면 그 아이의 오늘 대결 손익이 보여요.';
       } else {
         const dailyNet = getDailyNet(me.id);
         capInfo.textContent = `${me.name} 오늘 대결 손익: ${dailyNet >= 0 ? '+' : ''}${won(dailyNet)} (하루 최대 ±500원 한도 · 내 자산 ${won(getProfile(me.id).asset)})`;
