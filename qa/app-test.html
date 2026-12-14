@@ -944,6 +944,8 @@
     border-color: var(--gold);
     color: var(--gold);
   }
+  /* 대결 종목이 홀수(부모님 화면 3종)면 마지막 칸이 한 줄을 다 쓰게 */
+  .game-picker > .game-pick-btn:last-child:nth-child(odd) { grid-column: span 2; }
   /* 🆚 대진 정하기 — 1P/2P 를 한 곳에서만 (내 자리는 내 이름 고정, 반대쪽만 상대 선택) */
   .duel-setup {
     background: var(--bg-elevated);
@@ -1642,7 +1644,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
 <script>
 /* QA 전용: 저장소를 메모리로 바꿔 실제 기기·백엔드 데이터를 건드리지 않는다 */
 (function(){
-  var seed = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 260, \"asset\": 1000, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 0, \"asset\": 950, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 780, \"asset\": 1245, \"monthBonus\": 0}", "gs_cash_yongseong": "500", "gs_vault_yongjun": "300", "gs_vault_hayoung": "0", "gs_ledger_yongseong": "[{\"id\": \"qa-l1\", \"title\": \"[미션] 방 정리하고 엄마 확인받기 +100원\", \"note\": \"미션 승인 · 2026-12-13\", \"delta\": 100, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}, {\"id\": \"qa-l2\", \"title\": \"[현금] 부모님께 500원 맡김\", \"note\": \"부모님이 확인하고 받아 주심 · 2026-12-12\", \"delta\": 500, \"cat\": \"cash\", \"date\": \"2026-12-12\", \"ts\": 1765510000000}]", "gs_ledger_yongjun": "[{\"id\": \"qa-l3\", \"title\": \"[금고] 저축 금고에 300원 예치\", \"note\": \"세금 제외 · 2026-12-13\", \"delta\": -300, \"cat\": \"vault\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_ledger_hayoung": "[{\"id\": \"qa-l4\", \"title\": \"[주식매도] 코스피 매도 (55원 손실)\", \"note\": \"원금 300원 → 평가 245원 · 2026-12-13\", \"delta\": -55, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_claims_yongseong": "[{\"claimId\": \"qa-m1\", \"missionId\": \"m_qa\", \"title\": \"방 정리하고 엄마 확인받기\", \"date\": \"2026-12-13\", \"status\": \"pending\", \"exp\": 30, \"reward\": 100}]", "gs_cash_reqs_hayoung": "[{\"id\": \"qa-cash-1\", \"type\": \"in\", \"amount\": 1000, \"memo\": \"세뱃돈\", \"date\": \"2026-12-13\", \"ts\": 1765600000000, \"status\": \"pending\"}]", "gs_family_chat": "[{\"sender\": \"엄마\", \"text\": \"오늘 미션 다 하고 저녁에 맛있는 거 먹자~\", \"time\": \"12-13 09:10\"}, {\"sender\": \"하영\", \"text\": \"나 오늘 영어단어 시험도 보고 금고에 저축도 했어요!\", \"time\": \"12-13 12:40\"}]", "gs_wardrobe_yongjun": "{\"owned\": [\"hat_gat\", \"eyes_sun\"], \"equipped\": {\"eyes\": \"eyes_sun\", \"face\": \"face_basic\", \"hat\": \"hat_gat\", \"acc\": \"acc_basic\", \"shoes\": \"shoes_basic\"}}", "gs_stock_yongseong": "{\"invested\": 300, \"avgIndex\": 2450.5}"};
+  var seed = {"gs_child_list": "[{\"id\": \"yongseong\", \"name\": \"용성\", \"gender\": \"M\"}, {\"id\": \"yongjun\", \"name\": \"용준\", \"gender\": \"M\"}, {\"id\": \"hayoung\", \"name\": \"하영\", \"gender\": \"F\"}]", "gs_profile_yongseong": "{\"exp\": 260, \"asset\": 1000, \"monthBonus\": 0}", "gs_profile_yongjun": "{\"exp\": 0, \"asset\": 950, \"monthBonus\": 0}", "gs_profile_hayoung": "{\"exp\": 780, \"asset\": 1245, \"monthBonus\": 0}", "gs_cash_yongseong": "500", "gs_vault_yongjun": "300", "gs_vault_hayoung": "0", "gs_ledger_yongseong": "[{\"id\": \"qa-l1\", \"title\": \"[미션] 방 정리하고 엄마 확인받기 +100원\", \"note\": \"미션 승인 · 2026-12-13\", \"delta\": 100, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}, {\"id\": \"qa-l2\", \"title\": \"[현금] 부모님께 500원 맡김\", \"note\": \"부모님이 확인하고 받아 주심 · 2026-12-12\", \"delta\": 500, \"cat\": \"cash\", \"date\": \"2026-12-12\", \"ts\": 1765510000000}]", "gs_ledger_yongjun": "[{\"id\": \"qa-l3\", \"title\": \"[금고] 저축 금고에 300원 예치\", \"note\": \"세금 제외 · 2026-12-13\", \"delta\": -300, \"cat\": \"vault\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_ledger_hayoung": "[{\"id\": \"qa-l4\", \"title\": \"[주식매도] 코스피 매도 (55원 손실)\", \"note\": \"원금 300원 → 평가 245원 · 2026-12-13\", \"delta\": -55, \"cat\": \"game\", \"date\": \"2026-12-13\", \"ts\": 1765600000000}]", "gs_claims_yongseong": "[{\"claimId\": \"qa-m1\", \"missionId\": \"m_qa\", \"title\": \"방 정리하고 엄마 확인받기\", \"date\": \"2026-12-13\", \"status\": \"pending\", \"exp\": 30, \"reward\": 100}]", "gs_cash_reqs_hayoung": "[{\"id\": \"qa-cash-1\", \"type\": \"in\", \"amount\": 1000, \"memo\": \"세뱃돈\", \"date\": \"2026-12-13\", \"ts\": 1765600000000, \"status\": \"pending\"}]", "gs_family_chat": "[{\"sender\": \"엄마\", \"text\": \"오늘 미션 다 하고 저녁에 맛있는 거 먹자~\", \"time\": \"12-13 09:10\"}, {\"sender\": \"하영\", \"text\": \"나 오늘 영어단어 시험도 보고 금고에 저축도 했어요!\", \"time\": \"12-13 12:40\"}]", "gs_wardrobe_yongjun": "{\"owned\": [\"hat_gat\", \"eyes_sun\"], \"equipped\": {\"eyes\": \"eyes_sun\", \"face\": \"face_basic\", \"hat\": \"hat_gat\", \"acc\": \"acc_basic\", \"shoes\": \"shoes_basic\"}}", "gs_stock_yongseong": "{\"invested\": 300, \"avgIndex\": 2450.5}", "gs_room_players_7777": "{\"p1\": \"hayoung\", \"p2\": \"dad\"}", "gs_room_hobak_gonu_7777": "{\"p1\": \"hayoung\", \"p2\": \"dad\", \"turn\": \"1\", \"board\": [\"\", \"1\", \"\", \"\", \"\", \"1\", \"1\", \"\", \"2\", \"2\", \"2\"], \"sel\": -1, \"winner\": \"\", \"hist\": {}}", "gs_room_players_8888": "{\"p1\": \"hayoung\", \"p2\": \"dad\"}", "gs_room_hobak_gonu_8888": "{\"p1\": \"hayoung\", \"p2\": \"dad\", \"turn\": \"1\", \"board\": [\"\", \"1\", \"1\", \"1\", \"\", \"\", \"\", \"\", \"2\", \"2\", \"2\"], \"sel\": -1, \"winner\": \"\", \"hist\": {\"-11-1---222|2\": 2}}"};
   var cases = {"normal": {}, "zero": {"gs_profile_yongseong": {"exp": 0, "asset": 0, "monthBonus": 0}, "gs_profile_yongjun": {"exp": 0, "asset": 0, "monthBonus": 0}, "gs_profile_hayoung": {"exp": 0, "asset": 0, "monthBonus": 0}}, "neg": {"gs_profile_yongseong": {"exp": 0, "asset": -350, "monthBonus": 0}, "gs_profile_yongjun": {"exp": 100, "asset": -50, "monthBonus": 0}, "gs_profile_hayoung": {"exp": 0, "asset": 0, "monthBonus": 0}}, "big": {"gs_profile_hayoung": {"exp": 1000, "asset": 1234567, "monthBonus": 0}, "gs_profile_yongseong": {"exp": 999, "asset": 9876543, "monthBonus": 0}}};
   var _get = Storage.prototype.getItem, _set = Storage.prototype.setItem;
   var mem = JSON.parse(JSON.stringify(seed));
@@ -4696,6 +4698,55 @@ window.addEventListener('unhandledrejection', function(e){ window.__qaErrors.pus
   // 🛡️ 어뷰징 방지: 혼자 1P/2P 역할을 오가며 판을 끝내지 못하도록, 이 방에서 1수라도 둔 판이
   //    남아 있으면 그 판이 끝나거나 새 판을 시작할 때까지 내 폰 역할 전환을 잠근다.
   const GONU_INIT_BOARD = ['1','1','1','','','','','','2','2','2'];
+  // 🎃 호박고누 규칙 — 11칸(위 0·1·2 / 가운데 호박 3·4·5·6·7 / 아래 8·9·10)에 말 3개씩.
+  //  · 자기 말을 골라 선으로 이어진 빈칸으로 한 칸씩만 옮긴다(상대 말이 있는 칸은 못 감).
+  //  · 옮긴 뒤 상대 말 3개가 모두 움직일 수 없으면 이긴다(가두기 승리).
+  //  · 같은 국면(보드+차례)이 3번 반복되면 무승부 — 서로 비기지 않고 계속 도는 것을 막는다.
+  const GONU_POS = [
+    {x:55,y:25}, {x:120,y:25}, {x:185,y:25},
+    {x:120,y:68}, {x:60,y:115}, {x:120,y:115}, {x:180,y:115}, {x:120,y:162},
+    {x:55,y:205}, {x:120,y:205}, {x:185,y:205}
+  ];
+  const GONU_EDGES = [[0,1],[1,2],[1,3],[3,4],[3,5],[3,6],[4,5],[5,6],[4,7],[5,7],[6,7],[7,9],[8,9],[9,10]];
+  const GONU_ADJ = (() => {
+    const adj = GONU_POS.map(() => []);
+    GONU_EDGES.forEach(pair => {
+      const a = pair[0], b = pair[1];
+      if (adj[a].indexOf(b) < 0) adj[a].push(b);
+      if (adj[b].indexOf(a) < 0) adj[b].push(a);
+    });
+    return adj;
+  })();
+  const GONU_DRAW_REPEAT = 3;
+  // 저장된 판이 깨져 있어도 규칙 함수가 멈추지 않게 11칸·''/'1'/'2'로 맞춘다
+  function gonuBoard(board) {
+    const out = GONU_INIT_BOARD.slice();
+    if (!Array.isArray(board)) return out;
+    for (let i = 0; i < out.length; i++) {
+      const v = board[i];
+      out[i] = (v === '1' || v === '2') ? v : '';
+    }
+    return out;
+  }
+  // 지금 움직일 수 있는 수 목록 — [{from, to}]
+  function gonuMoves(board, who) {
+    const b = gonuBoard(board);
+    const out = [];
+    const mine = who === '2' ? '2' : '1';
+    b.forEach((v, i) => {
+      if (v !== mine) return;
+      GONU_ADJ[i].forEach(nb => { if (b[nb] === '') out.push({ from: i, to: nb }); });
+    });
+    return out;
+  }
+  function gonuCanMove(board, who) { return gonuMoves(board, who).length > 0; }
+  // 빈칸('')이 사라져 다른 국면이 같은 키가 되지 않도록 빈칸을 '-'로 바꿔 붙인다
+  function gonuPositionKey(board, turn) { return gonuBoard(board).map(v => (v === '2' ? '2' : v === '1' ? '1' : '-')).join('') + '|' + (turn === '2' ? '2' : '1'); }
+  // 같은 국면 반복 횟수를 세어 3회면 무승부로 본다
+  function gonuRepeatCount(hist, key) {
+    if (!hist || typeof hist !== 'object') return 0;
+    return Number(hist[key]) || 0;
+  }
   function matchProgress(roomCode) {
     const code = roomCode || '1234';
     const omok = readKey(`gs_room_omok_${code}`, null);
@@ -6465,28 +6516,41 @@ zoo:동물원`;
 
   function renderGonuGame(card, duel, roomCode, mySeat) {
     // 🎃 호박고누 (11 nodes: top 0-1-2, pumpkin 3,4,5,6,7, bottom 8-9-10)
-    const ADJ = {
-      0:[1], 1:[0,2,3], 2:[1],
-      3:[1,4,5,6], 4:[3,5,7], 5:[3,4,6,7], 6:[3,5,7], 7:[4,5,6,9],
-      8:[9], 9:[7,8,10], 10:[9]
-    };
-    const POS = [
-      {x:55,y:25}, {x:120,y:25}, {x:185,y:25},
-      {x:120,y:68}, {x:60,y:115}, {x:120,y:115}, {x:180,y:115}, {x:120,y:162},
-      {x:55,y:205}, {x:120,y:205}, {x:185,y:205}
-    ];
-    const EDGES = [[0,1],[1,2],[1,3],[3,4],[3,5],[3,6],[4,5],[5,6],[4,7],[5,7],[6,7],[7,9],[8,9],[9,10]];
+    const ADJ = GONU_ADJ;
+    const POS = GONU_POS;
+    const EDGES = GONU_EDGES;
     const KEY = `gs_room_hobak_gonu_${roomCode || '1234'}`;
     const INIT_BOARD = GONU_INIT_BOARD;
-    const room = readKey(KEY, { p1: duel.p1, p2: duel.p2, turn: '1', board: INIT_BOARD.slice(), sel: -1, winner: '' });
+    const room = readKey(KEY, { p1: duel.p1, p2: duel.p2, turn: '1', board: INIT_BOARD.slice(), sel: -1, winner: '', hist: {} });
+    room.board = gonuBoard(room.board);
+    if (room.turn !== '1' && room.turn !== '2') room.turn = '1';
+    if (!room.hist || typeof room.hist !== 'object') room.hist = {};
+    const selNum = Number(room.sel);
+    room.sel = (Number.isFinite(selNum) && Math.floor(selNum) === selNum && selNum >= 0 && selNum < GONU_POS.length) ? selNum : -1;
+    if (room.winner !== '1' && room.winner !== '2' && room.winner !== 'draw') room.winner = '';
     const nameOf = (id) => duelName(id);
+    const seatName = (seat) => nameOf(seat === '2' ? duel.p2 : duel.p1);
+    const other = (seat) => (seat === '2' ? '1' : '2');
+    // 차례인 사람이 움직일 말이 하나도 없으면 그 차례 사람이 진 것(저장값이 깨졌을 때도 규칙대로 안내)
+    const stuck = !room.winner && !gonuCanMove(room.board, room.turn);
     const status = document.createElement('div');
     status.style.textAlign = 'center';
     status.style.fontWeight = '700';
     status.style.marginBottom = '6px';
-    status.textContent = room.winner
-      ? `🎉 ${room.winner === '1' ? nameOf(duel.p1) : nameOf(duel.p2)} 승리! (상대 말 가두기 성공)`
-      : (room.turn === '1' ? `🔵 ${nameOf(duel.p1)} 차례 (말 3개 · 빈칸으로 이동)` : `🔴 ${nameOf(duel.p2)} 차례 (말 3개 · 빈칸으로 이동)`);
+    if (room.winner === 'draw') {
+      status.style.color = 'var(--gold)';
+      status.textContent = `🤝 무승부 — 같은 자리가 ${GONU_DRAW_REPEAT}번 반복됐어요 (자산 변동 없음)`;
+    } else if (room.winner) {
+      status.style.color = 'var(--jade)';
+      status.textContent = `🎉 ${seatName(room.winner)} 승리! (상대 말 가두기 성공)`;
+    } else if (stuck) {
+      status.style.color = 'var(--accent)';
+      status.textContent = `⚠️ ${seatName(room.turn)} 말이 모두 갇혀 움직일 수 없어요 · ${seatName(other(room.turn))} 승리 (새 판을 시작해 주세요)`;
+    } else {
+      status.textContent = room.turn === '1'
+        ? `🔵 ${seatName('1')} 차례 (말 3개 · 선으로 이어진 빈칸으로 이동)`
+        : `🔴 ${seatName('2')} 차례 (말 3개 · 선으로 이어진 빈칸으로 이동)`;
+    }
     card.appendChild(status);
 
     const wrap = document.createElement('div');
@@ -6516,9 +6580,10 @@ zoo:동물원`;
       const c = document.createElementNS(svgNS, 'circle');
       c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('r', '16');
       const val = room.board[idx];
-      c.setAttribute('fill', val === '1' ? '#1f6f5b' : val === '2' ? '#b83b2b' : '#faf5eb');
-      c.setAttribute('stroke', room.sel === idx ? '#eab308' : '#5e4b36');
-      c.setAttribute('stroke-width', room.sel === idx ? '4' : '2.5');
+      const movable = room.sel !== -1 && val === '' && ADJ[room.sel].indexOf(idx) >= 0;
+      c.setAttribute('fill', val === '1' ? '#1f6f5b' : val === '2' ? '#b83b2b' : (movable ? 'rgba(234,179,8,0.45)' : '#faf5eb'));
+      c.setAttribute('stroke', room.sel === idx ? '#eab308' : (movable ? '#ca8a04' : '#5e4b36'));
+      c.setAttribute('stroke-width', room.sel === idx ? '4' : (movable ? '3' : '2.5'));
       g.appendChild(c);
       if (val) {
         const tx = document.createElementNS(svgNS, 'text');
@@ -6531,7 +6596,12 @@ zoo:동물원`;
         g.appendChild(tx);
       }
       g.onclick = () => {
-        if (room.winner) return;
+        if (room.winner) {
+          if (room.winner === 'draw') showToast('무승부로 끝난 판이에요. 새 판을 시작해 주세요.');
+          else showToast('이미 끝난 판이에요. 새 판을 시작해 주세요.');
+          return;
+        }
+        if (stuck) { showToast('움직일 수 있는 말이 없어요. 새 판을 시작해 주세요.'); return; }
         if (mySeat !== room.turn) {
           showToast(`상대방(${room.turn}P) 차례예요!`);
           return;
@@ -6540,26 +6610,46 @@ zoo:동물원`;
           room.sel = idx;
           writeKey(KEY, room);
           render();
-        } else if (room.sel !== -1 && room.board[idx] === '' && ADJ[room.sel].includes(idx)) {
-          if (window.gsPlaySfx) window.gsPlaySfx('stone');
-          room.board[idx] = room.turn;
-          room.board[room.sel] = '';
-          room.sel = -1;
-          const nextTurn = room.turn === '1' ? '2' : '1';
-          const canNextMove = room.board.some((v, i) => v === nextTurn && ADJ[i].some(nb => room.board[nb] === ''));
-          if (!canNextMove) {
-            room.winner = room.turn;
-            const winId = room.turn === '1' ? duel.p1 : duel.p2;
-            const loseId = room.turn === '1' ? duel.p2 : duel.p1;
-            writeKey(KEY, room);
-            const msg = winId === loseId ? '같은 선수 연습 경기 종료!' : settleMatch([winId], [loseId], activeWager, '1:1 호박고누');
-            render();
-            showToast(msg);
-          } else {
-            room.turn = nextTurn;
-            writeKey(KEY, room);
-            render();
-          }
+          return;
+        }
+        if (room.sel === -1) {
+          if (room.board[idx] === '') showToast('내 말을 먼저 고른 뒤 옮길 칸을 눌러 주세요');
+          else showToast('상대 말은 옮길 수 없어요');
+          return;
+        }
+        if (room.board[idx] !== '') {
+          showToast('상대 말이 있는 칸으로는 갈 수 없어요');
+          return;
+        }
+        if (ADJ[room.sel].indexOf(idx) < 0) {
+          showToast('선으로 이어진 옆 칸으로만 옮길 수 있어요');
+          return;
+        }
+        if (window.gsPlaySfx) window.gsPlaySfx('stone');
+        room.board[idx] = room.turn;
+        room.board[room.sel] = '';
+        room.sel = -1;
+        const nextTurn = other(room.turn);
+        // 🛡️ 같은 국면이 3번 반복되면 무승부 — 서로 계속 돌기만 해서 판이 끝나지 않는 것을 막는다
+        const key = gonuPositionKey(room.board, nextTurn);
+        room.hist[key] = gonuRepeatCount(room.hist, key) + 1;
+        if (!gonuCanMove(room.board, nextTurn)) {
+          room.winner = room.turn;
+          const winId = room.turn === '1' ? duel.p1 : duel.p2;
+          const loseId = room.turn === '1' ? duel.p2 : duel.p1;
+          writeKey(KEY, room);
+          const msg = winId === loseId ? '같은 선수 연습 경기 종료!' : settleMatch([winId], [loseId], activeWager, '1:1 호박고누');
+          render();
+          showToast(msg);
+        } else if (room.hist[key] >= GONU_DRAW_REPEAT) {
+          room.winner = 'draw';
+          writeKey(KEY, room);
+          render();
+          showToast('🤝 호박고누 무승부 — 같은 자리가 3번 반복됐어요 (자산 변동 없음)');
+        } else {
+          room.turn = nextTurn;
+          writeKey(KEY, room);
+          render();
         }
       };
       svg.appendChild(g);
@@ -6573,10 +6663,16 @@ zoo:동물원`;
     resetBtn.style.width = '100%';
     resetBtn.textContent = '🔄 호박고누 새 판 시작';
     resetBtn.onclick = () => {
-      writeKey(KEY, { p1: duel.p1, p2: duel.p2, turn: '1', board: INIT_BOARD.slice(), sel: -1, winner: '' });
+      writeKey(KEY, { p1: duel.p1, p2: duel.p2, turn: '1', board: INIT_BOARD.slice(), sel: -1, winner: '', hist: {} });
       render();
     };
     card.appendChild(resetBtn);
+
+    const rules = document.createElement('div');
+    rules.className = 'bingo-hint';
+    rules.style.marginTop = '8px';
+    rules.textContent = '내 말을 골라 선으로 이어진 빈칸으로 한 칸씩 옮겨요. 상대 말 3개를 모두 가두면 승리, 같은 자리가 3번 반복되면 무승부예요. (상대 말이 있는 칸으로는 못 가요)';
+    card.appendChild(rules);
   }
 
   // 🔢 4×4 빙고 (가로 4 + 세로 4 + 대각선 2 = 10줄 중 3줄(3빙고) 먼저 완성하면 승리)
