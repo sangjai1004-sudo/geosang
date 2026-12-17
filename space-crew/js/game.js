@@ -986,8 +986,8 @@
             ctx.beginPath(); ctx.moveTo(cx - 40 - i * 16, ly2); ctx.lineTo(cx - 8 - i * 6, ly2); ctx.stroke();
           }
           ctx.translate(cx, cy);
-          ctx.rotate(Math.sin(k * Math.PI * 2) * 0.5);   // 우주에서 살짝 흔들리며
-          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * 5.5, 0, 30, 1.45);
+          ctx.rotate(Math.sin(k * Math.PI * 2) * 0.35);   // 우주에서 살짝 흔들리며
+          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * Math.PI * 2, 0, 26, 1.5, 2);
           ctx.restore();
         }
         if (k < 1) requestAnimationFrame(draw);

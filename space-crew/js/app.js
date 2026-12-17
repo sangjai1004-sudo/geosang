@@ -212,7 +212,7 @@
           ctx.save();
           ctx.translate(100, 222);
           const bob = Math.sin(t / 520) * 3;
-          Crew3D.draw(ctx, this.me.color, this.me.hat, 'idle', this.previewAngle, 0, -bob, 1.45);
+          Crew3D.draw(ctx, this.me.color, this.me.hat, 'idle', this.previewAngle, 0, -bob, 1.55, 2);
           ctx.restore();
         }
         requestAnimationFrame(tick);
@@ -676,7 +676,7 @@
       cv.width = 220 * dpr; cv.height = 270 * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, 220, 270);
-      Crew3D.draw(ctx, me.color, me.hat, 'idle', 0, 110, 258, 1.7);
+      Crew3D.draw(ctx, me.color, me.hat, 'idle', 0, 110, 258, 1.7, 2);
 
       // 함께 잠입한 동료 임포스터
       const mate = $('cs-partner');

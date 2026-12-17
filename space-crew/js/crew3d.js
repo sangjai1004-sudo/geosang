@@ -404,9 +404,10 @@
   }
 
   // 캐릭터(발끝 중앙 기준) 그리기
-  function draw(ctx, colorKey, hatKey, pose, angleRad, x, y, scale) {
+  // hd: 스프라이트를 더 높은 해상도로 구워 크게 그릴 때 또렷하게 (기본 1)
+  function draw(ctx, colorKey, hatKey, pose, angleRad, x, y, scale, hd) {
     const idx = angleIndexFor(angleRad);
-    const dpr = Math.min(2, global.devicePixelRatio || 1);
+    const dpr = Math.min(2, global.devicePixelRatio || 1) * (hd || 1);
     const s = sprite(colorKey, hatKey, pose, idx, dpr);
     const w = SPRITE_W * scale;
     const h = SPRITE_H * scale;
