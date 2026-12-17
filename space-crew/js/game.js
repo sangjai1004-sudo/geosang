@@ -851,11 +851,20 @@
           ctx.fillRect(x, y, 1.6, 1.6);
         }
         if (info && info.ejected) {
-          const cx = 60 + k * 320, cy = 210 - Math.sin(k * Math.PI) * 120;
+          const cx = 40 + k * 250, cy = 235 - Math.sin(k * Math.PI) * 130;
           ctx.save();
+          // 잔별 트레일
+          ctx.globalAlpha = 0.5;
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = 'rgba(255,220,240,' + (0.35 - i * 0.05) + ')';
+            ctx.beginPath();
+            ctx.arc(cx - 14 - i * 10, cy + 26 + i * 4, 4 - i * 0.4, 0, 7);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
           ctx.translate(cx, cy);
-          ctx.rotate(k * 7);
-          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * 12, 0, 40, 1.05);
+          ctx.rotate(Math.sin(k * Math.PI * 2) * 0.35);
+          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * 5.5, 0, 44, 1.55);
           ctx.restore();
         }
         if (k < 1) requestAnimationFrame(draw);

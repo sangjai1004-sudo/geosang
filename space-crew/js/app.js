@@ -646,7 +646,8 @@
       $('chat-box').innerHTML = '';
       Sfx.alarm();
       const reason = gs.meeting && gs.meeting.reason;
-      $('m-reason').textContent = reason === 'report' ? '시체 신고!' : '긴급 회의';
+      const caller = gs.meeting && gs.players[gs.meeting.caller];
+      $('m-reason').textContent = (reason === 'report' ? '시체 신고!' : '긴급 회의') + (caller ? ' · ' + caller.name : '');
       this.meetingRendered = 0;
     },
 
