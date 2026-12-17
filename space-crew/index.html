@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070b1c">
+<title>🚀 우주 기지 크루 — 가족 어몽어스</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="nebula n1"></div>
+<div class="nebula n2"></div>
+
+<!-- ================= 입장 ================= -->
+<section id="scr-entry" class="screen">
+  <div class="entry-scroll">
+    <header class="brand">
+      <div class="brand-logo">🚀</div>
+      <h1>우주 기지 <span class="grad">크루</span></h1>
+      <p class="sub">가족이 함께하는 실시간 우주인 놀이</p>
+    </header>
+
+    <div id="invite-card" class="invite-card hidden">
+      <div class="invite-top"><span class="invite-badge">초대장 도착</span><span class="spark">✨</span></div>
+      <div class="invite-main"><b id="invite-code">0000</b><span>번 방에 초대되었어요</span></div>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="preview-glow"></div>
+      <canvas id="preview-cv" width="200" height="240"></canvas>
+      <div class="pedestal"></div>
+    </div>
+
+    <div class="field">
+      <label>내 이름</label>
+      <input id="name-input" class="text-input" maxlength="8" placeholder="이름을 적어 주세요" autocomplete="off">
+      <div id="name-chips" class="chips"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-head"><label>우주복 색</label><span id="color-name" class="hint">빨강</span></div>
+      <div id="color-row" class="swatches"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-head"><label>모자</label><span id="hat-name" class="hint">기본</span></div>
+      <div id="hat-row" class="chips hats"></div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-create" class="btn primary big">방 만들기</button>
+      <button id="btn-join" class="btn ghost">방 코드로 들어가기</button>
+    </div>
+
+    <div id="join-panel" class="join-panel hidden">
+      <input id="code-input" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4829">
+      <button id="btn-join-go" class="btn primary">들어가기</button>
+    </div>
+
+    <p class="foot-note">한 명이 방을 만들면 <b>4자리 코드</b>와 <b>초대 링크</b>가 생겨요.<br>링크를 누르거나 코드만 넣으면 같은 대기실에 모입니다.</p>
+  </div>
+</section>
+
+<!-- ================= 로비 ================= -->
+<section id="scr-lobby" class="screen hidden">
+  <div class="lobby-wrap">
+    <div class="lobby-top">
+      <button id="btn-leave" class="icon-btn" aria-label="나가기">‹</button>
+      <div class="room-code-card">
+        <span class="rc-label">방 코드</span>
+        <span id="room-code" class="rc-code">0000</span>
+      </div>
+      <button id="btn-sound" class="icon-btn" aria-label="소리">🔊</button>
+    </div>
+
+    <div class="invite-buttons">
+      <button id="btn-copy" class="btn soft">🔗 초대 링크 복사</button>
+      <button id="btn-share" class="btn soft">📤 공유</button>
+    </div>
+
+    <div id="invite-line" class="invite-line"></div>
+
+    <div class="lobby-head">
+      <span class="lobby-title">함께하는 크루</span>
+      <span id="lobby-count" class="count-pill">1 / 6</span>
+    </div>
+    <div id="lobby-players" class="lobby-players"></div>
+
+    <div id="host-settings" class="settings-card">
+      <div class="setting-row">
+        <span>임포스터</span>
+        <div class="seg" id="seg-impostor">
+          <button data-v="1" class="on">1명</button>
+          <button data-v="2">2명</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>킬 쿨타임</span>
+        <div class="seg" id="seg-kill">
+          <button data-v="20">20초</button>
+          <button data-v="25" class="on">25초</button>
+          <button data-v="30">30초</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>이동 속도</span>
+        <div class="seg" id="seg-speed">
+          <button data-v="0.85">느리게</button>
+          <button data-v="1" class="on">보통</button>
+          <button data-v="1.2">빠르게</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-bottom">
+      <button id="btn-start" class="btn primary big">게임 시작</button>
+      <p id="wait-msg" class="wait-msg">방장이 시작하길 기다리는 중…</p>
+      <p id="lobby-hint" class="foot-note">3명 이상 모이면 시작할 수 있어요</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 게임 ================= -->
+<section id="scr-game" class="screen hidden">
+  <canvas id="cv"></canvas>
+  <div class="hud-top">
+    <div class="task-chip"><span>미션</span><b id="task-progress">0/5</b></div>
+    <div id="phase-chip" class="phase-chip hidden"></div>
+    <button id="btn-sound2" class="icon-btn small" aria-label="소리">🔊</button>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="role-banner" class="role-banner hidden"></div>
+
+  <div id="joystick" class="joystick"><div id="stick" class="stick"></div></div>
+
+  <div class="actions-col">
+    <button id="btn-mission" class="rbtn mission">미션</button>
+    <button id="btn-report" class="rbtn report hidden">신고</button>
+    <button id="btn-emergency" class="rbtn emergency hidden">회의</button>
+    <button id="btn-kill" class="rbtn kill hidden">처치</button>
+    <button id="btn-sab" class="rbtn sab hidden">방해</button>
+    <button id="btn-vent" class="rbtn vent hidden">벤트</button>
+    <button id="btn-fix" class="rbtn fix hidden">복구</button>
+  </div>
+</section>
+
+<!-- ================= 오버레이 ================= -->
+<div id="ov-role" class="overlay hidden">
+  <div class="role-card">
+    <div class="role-eyebrow" id="role-eyebrow">너의 역할은…</div>
+    <canvas id="role-cv" width="220" height="270"></canvas>
+    <h2 id="role-title">크루원</h2>
+    <p id="role-desc">미션 5개를 모두 끝내면 이겨요!</p>
+    <button id="btn-role-ok" class="btn primary">알겠어!</button>
+  </div>
+</div>
+
+<div id="ov-mission" class="overlay hidden">
+  <div class="mission-card">
+    <div class="mission-head">
+      <span id="mission-title">미션</span>
+      <button id="btn-mission-close" class="icon-btn small">✕</button>
+    </div>
+    <div id="mission-body" class="mission-body"></div>
+    <div id="mission-foot" class="mission-foot"></div>
+  </div>
+</div>
+
+<div id="ov-meeting" class="overlay hidden">
+  <div class="meeting-card">
+    <div class="meeting-head">
+      <div>
+        <div class="m-eyebrow" id="m-reason">긴급 회의</div>
+        <h2>누가 임포스터일까?</h2>
+      </div>
+      <div class="timer-ring"><span id="m-timer">30</span></div>
+    </div>
+    <div id="m-players" class="m-players"></div>
+    <div class="chat-box" id="chat-box"></div>
+    <div class="quick-row">
+      <button class="quick" data-q="어디 있었어?">어디 있었어?</button>
+      <button class="quick" data-q="난 미션 중이었어">난 미션 중!</button>
+      <button class="quick" data-q="너 수상해!">너 수상해!</button>
+    </div>
+    <div class="chat-input-row">
+      <input id="chat-input" class="text-input small" maxlength="40" placeholder="할 말을 적어 보세요">
+      <button id="btn-chat-send" class="btn soft small">보내기</button>
+    </div>
+    <button id="btn-skip" class="btn ghost wide">투표 건너뛰기</button>
+  </div>
+</div>
+
+<div id="ov-eject" class="overlay hidden">
+  <div class="eject-scene">
+    <canvas id="eject-cv" width="320" height="320"></canvas>
+    <h2 id="eject-title">추방!</h2>
+    <p id="eject-desc">크루원이었어요</p>
+  </div>
+</div>
+
+<div id="ov-result" class="overlay hidden">
+  <div class="result-card">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <h2 id="result-title">크루원 승리!</h2>
+    <p id="result-desc">미션을 모두 끝냈어요</p>
+    <div id="result-players" class="result-players"></div>
+    <button id="btn-again" class="btn primary big">다시 하기</button>
+    <button id="btn-tolobby" class="btn ghost wide">대기실로</button>
+  </div>
+</div>
+
+<div id="ov-connect" class="overlay hidden">
+  <div class="connect-card">
+    <div class="spinner"></div>
+    <h2 id="connect-title">연결 중…</h2>
+    <p id="connect-desc">우주 기지와 통신을 맞추는 중이에요</p>
+    <button id="btn-connect-retry" class="btn ghost wide hidden">다시 시도</button>
+  </div>
+</div>
+
+<script src="js/vendor/mqtt.min.js"></script>
+<script src="js/map.js"></script>
+<script src="js/crew3d.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
