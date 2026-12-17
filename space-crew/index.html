@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#070b1c">
 <title>🚀 우주 기지 크루 — 가족 어몽어스</title>
-<link rel="stylesheet" href="css/style.css?v=20261217d">
+<link rel="stylesheet" href="css/style.css?v=20261217e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
 </head>
 <body>
@@ -26,6 +26,8 @@
       <div class="invite-top"><span class="invite-badge">초대장 도착</span><span class="spark">✨</span></div>
       <div class="invite-main"><b id="invite-code">0000</b><span>번 방에 초대되었어요</span></div>
     </div>
+
+    <div id="entry-notice" class="entry-notice hidden"></div>
 
     <div class="preview-wrap">
       <div class="preview-glow"></div>
@@ -59,7 +61,7 @@
       <button id="btn-join-go" class="btn primary">들어가기</button>
     </div>
 
-    <p class="foot-note">한 명이 방을 만들면 <b>4자리 코드</b>와 <b>초대 링크</b>가 생겨요.<br>링크를 누르거나 코드만 넣으면 같은 대기실에 모입니다.</p>
+    <p class="foot-note">한 명이 방을 만들면 <b>4자리 코드</b>와 <b>초대 링크</b>가 생겨요.<br>링크를 누르거나 코드만 넣으면 같은 대기실에 모입니다.<br><b>3~10명</b>까지 함께할 수 있어요.</p>
   </div>
 </section>
 
@@ -84,7 +86,7 @@
 
     <div class="lobby-head">
       <span class="lobby-title">함께하는 크루</span>
-      <span id="lobby-count" class="count-pill">1 / 6</span>
+      <span id="lobby-count" class="count-pill">1 / 10</span>
     </div>
     <div id="lobby-players" class="lobby-players"></div>
 
@@ -93,7 +95,7 @@
         <span>임포스터</span>
         <div class="seg" id="seg-impostor">
           <button data-v="1" class="on">1명</button>
-          <button data-v="2">2명</button>
+          <button data-v="2" title="6명 이상일 때 추천">2명</button>
         </div>
       </div>
       <div class="setting-row">
@@ -117,7 +119,7 @@
     <div class="lobby-bottom">
       <button id="btn-start" class="btn primary big">게임 시작</button>
       <p id="wait-msg" class="wait-msg">방장이 시작하길 기다리는 중…</p>
-      <p id="lobby-hint" class="foot-note">3명 이상 모이면 시작할 수 있어요</p>
+      <p id="lobby-hint" class="foot-note">3~10명이 모이면 시작할 수 있어요</p>
     </div>
   </div>
 </section>
@@ -220,14 +222,14 @@
   </div>
 </div>
 
-<script src="js/vendor/mqtt.min.js?v=20261217d"></script>
-<script src="js/map.js?v=20261217d"></script>
-<script src="js/crew3d.js?v=20261217d"></script>
-<script src="js/rules.js?v=20261217d"></script>
-<script src="js/audio.js?v=20261217d"></script>
-<script src="js/net.js?v=20261217d"></script>
-<script src="js/missions.js?v=20261217d"></script>
-<script src="js/game.js?v=20261217d"></script>
-<script src="js/app.js?v=20261217d"></script>
+<script src="js/vendor/mqtt.min.js?v=20261217e"></script>
+<script src="js/map.js?v=20261217e"></script>
+<script src="js/crew3d.js?v=20261217e"></script>
+<script src="js/rules.js?v=20261217e"></script>
+<script src="js/audio.js?v=20261217e"></script>
+<script src="js/net.js?v=20261217e"></script>
+<script src="js/missions.js?v=20261217e"></script>
+<script src="js/game.js?v=20261217e"></script>
+<script src="js/app.js?v=20261217e"></script>
 </body>
 </html>

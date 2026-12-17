@@ -4,9 +4,18 @@
 
   const TASK_IDS = ['t_const', 't_pad', 't_wire', 't_gauge', 't_lever'];
 
+  const MIN_PLAYERS = 3;
+  const MAX_PLAYERS = 10;
+
+  // 임포스터 최대 인원: 3~5명은 1명 고정, 6명 이상은 2명까지
+  function maxImpostors(playerCount) {
+    if (playerCount < 6) return 1;
+    return Math.max(1, Math.min(2, Math.floor((playerCount - 1) / 2)));
+  }
+
   function defaultSettings(playerCount) {
     return {
-      impostors: playerCount >= 5 ? 2 : 1,
+      impostors: maxImpostors(playerCount) >= 2 ? 2 : 1,
       killCd: 25,
       speed: 1,
       meetingTime: 30,
@@ -26,8 +35,7 @@
 
   function resolveSettings(playerCount, want) {
     const s = Object.assign(defaultSettings(playerCount), want || {});
-    const maxImp = Math.max(1, Math.floor((playerCount - 1) / 2));
-    s.impostors = Math.max(1, Math.min(s.impostors, maxImp));
+    s.impostors = Math.max(1, Math.min(Math.round(s.impostors) || 1, maxImpostors(playerCount)));
     s.killCd = Math.max(10, Math.min(60, s.killCd || 25));
     return s;
   }
@@ -42,7 +50,8 @@
 
   // 새 판 시작
   function newGame(players, settings, now, rng) {
-    const ids = players.map((p) => p.id);
+    const roster = players.slice(0, MAX_PLAYERS);
+    const ids = roster.map((p) => p.id);
     const st = resolveSettings(ids.length, settings);
     const roles = assignRoles(ids, st.impostors, rng);
     const spawn = global.MapData ? global.MapData.SPAWN : { x: 720, y: 552 };
@@ -67,8 +76,9 @@
       result: null,
       log: []
     };
-    players.forEach((p, i) => {
-      const ang = (i / Math.max(1, players.length)) * Math.PI * 2;
+    roster.forEach((p, i) => {
+      const ring = Math.max(40, Math.min(62, 26 + roster.length * 3.2));
+      const ang = (i / Math.max(1, roster.length)) * Math.PI * 2;
       gs.players[p.id] = {
         id: p.id,
         name: p.name,
@@ -76,8 +86,8 @@
         hat: p.hat,
         role: roles[p.id],
         alive: true,
-        x: spawn.x + Math.cos(ang) * 46,
-        y: spawn.y + Math.sin(ang) * 46,
+        x: spawn.x + Math.cos(ang) * ring,
+        y: spawn.y + Math.sin(ang) * ring,
         dir: ang
       };
       gs.killReady[p.id] = now + st.killCd * 1000;
@@ -190,9 +200,10 @@
     // 회의 중에는 모두 식당으로
     const sp = global.MapData ? global.MapData.SPAWN : { x: 720, y: 552 };
     Object.values(gs.players).forEach((p, i, arr) => {
+      const ring = Math.max(40, Math.min(62, 26 + arr.length * 3.2));
       const ang = (i / Math.max(1, arr.length)) * Math.PI * 2;
-      p.x = sp.x + Math.cos(ang) * 46;
-      p.y = sp.y + Math.sin(ang) * 46;
+      p.x = sp.x + Math.cos(ang) * ring;
+      p.y = sp.y + Math.sin(ang) * ring;
     });
     gs.log.push({ t: now, e: 'meeting', by: callerId, reason: gs.meeting.reason });
     return null;
@@ -277,7 +288,8 @@
   }
 
   const api = {
-    TASK_IDS, defaultSettings, resolveSettings, assignRoles, shuffle,
+    TASK_IDS, MIN_PLAYERS, MAX_PLAYERS, maxImpostors,
+    defaultSettings, resolveSettings, assignRoles, shuffle,
     newGame, canKill, applyKill, canSabotage, startSabotage, fixSabotage,
     completeTask, startMeeting, castVote, tally, finishMeeting, checkWin, tick,
     alivePlayers, aliveImps, aliveCrew

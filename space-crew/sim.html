@@ -23,7 +23,10 @@ function playOne(seed, opts) {
   const totalTasks = Rules.TASK_IDS.length;
 
   const impCount = Object.values(gs.players).filter((p) => p.role === 'imp').length;
-  assert(impCount === Math.max(1, Math.min(opts.impostors, n - 1)), '역할 배정 수 오류: ' + impCount);
+  const expectImp = Rules.resolveSettings(n, { impostors: opts.impostors }).impostors;
+  assert(impCount === expectImp, '역할 배정 수 오류: ' + impCount + ' (기대 ' + expectImp + ')');
+  assert(impCount <= Rules.maxImpostors(n), '임포스터 상한 초과: ' + impCount + '/' + n);
+  assert(n >= Rules.MIN_PLAYERS && n <= Rules.MAX_PLAYERS, '인원 범위 오류: ' + n);
   assert(Object.values(gs.players).filter((p) => p.role === 'crew').length === n - impCount, '크루 수 오류');
   assert(gs.phase === 'play', '초기 페이즈 오류');
 
@@ -204,15 +207,18 @@ function playOne(seed, opts) {
 
 function runAll() {
   const cases = [];
-  // 다양한 인원/임포스터/시드 조합 300판
+  // 3~10인 × 임포스터 1~2명 × 시드 조합 600판
   let seed = 12345;
-  for (let n = 3; n <= 6; n++) {
-    for (let k = 0; k < 150; k++) {
-      cases.push({ n, impostors: n >= 5 && k % 3 === 0 ? 2 : 1, seed: seed++ });
+  for (let n = 3; n <= 10; n++) {
+    for (let k = 0; k < 75; k++) {
+      // 6명 이상은 2명 조합도 절반 이상 섞고, 3~5명에서 2명을 요청해도 1명으로 제한되는지 확인
+      cases.push({ n, impostors: k % 2 === 0 ? 2 : 1, seed: seed++ });
     }
   }
   const failures = [];
   const agg = { meetings: 0, ejections: 0, skips: 0, ties: 0, kills: 0, tasksDone: 0, sabs: 0, fixes: 0, results: {} };
+  const byImp = {};       // 임포스터 1명/2명 별 승패 분포
+  const byPlayers = {};   // 인원 별 판 수·임포스터 수
   const t0 = performance.now();
   cases.forEach((c) => {
     const r = playOne(c.seed, c);
@@ -220,9 +226,15 @@ function runAll() {
     Object.keys(agg).forEach((k) => { if (typeof agg[k] === 'number' && r.stats[k] != null) agg[k] += r.stats[k]; });
     const key = r.result ? r.result.winner + ':' + r.result.reason : 'none';
     agg.results[key] = (agg.results[key] || 0) + 1;
+    const imp = Rules.resolveSettings(c.n, { impostors: c.impostors }).impostors;
+    byImp[imp] = byImp[imp] || {};
+    byImp[imp][key] = (byImp[imp][key] || 0) + 1;
+    const bp = byPlayers[c.n] = byPlayers[c.n] || { games: 0, impostors: {} };
+    bp.games++;
+    bp.impostors[imp] = (bp.impostors[imp] || 0) + 1;
   });
   const dt = Math.round(performance.now() - t0);
-  const out = { games: cases.length, failures: failures.length, agg, ms: dt, samples: failures.slice(0, 5) };
+  const out = { games: cases.length, failures: failures.length, agg, byImp, byPlayers, ms: dt, samples: failures.slice(0, 5) };
   document.getElementById('out').textContent = JSON.stringify(out, null, 2);
   window.__sim = out;
   return out;

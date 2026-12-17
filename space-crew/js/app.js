@@ -17,6 +17,7 @@
     gs: null,
     clockOffset: 0,
     settings: { impostors: 1, killCd: 25, speed: 1 },
+    impManual: false,
     lastLob: 0,
     lastGsePublish: 0,
     screen: 'entry',
@@ -129,6 +130,7 @@
         d.className = 'swatch' + (c.key === this.me.color ? ' on' : '');
         d.style.background = `linear-gradient(160deg,${c.light},${c.body} 45%,${c.dark})`;
         d.title = c.name;
+        d.dataset.k = c.key;
         d.onclick = () => {
           this.me.color = c.key;
           $('color-name').textContent = c.name;
@@ -218,6 +220,7 @@
 
     /* ---------------- 연결 & 방 ---------------- */
     async createRoom() {
+      this.entryNotice('');
       const code = String(Math.floor(1000 + Math.random() * 9000));
       this.room = code;
       this.hostId = this.me.id;
@@ -237,6 +240,7 @@
     },
 
     async joinRoom(code) {
+      this.entryNotice('');
       this.room = code;
       this.showConnect(`${code}번 방으로 들어가는 중…`, '잠시만 기다려 주세요');
       try {
@@ -272,7 +276,7 @@
           this.toast('연결이 불안정해요… 다시 연결 중');
         }
       });
-      net.on('pres/+', (d) => this.onPresence(d));
+      net.on('pres/+', (d, topic) => this.onPresence(d, topic));
       net.on('lob', (d) => this.onLobby(d));
       net.on('g', (d) => { if (this.isHost) return; this.onGame(d); });   // 방장은 자기 상태를 직접 반영
       net.on('ev', (d) => this.onEvent(d));
@@ -286,7 +290,7 @@
     registerPresence() {
       this.presences.set(this.me.id, {
         id: this.me.id, name: this.me.name, color: this.me.color, hat: this.me.hat,
-        first: performance.now(), last: performance.now()
+        ts: Date.now(), first: performance.now(), last: performance.now()
       });
       this.sendPresence({ lobby: 1 });
     },
@@ -298,15 +302,30 @@
 
     sendPresence(extra) {
       if (!this.net) return;
+      const prev = this.presences.get(this.me.id);
       const p = Object.assign({
         id: this.me.id, name: this.me.name, color: this.me.color, hat: this.me.hat,
-        ts: Date.now(), lobby: 1
+        // 입장 시각(ts)은 바뀌지 않게 유지 — 색 변경·하트비트가 순서를 바꾸면 안 된다
+        ts: (prev && prev.ts) || Date.now(), lobby: 1
       }, extra || {});
+      // 내 화면의 명단도 바로 갱신
+      this.presences.set(this.me.id, Object.assign({
+        first: prev ? prev.first : performance.now(), last: performance.now()
+      }, p));
       this.net.publish('pres/' + this.me.id, p, { qos: 1, retain: true });
     },
 
-    onPresence(d) {
-      if (!d || !d.id) return;
+    onPresence(d, topic) {
+      // 나간 크루(빈 프레즌스)는 기다리지 않고 바로 명단에서 빼기
+      if (!d || !d.id) {
+        const id = String(topic || '').slice('pres/'.length);
+        if (id && id !== this.me.id && this.presences.has(id)) {
+          this.presences.delete(id);
+          if (this.isHost) this.pushLobby(true);
+          if (this.screen === 'lobby') this.renderLobby();
+        }
+        return;
+      }
       if (d.id === this.me.id) return;
       const now = performance.now();
       const prev = this.presences.get(d.id);
@@ -319,6 +338,7 @@
 
     /* ---------------- 로비 ---------------- */
     enterLobby() {
+      this.enterAt = Date.now();
       this.showScreen('lobby');
       $('room-code').textContent = this.room;
       $('invite-line').textContent = this.inviteUrl();
@@ -326,10 +346,38 @@
     },
 
     roster() {
-      return [...this.presences.values()]
+      // 입장 시각(ts) 기준 — 기기 간에도 같은 순서가 나오도록 id를 2차 기준으로 쓴다
+      const list = [...this.presences.values()]
         .filter((p) => !p.lobby || p.lobby !== 2)
-        .sort((a, b) => a.first - b.first)
+        .sort((a, b) => ((a.ts || a.first) - (b.ts || b.first)) || String(a.id).localeCompare(String(b.id)))
         .map((p) => ({ id: p.id, name: p.name || '크루', color: p.color || 'red', hat: p.hat || 'none' }));
+      if (!this.isHost) return list;
+      // 방장이 색을 최종 배정 — 먼저 들어온 크루가 고른 색을 지키고, 겹치면 빈 색으로 바꿔 준다
+      const used = new Set();
+      this.colorFix = this.colorFix || {};
+      return list.map((p) => {
+        let c = p.color;
+        if (used.has(c)) {
+          const fixed = this.colorFix[p.id];
+          c = (fixed && !used.has(fixed)) ? fixed : (Crew3D.COLORS.map((x) => x.key).find((k) => !used.has(k)) || c);
+          this.colorFix[p.id] = c;
+        }
+        used.add(c);
+        return Object.assign({}, p, { color: c });
+      });
+    },
+
+    // 6명 이상이면 2명 임포스터를 추천(방장이 직접 고르기 전까지 자동), 3~5명은 1명 고정
+    autoImpostors() {
+      const n = this.roster().length;
+      if (n < 6) {
+        this.impManual = false;
+        if (+this.settings.impostors !== 1) this.settings.impostors = 1;
+      } else if (!this.impManual && +this.settings.impostors !== 2) {
+        this.settings.impostors = 2;
+      }
+      const cap = Rules.maxImpostors(n);
+      this.settings.impostors = Math.max(1, Math.min(+this.settings.impostors || 1, cap));
     },
 
     pushLobby(force) {
@@ -337,21 +385,51 @@
       const now = performance.now();
       if (!force && now - this.lastLob < 400) return;
       this.lastLob = now;
+      this.autoImpostors();
+      const all = this.roster();
+      const players = all.slice(0, Rules.MAX_PLAYERS);
       this.net.publish('lob', {
         hostId: this.me.id,
         settings: this.settings,
-        players: this.roster(),
+        players,
+        full: all.length >= Rules.MAX_PLAYERS,
+        impManual: !!this.impManual,
+        colorFix: this.colorFix || {},
         ts: Date.now()
       }, { qos: 1, retain: true });
     },
 
+    roomFull() {
+      if (this.fullNoticed) return;
+      this.fullNoticed = true;
+      this.toast('방이 가득 찼어요 (최대 10명)');
+      setTimeout(() => {
+        this.fullNoticed = false;
+        this.leave();
+        this.entryNotice(`방이 가득 찼어요 (최대 ${Rules.MAX_PLAYERS}명). 새 방을 만들거나 다른 방 코드로 들어가 주세요`);
+      }, 1800);
+    },
+
+    entryNotice(text) {
+      const el = $('entry-notice');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('hidden', !text);
+    },
+
     onLobby(d) {
       if (!d) return;
+      if (!this.isHost && d.full && d.players && this.room && !d.players.some((p) => p.id === this.me.id)
+          && this.screen === 'lobby' && Date.now() - (this.enterAt || 0) > 2500) {
+        this.roomFull();
+        return;
+      }
       if (d.players) {
         d.players.forEach((p) => {
           if (p.id === this.me.id) return;
           const prev = this.presences.get(p.id);
           this.presences.set(p.id, Object.assign({}, p, {
+            ts: p.ts || (prev && prev.ts),
             first: prev ? prev.first : performance.now(),
             last: prev ? prev.last : performance.now() - 4000
           }));
@@ -365,6 +443,16 @@
         this.isHost = d.hostId === this.me.id;
       }
       if (d.settings) this.settings = Object.assign(this.settings, d.settings);
+      if (typeof d.impManual === 'boolean') this.impManual = d.impManual;
+      // 방장이 배정한 내 색이 있으면 그대로 따른다
+      const fixed = d.colorFix && d.colorFix[this.me.id];
+      if (fixed && fixed !== this.me.color) {
+        this.me.color = fixed;
+        const mine = this.presences.get(this.me.id);
+        if (mine) mine.color = fixed;
+        this.saveProfile();
+        this.syncEntryColor();
+      }
       this.lastLob = performance.now();
       if (this.screen === 'lobby') this.renderLobby();
     },
@@ -378,23 +466,34 @@
       this.toast('내가 방장이 되었어요 👑');
     },
 
+    syncEntryColor() {
+      const c = Crew3D.colorByKey(this.me.color);
+      const nm = $('color-name');
+      if (nm) nm.textContent = c.name;
+      const row = $('color-row');
+      if (row) [...row.children].forEach((x) => x.classList.toggle('on', x.dataset.k === this.me.color));
+    },
+
     renderLobby() {
       const wrap = $('lobby-players');
       if (!wrap) return;
-      const list = this.roster();
+      const list = this.roster().slice(0, Rules.MAX_PLAYERS);
       wrap.innerHTML = '';
-      const maxSlots = list.length < 4 ? 4 : (list.length < 6 ? list.length + (list.length % 2 === 0 ? 0 : 1) : 6);
+      const dense = list.length >= 7;   // 10인 로비: 카드를 작게 줄여 스크롤 없이 한눈에
+      wrap.classList.toggle('dense', dense);
+      const maxSlots = list.length < 4 ? 4 : Math.min(Rules.MAX_PLAYERS, list.length + (list.length % 2 === 0 ? 0 : 1));
+      const cw = dense ? 44 : 76, ch = dense ? 55 : 96, k = cw / 76;
       list.forEach((p, i) => {
         const card = document.createElement('div');
         card.className = 'pcard';
         if (p.id === this.hostId) card.innerHTML = '<div class="crown">👑</div>';
         const cv = document.createElement('canvas');
-        cv.width = 152; cv.height = 192;
-        cv.style.width = '76px'; cv.style.height = '96px';
+        cv.width = cw * 2; cv.height = ch * 2;
+        cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
         const ctx = cv.getContext('2d');
         const dpr = 2;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        Crew3D.draw(ctx, p.color, p.hat, 'idle', 0, 38, 94, 0.8);
+        Crew3D.draw(ctx, p.color, p.hat, 'idle', 0, cw / 2, ch - 2, 0.8 * k);
         card.appendChild(cv);
         const nm = document.createElement('div');
         nm.className = 'pname';
@@ -402,7 +501,10 @@
         const tag = document.createElement('div');
         tag.className = 'ptag';
         tag.textContent = p.id === this.me.id ? '나' : (p.id === this.hostId ? '방장' : '크루');
-        card.appendChild(nm); card.appendChild(tag);
+        const meta = document.createElement('div');
+        meta.className = 'pmeta';
+        meta.appendChild(nm); meta.appendChild(tag);
+        card.appendChild(meta);
         wrap.appendChild(card);
       });
       for (let i = list.length; i < maxSlots; i++) {
@@ -411,30 +513,32 @@
         e.textContent = '기다리는 중…';
         wrap.appendChild(e);
       }
-      $('lobby-count').textContent = `${list.length} / 6`;
+      $('lobby-count').textContent = `${list.length} / ${Rules.MAX_PLAYERS}`;
       $('host-settings').classList.toggle('hidden', !this.isHost);
       $('btn-start').classList.toggle('hidden', !this.isHost);
       $('wait-msg').classList.toggle('hidden', this.isHost);
-      $('lobby-hint').textContent = list.length < 3
-        ? `${3 - list.length}명 더 오면 시작할 수 있어요`
-        : '준비되면 방장이 시작하세요!';
-      $('btn-start').disabled = list.length < 3;
-      $('btn-start').textContent = list.length < 3 ? `${list.length}/3 모이는 중` : '게임 시작';
+      $('lobby-hint').textContent = list.length < Rules.MIN_PLAYERS
+        ? `${Rules.MIN_PLAYERS - list.length}명 더 오면 시작할 수 있어요 (3~${Rules.MAX_PLAYERS}명)`
+        : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요! 방장이 시작하세요' : `준비되면 방장이 시작하세요! (3~${Rules.MAX_PLAYERS}명)`);
+      $('btn-start').disabled = list.length < Rules.MIN_PLAYERS;
+      $('btn-start').textContent = list.length < Rules.MIN_PLAYERS ? `${list.length}/${Rules.MIN_PLAYERS} 모이는 중` : '게임 시작';
       // 설정 세그먼트 반영
       const segImp = $('seg-impostor');
-      [...segImp.children].forEach((b) => b.classList.toggle('on', +b.dataset.v === this.settings.impostors));
+      [...segImp.children].forEach((b) => b.classList.toggle('on', +b.dataset.v === +this.settings.impostors));
       [...$('seg-kill').children].forEach((b) => b.classList.toggle('on', +b.dataset.v === this.settings.killCd));
       [...$('seg-speed').children].forEach((b) => b.classList.toggle('on', +b.dataset.v === +this.settings.speed));
-      // 2명 임포스터는 5명 이상일 때만
-      segImp.children[1].disabled = list.length < 5;
-      segImp.children[1].style.opacity = list.length < 5 ? 0.45 : 1;
+      // 임포스터 2명은 6명 이상일 때만 선택 가능(3~5명은 1명 고정)
+      const canTwo = Rules.maxImpostors(list.length) >= 2;
+      segImp.children[1].disabled = !canTwo;
+      segImp.children[1].style.opacity = canTwo ? 1 : 0.45;
+      segImp.children[1].classList.toggle('rec', canTwo && !this.impManual);
     },
 
     /* ---------------- 게임 시작 ---------------- */
     startGame() {
       if (!this.isHost) return;
-      const players = this.roster().slice(0, 6);
-      if (players.length < 3) { this.toast('3명 이상 모여야 시작할 수 있어요'); return; }
+      const players = this.roster().slice(0, Rules.MAX_PLAYERS);
+      if (players.length < Rules.MIN_PLAYERS) { this.toast(`${Rules.MIN_PLAYERS}명 이상 모여야 시작할 수 있어요`); return; }
       const now = Date.now();
       const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now);
       gs.hostId = this.me.id;
@@ -667,6 +771,7 @@
       if (this.meetingSig !== sig) {
         this.meetingSig = sig;
         wrap.innerHTML = '';
+        wrap.classList.toggle('many', list.length >= 7);
         list.forEach((p) => {
           const div = document.createElement('div');
           div.className = 'mp' + (p.id === this.me.id ? ' me' : '');
@@ -766,6 +871,7 @@
         : (gs.result && gs.result.reason === 'parity' ? '임포스터가 크루를 모두 이겼어요' : '크루가 모두 쓰러졌어요'));
       const wrap = $('result-players');
       wrap.innerHTML = '';
+      wrap.classList.toggle('many', Object.keys(gs.players).length >= 8);
       Object.values(gs.players).forEach((p) => {
         const d = document.createElement('div');
         d.className = 'rp' + (p.role === 'imp' ? ' imp' : '');
@@ -780,7 +886,7 @@
         nm.textContent = p.name;
         const rr = document.createElement('div');
         rr.className = 'rr';
-        rr.textContent = (p.role === 'imp' ? '임포스터' : '크루원') + (p.alive ? '' : ' · 아웃');
+        rr.textContent = (p.role === 'imp' ? '임포스터' : '크루원') + (p.alive ? '' : (Object.keys(gs.players).length >= 8 ? '·아웃' : ' · 아웃'));
         d.appendChild(nm); d.appendChild(rr);
         wrap.appendChild(d);
       });
@@ -856,6 +962,7 @@
         [...seg.children].forEach((b) => {
           b.onclick = () => {
             if (!this.isHost) return;
+            if (key === 'impostors') this.impManual = true;
             this.settings[key] = cast ? cast(b.dataset.v) : +b.dataset.v;
             [...seg.children].forEach((x) => x.classList.toggle('on', x === b));
             this.pushLobby(true);
@@ -921,12 +1028,17 @@
 
     leave(silent) {
       if (this.net) {
-        this.net.publish('pres/' + this.me.id, null, { retain: true });
-        this.net.end();
+        const net = this.net;
         this.net = null;
+        // 나갔다는 프레즌스를 먼저 보내고, 전송될 시간을 조금 준 뒤 연결을 끊는다
+        net.publish('pres/' + this.me.id, null, { retain: true });
+        setTimeout(() => { try { net.end(); } catch (e) {} }, 200);
       }
       this.presences.clear();
       this.gs = null;
+      this.room = '';
+      this.hostId = '';
+      this.isHost = false;
       Game.reset();
       if (silent) return;
       this.showScreen('entry');
