@@ -946,6 +946,89 @@
   }
   /* 대결 종목이 홀수(부모님 화면 3종)면 마지막 칸이 한 줄을 다 쓰게 */
   .game-picker > .game-pick-btn:last-child:nth-child(odd) { grid-column: span 2; }
+  /* 🚀 우주 기지 크루 — 대결장에서 바로 가는 가족 멀티게임(3~4인 실시간, 별도 페이지) */
+  .space-crew-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #fff;
+    background: radial-gradient(125% 150% at 10% 0%, #3b2a8e 0%, #1c1450 55%, #0b1240 100%);
+    border: 1.5px solid rgba(126, 134, 255, 0.62);
+    border-radius: 16px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(33, 26, 96, 0.22);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .space-crew-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.85;
+    background-image:
+      radial-gradient(1.5px 1.5px at 17% 24%, rgba(255, 255, 255, 0.85), transparent 62%),
+      radial-gradient(1.2px 1.2px at 71% 76%, rgba(255, 255, 255, 0.6), transparent 62%),
+      radial-gradient(1.1px 1.1px at 89% 20%, rgba(255, 255, 255, 0.55), transparent 62%),
+      radial-gradient(1px 1px at 44% 12%, rgba(255, 255, 255, 0.5), transparent 62%);
+  }
+  .space-crew-link:active { transform: scale(0.992); }
+  .space-crew-link:focus-visible { outline: 2px solid #9aa4ff; outline-offset: 2px; }
+  .space-crew-icon {
+    flex: 0 0 auto;
+    font-size: 25px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 7px rgba(130, 145, 255, 0.65));
+  }
+  .space-crew-body { flex: 1 1 auto; min-width: 0; display: block; }
+  .space-crew-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    line-height: 1.25;
+  }
+  .space-crew-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.35;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(140, 152, 255, 0.2);
+    border: 1px solid rgba(152, 162, 255, 0.55);
+    color: #d2d8ff;
+    white-space: nowrap;
+  }
+  .space-crew-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(226, 231, 255, 0.86);
+  }
+  .space-crew-hint {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.35;
+    color: rgba(190, 199, 245, 0.72);
+  }
+  .space-crew-go {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 8px 11px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #7a85ff, #4a55e0);
+    box-shadow: 0 3px 10px rgba(88, 100, 255, 0.45);
+    white-space: nowrap;
+  }
   /* 🆚 대진 정하기 — 1P/2P 를 한 곳에서만 (내 자리는 내 이름 고정, 반대쪽만 상대 선택) */
   .duel-setup {
     background: var(--bg-elevated);
@@ -6919,6 +7002,73 @@ zoo:동물원`;
     return box;
   }
 
+  // 🚀 우주 기지 크루 — 대결장(1:1)과 구분되는 가족 3~4인 실시간 멀티게임으로 가는 연결 카드
+  //    · <a href> 라서 팝업 차단이 없고, 홈 화면에 추가한 앱(standalone)에서는 같은 창에서 연다.
+  function spaceCrewStandalone() {
+    try {
+      if (window.navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function spaceCrewUrl() {
+    try {
+      return new URL('./space-crew/', location.href).href;
+    } catch (_) {
+      return './space-crew/';
+    }
+  }
+
+  function buildSpaceCrewCard() {
+    const standalone = spaceCrewStandalone();
+    const a = document.createElement('a');
+    a.className = 'space-crew-link';
+    a.setAttribute('data-qc', 'space-crew-link');
+    a.href = spaceCrewUrl();
+    if (!standalone) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    a.setAttribute('aria-label',
+      '🚀 우주 기지 크루 열기 — 가족 3~4인이 함께하는 실시간 멀티게임' + (standalone ? ' (같은 화면)' : ' (새 탭)'));
+
+    const icon = document.createElement('span');
+    icon.className = 'space-crew-icon';
+    icon.textContent = '🚀';
+    icon.setAttribute('aria-hidden', 'true');
+
+    const body = document.createElement('span');
+    body.className = 'space-crew-body';
+    const title = document.createElement('span');
+    title.className = 'space-crew-title';
+    title.appendChild(document.createTextNode('우주 기지 크루'));
+    const badge = document.createElement('span');
+    badge.className = 'space-crew-badge';
+    badge.textContent = '외부 멀티 · 3~4인';
+    title.appendChild(badge);
+    const sub = document.createElement('span');
+    sub.className = 'space-crew-sub';
+    sub.textContent = '방 코드로 셋이 같이 · 숨은 크루 찾기';
+    const hint = document.createElement('span');
+    hint.className = 'space-crew-hint';
+    hint.textContent = standalone ? '돌아올 땐 홈 화면의 거상 아이콘을 눌러 주세요' : '새 탭에서 열려요 · 닫으면 거상으로';
+    body.appendChild(title);
+    body.appendChild(sub);
+    body.appendChild(hint);
+
+    const go = document.createElement('span');
+    go.className = 'space-crew-go';
+    go.textContent = '열기';
+    go.setAttribute('aria-hidden', 'true');
+
+    a.appendChild(icon);
+    a.appendChild(body);
+    a.appendChild(go);
+    return a;
+  }
+
   function renderGamesArena(card, who) {
     const me = { id: who.id, name: who.name, parent: !!who.parent };
     const isParent = me.parent;
@@ -6932,6 +7082,9 @@ zoo:동물원`;
       ? '🎮 거상 대결장 · 📖 영어단어 테스트 (개인전)'
       : '🎮 거상 대결장 (50~100원 내기)';
     card.appendChild(h);
+
+    // 🚀 가족 다 같이 하는 우주 기지 크루(3~4인) — 1:1 대결과 섞이지 않게 맨 위에 따로
+    card.appendChild(buildSpaceCrewCard());
 
     let roomCode = sessionStorage.getItem('gs_room_code') || '1234';
     let mySeat = '1';
