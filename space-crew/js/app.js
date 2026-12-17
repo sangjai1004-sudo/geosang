@@ -654,7 +654,7 @@
       const others = list.filter((p) => p.id !== this.hostId);
       const allReady = others.length > 0 && others.every((p) => p.ready);
       $('lobby-hint').textContent = fill
-        ? `혼자서도 바로 시작할 수 있어요 · 부족한 ${fill}명은 AI 크루가 채워 줘요 (1~${Rules.MAX_PLAYERS}명)`
+        ? `혼자서도 바로 시작할 수 있어요 · 부족한 ${fill}명은 AI 크루가 채워 줘요`
         : (allReady ? `모두 준비 완료! 방장이 시작하세요 🚀`
           : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (1~${Rules.MAX_PLAYERS}명)`));
       $('btn-start').disabled = list.length < Rules.MIN_PLAYERS;
