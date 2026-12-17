@@ -3060,6 +3060,12 @@
       .trim();
     return max ? t.slice(0, max) : t;
   }
+  function noticeAutoId(ts, text) {
+    const t = String(text || '');
+    let h = 5381;
+    for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return `n_${Number(ts) || 0}_${(h >>> 0).toString(36)}`;
+  }
   function noticeTime(n) {
     const t = Number(n && (n.updatedAt || n.createdAt));
     return isFinite(t) && t > 0 ? t : 0;
@@ -3071,7 +3077,8 @@
     const body = noticeClean(raw.body, NOTICE_BODY_MAX);
     if (!title && !body) return null;
     const ts = noticeTime(raw) || Number(fallbackTs) || 0;
-    const id = String(raw.id == null ? '' : raw.id).trim() || `n_${ts}_${Math.random().toString(36).slice(2, 6)}`;
+    // id 가 없어도(손으로 고친 값 등) 같은 공지는 늘 같은 id 를 갖게 해 읽음 표시가 어긋나지 않도록
+    const id = String(raw.id == null ? '' : raw.id).trim() || noticeAutoId(ts, title || body);
     return {
       id,
       title: title || body.slice(0, NOTICE_TITLE_MAX),
