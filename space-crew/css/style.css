@@ -298,10 +298,10 @@ h1 .grad{background:linear-gradient(100deg,#ff9ecd,#ffd84d 55%,#6ff0c6);-webkit-
 .role-card.imp h2{color:#ff8ba7;text-shadow:0 0 22px rgba(255,80,120,.6)}
 .role-card.crew h2{color:#8ff0d0;text-shadow:0 0 22px rgba(80,255,200,.45)}
 
-.mission-card{padding:16px 16px 18px;max-width:400px}
+.mission-card{padding:16px 16px 18px;max-width:380px}
 .mission-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .mission-head span{font-size:15px;font-weight:800;color:#dbe3ff}
-.mission-body{min-height:250px;display:grid;place-items:center}
+.mission-body{min-height:0;padding:6px 0 2px;display:grid;place-items:center}
 .mission-foot{margin-top:10px;font-size:12px;color:var(--muted)}
 
 .meeting-card{padding:16px;max-width:400px}
@@ -374,7 +374,7 @@ h1 .grad{background:linear-gradient(100deg,#ff9ecd,#ffd84d 55%,#6ff0c6);-webkit-
 .wires{display:flex;justify-content:space-between;gap:24px;width:100%;max-width:280px}
 .wire-col{display:flex;flex-direction:column;gap:12px}
 .node{
-  width:44px;height:34px;border-radius:10px;border:2px solid rgba(255,255,255,.25);
+  width:46px;height:32px;border-radius:9px;border:2px solid rgba(255,255,255,.25);
   cursor:pointer;position:relative;box-shadow:inset 0 -2px 6px rgba(0,0,0,.35);
 }
 .node.on{outline:3px solid rgba(255,255,255,.75)}
