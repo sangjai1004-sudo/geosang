@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#070b1c">
+<meta name="theme-color" content="#05070f">
 <title>🚀 우주 기지 크루 — 가족 어몽어스</title>
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217v2">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
 </head>
 <body>
@@ -19,7 +19,7 @@
     <header class="brand">
       <div class="brand-logo">🚀</div>
       <h1>우주 기지 <span class="grad">크루</span></h1>
-      <p class="sub">가족이 함께하는 실시간 우주인 놀이</p>
+      <p class="sub">아르테미스-7 기지에서 벌어지는 가족 우주인 놀이</p>
     </header>
 
     <div id="invite-card" class="invite-card hidden">
@@ -85,7 +85,7 @@
     <div id="invite-line" class="invite-line"></div>
 
     <div class="lobby-head">
-      <span class="lobby-title">함께하는 크루</span>
+      <span class="lobby-title">아르테미스-7 승무원</span>
       <span id="lobby-count" class="count-pill">1 / 10</span>
     </div>
     <div id="lobby-players" class="lobby-players"></div>
@@ -117,6 +117,7 @@
     </div>
 
     <div class="lobby-bottom">
+      <button id="btn-ready" class="btn soft ready-btn">준비 완료!</button>
       <button id="btn-start" class="btn primary big">게임 시작</button>
       <p id="wait-msg" class="wait-msg">방장이 시작하길 기다리는 중…</p>
       <p id="lobby-hint" class="foot-note">3~10명이 모이면 시작할 수 있어요</p>
@@ -127,35 +128,109 @@
 <!-- ================= 게임 ================= -->
 <section id="scr-game" class="screen hidden">
   <canvas id="cv"></canvas>
+
   <div class="hud-top">
-    <div class="task-chip"><span>미션</span><b id="task-progress">0/5</b></div>
-    <div id="phase-chip" class="phase-chip hidden"></div>
-    <button id="btn-sound2" class="icon-btn small" aria-label="소리">🔊</button>
+    <div class="hud-left">
+      <div id="zone-badge" class="zone-badge">
+        <span id="zone-icon" class="zb-icon">🛰</span>
+        <b id="zone-name">복도</b>
+      </div>
+      <div class="taskbar">
+        <div class="taskbar-head">
+          <span class="tb-label">미션</span>
+          <b id="task-progress">0/5</b>
+          <span id="tb-left" class="tb-left"></span>
+        </div>
+        <div class="taskbar-track"><i id="taskbar-fill"></i></div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button id="btn-map" class="map-btn" aria-label="기지 지도">
+        <canvas id="mm-cv" width="124" height="100"></canvas>
+        <span class="map-btn-label">지도</span>
+      </button>
+      <button id="btn-sound2" class="icon-btn small" aria-label="소리">🔊</button>
+    </div>
   </div>
+
+  <div id="hint-strip" class="hint-strip">
+    <span id="hint-arrow" class="hint-arrow">➜</span>
+    <span id="hint-text" class="hint-text">미션을 찾아 이동하세요</span>
+  </div>
+
+  <div id="alarm-banner" class="alarm-banner hidden">
+    <span class="alarm-dot"></span>
+    <span id="alarm-text">비상 · 조명 계통 손상</span>
+    <b id="alarm-timer">22</b>
+  </div>
+
+  <div id="phase-chip" class="phase-chip hidden"></div>
   <div id="toast" class="toast"></div>
-  <div id="role-banner" class="role-banner hidden"></div>
 
   <div id="joystick" class="joystick"><div id="stick" class="stick"></div></div>
 
   <div class="actions-col">
     <button id="btn-mission" class="rbtn mission">미션</button>
+    <button id="btn-fix" class="rbtn fix hidden">복구</button>
     <button id="btn-report" class="rbtn report hidden">신고</button>
     <button id="btn-emergency" class="rbtn emergency hidden">회의</button>
     <button id="btn-kill" class="rbtn kill hidden">처치</button>
     <button id="btn-sab" class="rbtn sab hidden">방해</button>
     <button id="btn-vent" class="rbtn vent hidden">벤트</button>
-    <button id="btn-fix" class="rbtn fix hidden">복구</button>
   </div>
 </section>
 
-<!-- ================= 오버레이 ================= -->
-<div id="ov-role" class="overlay hidden">
-  <div class="role-card">
-    <div class="role-eyebrow" id="role-eyebrow">너의 역할은…</div>
-    <canvas id="role-cv" width="220" height="270"></canvas>
-    <h2 id="role-title">크루원</h2>
-    <p id="role-desc">미션 5개를 모두 끝내면 이겨요!</p>
+<!-- ================= 역할 공개 컷신 ================= -->
+<div id="ov-role" class="overlay cutscene hidden">
+  <div class="cs-stage">
+    <div class="cs-grid"></div>
+    <div class="cs-scanlines"></div>
+    <div class="cs-hud-top">
+      <span class="cs-tag">ARTEMIS-7</span>
+      <span class="cs-sig">신호 <i></i><i></i><i></i></span>
+      <span id="cs-clock" class="cs-clock">T-00:03</span>
+    </div>
+    <div id="cs-log" class="cs-log"></div>
+    <div id="cs-status" class="cs-status"></div>
+    <div class="cs-radar">
+      <canvas id="cs-map" width="380" height="280"></canvas>
+      <div class="cs-sweep"></div>
+      <div class="cs-radar-label">기지 구조 스캔</div>
+    </div>
+    <div class="cs-body">
+      <div class="cs-eyebrow" id="role-eyebrow">신원 확인 중…</div>
+      <div class="cs-portrait">
+        <canvas id="role-cv" width="220" height="270"></canvas>
+        <div class="cs-ring"></div>
+      </div>
+      <h2 id="role-title">크루원</h2>
+      <div id="cs-stamp" class="cs-stamp">CREW</div>
+      <p id="role-desc">미션 5개를 모두 끝내면 이겨요!</p>
+      <div id="cs-partner" class="cs-partner hidden"></div>
+    </div>
+    <div id="cs-missions" class="cs-missions"></div>
     <button id="btn-role-ok" class="btn primary">알겠어!</button>
+    <div class="cs-skip">화면을 누르면 바로 시작</div>
+  </div>
+</div>
+
+<!-- ================= 전체 지도 ================= -->
+<div id="ov-map" class="overlay hidden">
+  <div class="map-card">
+    <div class="map-head">
+      <div>
+        <div class="m-eyebrow">아르테미스-7 기지</div>
+        <h2>기지 지도</h2>
+      </div>
+      <button id="btn-map-close" class="icon-btn small">✕</button>
+    </div>
+    <canvas id="mm-big" width="660" height="484"></canvas>
+    <div class="map-legend">
+      <span><i class="lg-dot me"></i>나</span>
+      <span><i class="lg-dot task"></i>남은 미션</span>
+      <span><i class="lg-dot body"></i>시체</span>
+    </div>
+    <p class="map-tip">미션은 노란 점, 내 위치는 초록 화살표예요.</p>
   </div>
 </div>
 
@@ -204,8 +279,11 @@
 
 <div id="ov-result" class="overlay hidden">
   <div class="result-card">
+    <div id="result-glow" class="result-glow"></div>
+    <div class="result-badge" id="result-badge">임무 종료</div>
     <div class="result-emoji" id="result-emoji">🎉</div>
     <h2 id="result-title">크루원 승리!</h2>
+    <p id="result-story" class="result-story">기지에 다시 불이 켜졌어요.</p>
     <p id="result-desc">미션을 모두 끝냈어요</p>
     <div id="result-players" class="result-players"></div>
     <button id="btn-again" class="btn primary big">다시 하기</button>
@@ -222,14 +300,15 @@
   </div>
 </div>
 
-<script src="js/vendor/mqtt.min.js?v=20261217e"></script>
-<script src="js/map.js?v=20261217e"></script>
-<script src="js/crew3d.js?v=20261217e"></script>
-<script src="js/rules.js?v=20261217e"></script>
-<script src="js/audio.js?v=20261217e"></script>
-<script src="js/net.js?v=20261217e"></script>
-<script src="js/missions.js?v=20261217e"></script>
-<script src="js/game.js?v=20261217e"></script>
-<script src="js/app.js?v=20261217e"></script>
+<script src="js/vendor/mqtt.min.js?v=20261217v2"></script>
+<script src="js/map.js?v=20261217v2"></script>
+<script src="js/art.js?v=20261217v2"></script>
+<script src="js/crew3d.js?v=20261217v2"></script>
+<script src="js/rules.js?v=20261217v2"></script>
+<script src="js/audio.js?v=20261217v2"></script>
+<script src="js/net.js?v=20261217v2"></script>
+<script src="js/missions.js?v=20261217v2"></script>
+<script src="js/game.js?v=20261217v2"></script>
+<script src="js/app.js?v=20261217v2"></script>
 </body>
 </html>

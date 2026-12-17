@@ -25,6 +25,8 @@
     previewAngle: 0,
     pendingRoom: null,
     autoJoined: false,
+    ready: false,
+    _cards: null,
 
     /* ---------------- 시작 ---------------- */
     init() {
@@ -306,7 +308,7 @@
       const p = Object.assign({
         id: this.me.id, name: this.me.name, color: this.me.color, hat: this.me.hat,
         // 입장 시각(ts)은 바뀌지 않게 유지 — 색 변경·하트비트가 순서를 바꾸면 안 된다
-        ts: (prev && prev.ts) || Date.now(), lobby: 1
+        ts: (prev && prev.ts) || Date.now(), lobby: 1, ready: this.ready ? 1 : 0
       }, extra || {});
       // 내 화면의 명단도 바로 갱신
       this.presences.set(this.me.id, Object.assign({
@@ -350,7 +352,7 @@
       const list = [...this.presences.values()]
         .filter((p) => !p.lobby || p.lobby !== 2)
         .sort((a, b) => ((a.ts || a.first) - (b.ts || b.first)) || String(a.id).localeCompare(String(b.id)))
-        .map((p) => ({ id: p.id, name: p.name || '크루', color: p.color || 'red', hat: p.hat || 'none' }));
+        .map((p) => ({ id: p.id, name: p.name || '크루', color: p.color || 'red', hat: p.hat || 'none', ready: !!p.ready }));
       if (!this.isHost) return list;
       // 방장이 색을 최종 배정 — 먼저 들어온 크루가 고른 색을 지키고, 겹치면 빈 색으로 바꿔 준다
       const used = new Set();
@@ -478,48 +480,82 @@
       const wrap = $('lobby-players');
       if (!wrap) return;
       const list = this.roster().slice(0, Rules.MAX_PLAYERS);
-      wrap.innerHTML = '';
-      const dense = list.length >= 7;   // 10인 로비: 카드를 작게 줄여 스크롤 없이 한눈에
+      const dense = list.length >= 7;
       wrap.classList.toggle('dense', dense);
-      const maxSlots = list.length < 4 ? 4 : Math.min(Rules.MAX_PLAYERS, list.length + (list.length % 2 === 0 ? 0 : 1));
-      const cw = dense ? 44 : 76, ch = dense ? 55 : 96, k = cw / 76;
-      list.forEach((p, i) => {
-        const card = document.createElement('div');
-        card.className = 'pcard';
-        if (p.id === this.hostId) card.innerHTML = '<div class="crown">👑</div>';
-        const cv = document.createElement('canvas');
-        cv.width = cw * 2; cv.height = ch * 2;
-        cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
-        const ctx = cv.getContext('2d');
-        const dpr = 2;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        Crew3D.draw(ctx, p.color, p.hat, 'idle', 0, cw / 2, ch - 2, 0.8 * k);
-        card.appendChild(cv);
-        const nm = document.createElement('div');
-        nm.className = 'pname';
-        nm.textContent = p.name || '크루';
-        const tag = document.createElement('div');
-        tag.className = 'ptag';
-        tag.textContent = p.id === this.me.id ? '나' : (p.id === this.hostId ? '방장' : '크루');
-        const meta = document.createElement('div');
-        meta.className = 'pmeta';
-        meta.appendChild(nm); meta.appendChild(tag);
-        card.appendChild(meta);
-        wrap.appendChild(card);
+      const maxSlots = list.length < 4 ? 4 : Math.min(Rules.MAX_PLAYERS, list.length + (list.length % 2));
+
+      // 카드 DOM 은 사람마다 하나만 만들어 두고 값만 갱신한다.
+      // (매번 새로 그리면 등장 애니메이션이 계속 처음부터 시작돼 목록이 비어 보였다)
+      if (!this._cards) this._cards = new Map();
+      const seen = new Set();
+      list.forEach((p) => {
+        seen.add(p.id);
+        let card = this._cards.get(p.id);
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'pcard just';
+          card.innerHTML = '<div class="crown hidden">👑</div><canvas></canvas>'
+            + '<div class="pmeta"><div class="pname"></div><div class="ptag"></div></div>'
+            + '<div class="pready hidden">준비</div>';
+          const cv = card.querySelector('canvas');
+          cv.width = 92; cv.height = 116;
+          this._cards.set(p.id, card);
+          setTimeout(() => card && card.classList.remove('just'), 340);
+        }
+        // 아바타는 색·모자가 바뀔 때만 다시 그린다
+        const sig = p.color + '|' + p.hat;
+        if (card.dataset.sig !== sig) {
+          card.dataset.sig = sig;
+          const cv = card.querySelector('canvas');
+          const c2 = cv.getContext('2d');
+          c2.setTransform(2, 0, 0, 2, 0, 0);
+          c2.clearRect(0, 0, 46, 58);
+          Crew3D.draw(c2, p.color, p.hat, 'idle', 0, 23, 54, 0.44);
+        }
+        const nm = card.querySelector('.pname');
+        if (nm.textContent !== (p.name || '크루')) nm.textContent = p.name || '크루';
+        const tag = card.querySelector('.ptag');
+        const tagText = p.id === this.me.id ? '나' : (p.id === this.hostId ? '방장' : '승무원');
+        if (tag.textContent !== tagText) tag.textContent = tagText;
+        card.querySelector('.crown').classList.toggle('hidden', p.id !== this.hostId);
+        const ready = card.querySelector('.pready');
+        const showReady = !!p.ready && p.id !== this.hostId;
+        ready.classList.toggle('hidden', !showReady);
+        card.classList.toggle('me', p.id === this.me.id);
+        wrap.appendChild(card);   // 순서 맞추기(기존 노드는 이동만)
       });
+      [...this._cards.keys()].forEach((id) => {
+        if (!seen.has(id)) {
+          const c = this._cards.get(id);
+          if (c) c.remove();
+          this._cards.delete(id);
+        }
+      });
+      // 빈 자리 표시
+      wrap.querySelectorAll('.pcard.empty').forEach((e) => e.remove());
       for (let i = list.length; i < maxSlots; i++) {
         const e = document.createElement('div');
         e.className = 'pcard empty';
         e.textContent = '기다리는 중…';
         wrap.appendChild(e);
       }
+
       $('lobby-count').textContent = `${list.length} / ${Rules.MAX_PLAYERS}`;
       $('host-settings').classList.toggle('hidden', !this.isHost);
       $('btn-start').classList.toggle('hidden', !this.isHost);
       $('wait-msg').classList.toggle('hidden', this.isHost);
+      const readyBtn = $('btn-ready');
+      if (readyBtn) {
+        readyBtn.classList.toggle('on', !!this.ready);
+        readyBtn.textContent = this.ready ? '준비 완료 ✓' : '준비!';
+      }
+
+      const others = list.filter((p) => p.id !== this.hostId);
+      const allReady = others.length > 0 && others.every((p) => p.ready);
       $('lobby-hint').textContent = list.length < Rules.MIN_PLAYERS
         ? `${Rules.MIN_PLAYERS - list.length}명 더 오면 시작할 수 있어요 (3~${Rules.MAX_PLAYERS}명)`
-        : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요! 방장이 시작하세요' : `준비되면 방장이 시작하세요! (3~${Rules.MAX_PLAYERS}명)`);
+        : (allReady ? `모두 준비 완료! 방장이 시작하세요 🚀`
+          : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (3~${Rules.MAX_PLAYERS}명)`));
       $('btn-start').disabled = list.length < Rules.MIN_PLAYERS;
       $('btn-start').textContent = list.length < Rules.MIN_PLAYERS ? `${list.length}/${Rules.MIN_PLAYERS} 모이는 중` : '게임 시작';
       // 설정 세그먼트 반영
@@ -527,7 +563,6 @@
       [...segImp.children].forEach((b) => b.classList.toggle('on', +b.dataset.v === +this.settings.impostors));
       [...$('seg-kill').children].forEach((b) => b.classList.toggle('on', +b.dataset.v === this.settings.killCd));
       [...$('seg-speed').children].forEach((b) => b.classList.toggle('on', +b.dataset.v === +this.settings.speed));
-      // 임포스터 2명은 6명 이상일 때만 선택 가능(3~5명은 1명 고정)
       const canTwo = Rules.maxImpostors(list.length) >= 2;
       segImp.children[1].disabled = !canTwo;
       segImp.children[1].style.opacity = canTwo ? 1 : 0.45;
@@ -540,6 +575,8 @@
       const players = this.roster().slice(0, Rules.MAX_PLAYERS);
       if (players.length < Rules.MIN_PLAYERS) { this.toast(`${Rules.MIN_PLAYERS}명 이상 모여야 시작할 수 있어요`); return; }
       const now = Date.now();
+      this.ready = false;
+      this.sendPresence({ lobby: 1, ready: 0 });
       const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now);
       gs.hostId = this.me.id;
       gs.phase = 'play';
@@ -577,6 +614,8 @@
       this.clockOffset = (gs.now || Date.now()) - Date.now();
       this.gs = gs;
       if (this.screen !== 'game') this.showScreen('game');
+      const mmOv = document.getElementById('ov-map');
+      if (mmOv && !mmOv.classList.contains('hidden')) mmOv.classList.add('hidden');
       Game.meId = this.me.id;
       Game.active = true;
       // 새 판이면 역할 안내
@@ -598,15 +637,39 @@
     showRole(gs) {
       const me = gs.players[this.me.id];
       if (!me) return;
+      const isImp = me.role === 'imp';
       const ov = $('ov-role');
       ov.classList.remove('hidden');
-      const card = ov.querySelector('.role-card');
-      card.classList.toggle('imp', me.role === 'imp');
-      card.classList.toggle('crew', me.role !== 'imp');
-      $('role-title').textContent = me.role === 'imp' ? '임포스터!' : '크루원';
-      $('role-desc').textContent = me.role === 'imp'
-        ? '크루를 몰래 처치하고 방해하세요. 들키지 마세요!'
-        : '미션 5개를 모두 끝내거나 임포스터를 찾아내면 이겨요!';
+      ov.classList.toggle('imp', isImp);
+      ov.classList.toggle('crew', !isImp);
+
+      $('role-title').textContent = isImp ? '임포스터' : '크루원';
+      $('role-desc').textContent = isImp
+        ? '너는 기지에 숨어든 그림자다. 크루를 처리하고, 들키지 마라.'
+        : '동력·산소·통신이 꺼졌다. 미션 5개를 복구해 기지를 되살려라.';
+      $('role-eyebrow').textContent = isImp ? '신원 위조 완료 · 잠입 성공' : '승무원 신원 확인 완료';
+      $('cs-stamp').textContent = isImp ? 'IMPOSTOR' : 'CREW';
+      $('cs-clock').textContent = isImp ? 'T-00:00' : 'T-00:03';
+
+      // 접속 로그 (타자 연출)
+      const logEl = $('cs-log');
+      logEl.innerHTML = '';
+      const lines = isImp
+        ? ['> 아르테미스-7 기지 접속… 성공', '> 위장 신분 유지 중 · 크루 8명', '> 임무 : 기지를 장악하라']
+        : ['> 아르테미스-7 기지 접속… 성공', '> 동력 0% · 산소 12% · 통신 두절', '> 임무 : 5개 계통을 복구하라'];
+      let li = 0;
+      clearTimeout(this._logT);
+      const typeLine = () => {
+        if (li >= lines.length) return;
+        const span = document.createElement('div');
+        span.className = 'ln';
+        span.textContent = lines[li++];
+        logEl.appendChild(span);
+        this._logT = setTimeout(typeLine, 440);
+      };
+      typeLine();
+
+      // 초상화
       const cv = $('role-cv');
       const ctx = cv.getContext('2d');
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -614,13 +677,76 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, 220, 270);
       Crew3D.draw(ctx, me.color, me.hat, 'idle', 0, 110, 258, 1.7);
+
+      // 함께 잠입한 동료 임포스터
+      const mate = $('cs-partner');
+      if (isImp) {
+        const partners = Object.values(gs.players).filter((p) => p.role === 'imp' && p.id !== me.id);
+        if (partners.length) {
+          mate.classList.remove('hidden');
+          mate.innerHTML = '<span>함께 잠입한 동료</span><b>' + partners.map((p) => this.esc(p.name)).join(', ') + '</b>';
+        } else mate.classList.add('hidden');
+      } else mate.classList.add('hidden');
+
+      // 임무 브리핑
+      const ms = $('cs-missions');
+      ms.innerHTML = '';
+      if (isImp) {
+        [['🔪', '크루 처치'], ['💡', '조명 방해'], ['🌬', '환풍구 이동']].forEach(([ic, t]) => {
+          const d = document.createElement('div');
+          d.className = 'cm-task';
+          d.innerHTML = ic + ' <b>' + t + '</b>';
+          ms.appendChild(d);
+        });
+      } else {
+        MD.TASKS.forEach((t) => {
+          const room = MD.roomOf(t.room);
+          const d = document.createElement('div');
+          d.className = 'cm-task';
+          d.innerHTML = (room ? room.icon : '📋') + ' <b>' + t.short + '</b> · ' + (room ? room.name : '');
+          ms.appendChild(d);
+        });
+      }
+
+      // 기지 상태 (스토리용 수치)
+      const st = $('cs-status');
+      const rows = isImp
+        ? [['위장', '유지', 100, '완료'], ['심박', '72', 58, 'bpm'], ['의심', '0', 4, '%']]
+        : [['동력', '0%', 2, ''], ['산소', '12%', 12, ''], ['통신', '끊김', 3, '']];
+      st.className = 'cs-status ' + (isImp ? 'imp' : 'crew');
+      st.innerHTML = rows.map(([k, v, pct, unit]) =>
+        '<div class="row"><b>' + k + '</b><span><i data-pct="' + pct + '"></i></span><em>' + v + '</em></div>').join('');
+      setTimeout(() => { st.querySelectorAll('i').forEach((el) => { el.style.width = el.dataset.pct + '%'; }); }, 260);
+
+      // 기지 구조 스캔 (컷신 중앙)
+      const rcv = $('cs-map');
+      if (rcv) {
+        const rc = rcv.getContext('2d');
+        const rdpr = Math.min(2, devicePixelRatio || 1);
+        rcv.width = 186 * rdpr; rcv.height = 140 * rdpr;
+        rc.setTransform(rdpr, 0, 0, rdpr, 0, 0);
+        SpaceArt.drawMini(rc, 186, 140, {});
+      }
+
+      // 단계별 등장
+      ms.classList.remove('on');
+      $('btn-role-ok').classList.remove('on');
+      clearTimeout(this._cs1); clearTimeout(this._cs2); clearTimeout(this._cs3);
+      this._cs1 = setTimeout(() => ms.classList.add('on'), 850);
+      this._cs2 = setTimeout(() => $('btn-role-ok').classList.add('on'), 1700);
       Game.modal = true;
-      $('btn-role-ok').onclick = () => {
+
+      const close = () => {
+        clearTimeout(this._cs1); clearTimeout(this._cs2); clearTimeout(this._cs3); clearTimeout(this._logT);
         ov.classList.add('hidden');
         Game.modal = false;
         Sfx.tap();
       };
-      setTimeout(() => { if (!ov.classList.contains('hidden')) { ov.classList.add('hidden'); Game.modal = false; } }, 4200);
+      $('btn-role-ok').onclick = close;
+      ov.onclick = (e) => {
+        if (e.target === ov || e.target.classList.contains('cs-stage') || e.target.classList.contains('cs-grid')) close();
+      };
+      this._cs3 = setTimeout(close, 4200);
     },
 
     /* ---------------- 게임 이벤트 ---------------- */
@@ -802,6 +928,12 @@
       if (this.chatSig !== chatSig) {
         this.chatSig = chatSig;
         box.innerHTML = '';
+        if (!(m.chat || []).length) {
+          const ph = document.createElement('div');
+          ph.className = 'cm sys';
+          ph.textContent = '회의가 시작됐어요. 서로 어디 있었는지 이야기해 보세요.';
+          box.appendChild(ph);
+        }
         (m.chat || []).forEach((c) => {
           const d = document.createElement('div');
           d.className = 'cm';
@@ -862,13 +994,23 @@
       const ov = $('ov-result');
       ov.classList.remove('hidden');
       const me = gs.players[this.me.id];
-      const iWon = me && gs.result && ((gs.result.winner === 'crew') === (me.role === 'crew'));
+      const winnerCrew = gs.result && gs.result.winner === 'crew';
+      const iWon = me && gs.result && (winnerCrew === (me.role === 'crew'));
+      const reason = gs.result && gs.result.reason;
+      const card = ov.querySelector('.result-card');
+      card.classList.toggle('lose', !iWon);
+      $('result-badge').textContent = iWon ? '승리' : '패배';
       $('result-emoji').textContent = iWon ? '🎉' : '💫';
-      $('result-title').textContent = gs.result && gs.result.winner === 'crew' ? '크루원 승리!' : '임포스터 승리!';
+      $('result-title').textContent = winnerCrew ? '크루원 승리!' : '임포스터 승리!';
+      $('result-story').textContent = winnerCrew
+        ? (reason === 'tasks' ? '동력·산소·통신이 모두 살아났다. 기지가 다시 숨을 쉰다.'
+          : '기지의 어둠이 걷혔다. 배신자는 우주로 사라졌다.')
+        : (reason === 'parity' ? '크루의 수가 임포스터보다 적어졌다. 기지의 불빛이 하나둘 꺼진다.'
+          : '마지막 크루가 쓰러졌다. 기지는 침묵한다.');
       const taskLine = `미션 ${gs.tasksDone}/${gs.tasksTotal} · `;
-      $('result-desc').textContent = taskLine + (gs.result && gs.result.winner === 'crew'
-        ? (gs.result.reason === 'tasks' ? '미션을 모두 끝냈어요!' : '임포스터를 모두 찾아냈어요!')
-        : (gs.result && gs.result.reason === 'parity' ? '임포스터가 크루를 모두 이겼어요' : '크루가 모두 쓰러졌어요'));
+      $('result-desc').textContent = taskLine + (winnerCrew
+        ? (reason === 'tasks' ? '미션을 모두 끝냈어요!' : '임포스터를 모두 찾아냈어요!')
+        : (reason === 'parity' ? '임포스터가 크루를 모두 이겼어요' : '크루가 모두 쓰러졌어요'));
       const wrap = $('result-players');
       wrap.innerHTML = '';
       wrap.classList.toggle('many', Object.keys(gs.players).length >= 8);
@@ -886,7 +1028,7 @@
         nm.textContent = p.name;
         const rr = document.createElement('div');
         rr.className = 'rr';
-        rr.textContent = (p.role === 'imp' ? '임포스터' : '크루원') + (p.alive ? '' : (Object.keys(gs.players).length >= 8 ? '·아웃' : ' · 아웃'));
+        rr.textContent = (p.role === 'imp' ? '임포스터' : '크루원') + (p.alive ? '' : '·아웃');
         d.appendChild(nm); d.appendChild(rr);
         wrap.appendChild(d);
       });
@@ -974,6 +1116,23 @@
       bindSeg('seg-kill', 'killCd');
       bindSeg('seg-speed', 'speed');
       $('btn-start').onclick = () => this.startGame();
+      const readyBtn = $('btn-ready');
+      if (readyBtn) {
+        readyBtn.onclick = () => {
+          this.ready = !this.ready;
+          this.sendPresence({ lobby: 1, ready: this.ready ? 1 : 0 });
+          this.renderLobby();
+          Sfx.tap();
+          if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+        };
+      }
+      $('btn-map').onclick = () => {
+        $('ov-map').classList.remove('hidden');
+        Game.drawBigMap();
+        Sfx.tap();
+      };
+      $('btn-map-close').onclick = () => $('ov-map').classList.add('hidden');
+      $('ov-map').onclick = (e) => { if (e.target.id === 'ov-map') $('ov-map').classList.add('hidden'); };
     },
 
     /* ---------------- 화면/유틸 ---------------- */
@@ -1035,6 +1194,8 @@
         setTimeout(() => { try { net.end(); } catch (e) {} }, 200);
       }
       this.presences.clear();
+      this._cards = null;
+      this.ready = false;
       this.gs = null;
       this.room = '';
       this.hostId = '';
