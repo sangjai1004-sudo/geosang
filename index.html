@@ -3193,12 +3193,10 @@
   function unreadNotices(childId) {
     return getNotices().filter(n => !isNoticeSeen(childId, n.id));
   }
-  // 배너에 띄울 한 건: 읽지 않은 공지(중요 공지 우선) → 모두 읽었으면 맨 위 공지
+  // 배너에 띄울 한 건: 목록 맨 위 그대로 — 📌 중요 공지가 있으면 늘 그 공지(상단 고정), 없으면 최신 공지
   function noticeHighlight(childId) {
-    const list = getNotices();
-    if (!list.length) return null;
-    const unreadList = list.filter(n => !isNoticeSeen(childId, n.id));
-    return unreadList.length ? unreadList[0] : list[0];
+    const list = getNotices();   // getNotices() 가 이미 '중요 먼저 · 최신 먼저'로 정렬해 준다
+    return list.length ? list[0] : null;
   }
   // 입장 팝업은 '읽지 않은 공지'가 있을 때만 — 중요 공지를 먼저 보여 준다.
   function noticePopupTarget(childId) {
@@ -3255,7 +3253,8 @@
     more.className = 'notice-banner-more';
     more.textContent = unread > 0 ? '읽고 확인하기 ›' : '전체 공지 보기 ›';
     el.appendChild(more);
-    el.onclick = () => openNoticeModal({ childId: child.id, focusId: unread > 0 ? notice.id : '' });
+    const firstUnread = unreadNotices(child.id)[0];
+    el.onclick = () => openNoticeModal({ childId: child.id, focusId: firstUnread ? firstUnread.id : '' });
     return el;
   }
 
