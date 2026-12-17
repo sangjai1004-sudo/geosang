@@ -4,8 +4,14 @@
 
   const TASK_IDS = ['t_const', 't_pad', 't_wire', 't_gauge', 't_lever'];
 
-  const MIN_PLAYERS = 3;
+  const MIN_PLAYERS = 1;     // 사람 1명(또는 2명)이면 AI 크루가 빈자리를 채워 바로 시작할 수 있다
   const MAX_PLAYERS = 10;
+  const BOT_FILL_TO = 4;     // 사람이 3명 미만일 때 이 인원까지 AI 크루를 투입
+
+  // 사람이 1~2명일 때 채울 AI 수 (3명 이상이면 사람끼리만 플레이)
+  function botFill(humanCount) {
+    return humanCount >= 3 ? 0 : Math.max(0, BOT_FILL_TO - humanCount);
+  }
 
   // 임포스터 최대 인원: 3~5명은 1명 고정, 6명 이상은 2명까지
   function maxImpostors(playerCount) {
@@ -44,7 +50,8 @@
     const shuffled = shuffle(ids, rng);
     const imp = {};
     ids.forEach((id) => { imp[id] = 'crew'; });
-    shuffled.slice(0, Math.max(1, Math.min(impostorCount, ids.length - 1))).forEach((id) => { imp[id] = 'imp'; });
+    const n = Math.max(0, Math.min(Math.round(impostorCount) || 0, ids.length - 1));
+    shuffled.slice(0, n).forEach((id) => { imp[id] = 'imp'; });
     return imp;
   }
 
@@ -53,6 +60,7 @@
     const roster = players.slice(0, MAX_PLAYERS);
     const ids = roster.map((p) => p.id);
     const st = resolveSettings(ids.length, settings);
+    if (ids.length < 2) st.impostors = 0;
     const roles = assignRoles(ids, st.impostors, rng);
     const spawn = global.MapData ? global.MapData.SPAWN : { x: 720, y: 552 };
     const gs = {
@@ -84,6 +92,7 @@
         name: p.name,
         color: p.color,
         hat: p.hat,
+        bot: !!p.bot,
         role: roles[p.id],
         alive: true,
         x: spawn.x + Math.cos(ang) * ring,
@@ -288,7 +297,7 @@
   }
 
   const api = {
-    TASK_IDS, MIN_PLAYERS, MAX_PLAYERS, maxImpostors,
+    TASK_IDS, MIN_PLAYERS, MAX_PLAYERS, BOT_FILL_TO, maxImpostors, botFill,
     defaultSettings, resolveSettings, assignRoles, shuffle,
     newGame, canKill, applyKill, canSabotage, startSabotage, fixSabotage,
     completeTask, startMeeting, castVote, tally, finishMeeting, checkWin, tick,

@@ -205,6 +205,17 @@ h1 .grad{background:linear-gradient(100deg,#ff9ecd,#ffd84d 55%,#6ff0c6);-webkit-
   border-style:dashed;background:rgba(255,255,255,.02);justify-content:center;
   color:#4f5b80;font-size:11.5px;min-height:70px;
 }
+/* AI 크루(1~2인 플레이 시 자동 투입) */
+.pcard.ai{
+  border-style:dashed;border-color:rgba(126,134,255,.45);
+  background:linear-gradient(180deg,rgba(70,80,190,.16),rgba(20,26,60,.10));
+}
+.pcard.ai .ptag{color:#9aa6ff}
+.count-pill .ai-badge{
+  font-style:normal;margin-left:5px;padding:1px 5px;border-radius:6px;
+  font-size:9.5px;font-weight:900;letter-spacing:.02em;color:#0a1230;
+  background:linear-gradient(180deg,#b9c4ff,#7e86ff);
+}
 
 .lobby-players.dense{gap:6px}
 .lobby-players.dense .pcard{padding:4px 7px 4px 4px;gap:6px;border-radius:13px;min-height:62px}

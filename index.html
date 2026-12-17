@@ -946,7 +946,7 @@
   }
   /* 대결 종목이 홀수(부모님 화면 3종)면 마지막 칸이 한 줄을 다 쓰게 */
   .game-picker > .game-pick-btn:last-child:nth-child(odd) { grid-column: span 2; }
-  /* 🚀 우주 기지 크루 — 대결장에서 바로 가는 가족 멀티게임(3~10인 실시간, 별도 페이지) */
+  /* 🚀 우주 기지 크루 — 대결장에서 바로 가는 가족 멀티게임(1~10인 실시간, 혼자면 AI 크루, 별도 페이지) */
   .space-crew-link {
     display: flex;
     align-items: center;
@@ -7002,7 +7002,7 @@ zoo:동물원`;
     return box;
   }
 
-  // 🚀 우주 기지 크루 — 대결장(1:1)과 구분되는 가족 3~10인 실시간 멀티게임으로 가는 연결 카드
+  // 🚀 우주 기지 크루 — 대결장(1:1)과 구분되는 가족 1~10인 실시간 멀티게임(AI 크루 포함)으로 가는 연결 카드
   //    · <a href> 라서 팝업 차단이 없고, 홈 화면에 추가한 앱(standalone)에서는 같은 창에서 연다.
   function spaceCrewStandalone() {
     try {
@@ -7032,7 +7032,7 @@ zoo:동물원`;
       a.rel = 'noopener noreferrer';
     }
     a.setAttribute('aria-label',
-      '🚀 우주 기지 크루 열기 — 가족 3~10인이 함께하는 실시간 멀티게임' + (standalone ? ' (같은 화면)' : ' (새 탭)'));
+      '🚀 우주 기지 크루 열기 — 가족 1~10인이 함께하는 실시간 멀티게임(AI 크루 포함)' + (standalone ? ' (같은 화면)' : ' (새 탭)'));
 
     const icon = document.createElement('span');
     icon.className = 'space-crew-icon';
@@ -7046,7 +7046,7 @@ zoo:동물원`;
     title.appendChild(document.createTextNode('우주 기지 크루'));
     const badge = document.createElement('span');
     badge.className = 'space-crew-badge';
-    badge.textContent = '외부 멀티 · 3~10인';
+    badge.textContent = '외부 멀티 · 1~10인';
     title.appendChild(badge);
     const sub = document.createElement('span');
     sub.className = 'space-crew-sub';
@@ -7083,7 +7083,7 @@ zoo:동물원`;
       : '🎮 거상 대결장 (50~100원 내기)';
     card.appendChild(h);
 
-    // 🚀 가족 다 같이 하는 우주 기지 크루(3~10인) — 1:1 대결과 섞이지 않게 맨 위에 따로
+    // 🚀 가족 다 같이 하는 우주 기지 크루(1~10인 · 혼자면 AI 크루) — 1:1 대결과 섞이지 않게 맨 위에 따로
     card.appendChild(buildSpaceCrewCard());
 
     let roomCode = sessionStorage.getItem('gs_room_code') || '1234';

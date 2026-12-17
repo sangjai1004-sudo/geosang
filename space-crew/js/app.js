@@ -27,6 +27,9 @@
     autoJoined: false,
     ready: false,
     _cards: null,
+    botIds: [],
+    soloOffline: false,
+    roleRng: null,
 
     /* ---------------- 시작 ---------------- */
     init() {
@@ -47,6 +50,7 @@
       this.bindMeeting();
       this.bindResult();
       this.tickHostLoop();
+      this.startBotLoop();
 
       if (this.pendingRoom) {
         $('invite-card').classList.remove('hidden');
@@ -228,8 +232,11 @@
       this.hostId = this.me.id;
       this.isHost = true;
       this.showConnect('방을 만드는 중…', '우주 기지와 통신을 맞추고 있어요');
+      this.showSoloOption(true);
       try {
         await this.connect();
+        if (this.soloOffline) { if (this.net) { try { this.net.end(); } catch (e) {} this.net = null; } return; }
+        this.showSoloOption(false);
         this.registerPresence();
         this.saveProfile();
         this.enterLobby();
@@ -237,8 +244,27 @@
         history.replaceState(null, '', '?room=' + code);
         Sfx.join();
       } catch (e) {
+        if (this.soloOffline) { this.enterLobby(); this.toast('AI 크루와 혼자 플레이해요'); return; }
         this.showConnectError(e);
       }
+    },
+
+    // 통신이 느리거나 막혀도 혼자서는 바로 시작할 수 있게
+    showSoloOption(on) {
+      const b = $('btn-solo');
+      if (!b) return;
+      b.classList.toggle('hidden', !on);
+      b.onclick = () => {
+        if (this.soloOffline) return;
+        this.soloOffline = true;
+        this.hideConnect();
+        if (this.net) { try { this.net.end(); } catch (e) {} this.net = null; }
+        this.registerPresence();
+        this.enterLobby();
+        this.pushLobby(true);
+        this.toast('통신 없이 AI 크루와 바로 시작할 수 있어요');
+        Sfx.join();
+      };
     },
 
     async joinRoom(code) {
@@ -297,9 +323,59 @@
       this.sendPresence({ lobby: 1 });
     },
 
-    sendPos(x, y, dir, moving) {
+    sendPos(x, y, dir, moving, id) {
       if (!this.net) return;
-      this.net.publish('p/' + this.me.id, { id: this.me.id, x: Math.round(x), y: Math.round(y), dir: dir, moving: moving ? 1 : 0, ts: Date.now() }, { qos: 0 });
+      const pid = id || this.me.id;
+      this.net.publish('p/' + pid, { id: pid, x: Math.round(x), y: Math.round(y), dir: dir, moving: moving ? 1 : 0, ts: Date.now() }, { qos: 0 });
+    },
+
+    /* ---------------- AI 크루 (1~2인 플레이) ---------------- */
+    startBotLoop() {
+      let last = performance.now();
+      const tick = (t) => {
+        const dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
+        last = t;
+        const gs = this.gs;
+        if (this.isHost && gs && this.botIds.length && (gs.phase === 'play' || gs.phase === 'meeting')) {
+          const res = BotEngine.update(gs, Date.now(), dt, this.botApi());
+          if (res.changed || this._botChat) {
+            this._botChat = false;
+            this.publishGame(gs, true);
+            res.events.forEach((ev) => {
+              if (ev.type === 'report') this.toast(ev.emergency ? `${ev.by}이(가) 긴급 회의를 소집했어요` : `${ev.by}이(가) 시체를 신고했어요!`);
+              else if (ev.type === 'sabotage') this.toast(`${ev.by}이(가) 조명을 방해했어요!`);
+            });
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    },
+
+    botApi() {
+      return {
+        posOf: (id) => this.actorPos(id),
+        publishPos: (id, x, y, d, mv) => this.sendPos(x, y, d, mv, id),
+        onLocalPos: (id, x, y, d, mv) => Game.onRemote({ id, x, y, dir: d, moving: !!mv }),
+        chat: (p, text) => this.botChat(p, text)
+      };
+    },
+
+    actorPos(id) {
+      if (id === this.me.id) return { x: Game.me.x, y: Game.me.y };
+      const r = Game.remotes.get(id);
+      if (r) return { x: r.x, y: r.y };
+      const p = this.gs && this.gs.players[id];
+      return p ? { x: p.x, y: p.y } : null;
+    },
+
+    botChat(p, text) {
+      const gs = this.gs;
+      if (!gs || !gs.meeting) return;
+      gs.meeting.chat.push({ by: p.id, name: p.name, text: text, t: Date.now() });
+      if (gs.meeting.chat.length > 40) gs.meeting.chat.shift();
+      this._botChat = true;
+      this.renderMeeting(gs);
     },
 
     sendPresence(extra) {
@@ -465,6 +541,11 @@
       this.hostId = this.me.id;
       this.pushLobby(true);
       this.renderLobby();
+      // 진행 중인 판에 AI 크루가 있으면 이어서 움직이게 한다
+      if (this.gs) {
+        const bots = Object.values(this.gs.players).filter((p) => p.bot).map((p) => p.id);
+        if (bots.length) { this.botIds = bots; BotEngine.register(bots); }
+      }
       this.toast('내가 방장이 되었어요 👑');
     },
 
@@ -531,16 +612,36 @@
           this._cards.delete(id);
         }
       });
+      // AI 크루 자리 표시 (1~2인일 때 실제로 투입될 크루)
+      wrap.querySelectorAll('.pcard.ai').forEach((e) => e.remove());
+      const fillN = Rules.botFill(list.length);
+      if (fillN) {
+        BotEngine.makeBots(list, fillN).forEach((b) => {
+          const e = document.createElement('div');
+          e.className = 'pcard ai';
+          e.innerHTML = '<canvas></canvas><div class="pmeta"><div class="pname"></div><div class="ptag">AI 크루 · 자동 투입</div></div>';
+          e.querySelector('.pname').textContent = b.name;
+          const cv = e.querySelector('canvas');
+          cv.width = 92; cv.height = 116;
+          const c2 = cv.getContext('2d');
+          c2.setTransform(2, 0, 0, 2, 0, 0);
+          c2.clearRect(0, 0, 46, 58);
+          Crew3D.draw(c2, b.color, b.hat, 'idle', 0, 23, 54, 0.44);
+          wrap.appendChild(e);
+        });
+      }
       // 빈 자리 표시
+      const slots = fillN ? list.length + fillN : maxSlots;
       wrap.querySelectorAll('.pcard.empty').forEach((e) => e.remove());
-      for (let i = list.length; i < maxSlots; i++) {
+      for (let i = list.length + fillN; i < slots; i++) {
         const e = document.createElement('div');
         e.className = 'pcard empty';
         e.textContent = '기다리는 중…';
         wrap.appendChild(e);
       }
 
-      $('lobby-count').textContent = `${list.length} / ${Rules.MAX_PLAYERS}`;
+      const fill = Rules.botFill(list.length);
+      $('lobby-count').innerHTML = `${list.length} / ${Rules.MAX_PLAYERS}` + (fill ? `<i class="ai-badge">+AI ${fill}</i>` : '');
       $('host-settings').classList.toggle('hidden', !this.isHost);
       $('btn-start').classList.toggle('hidden', !this.isHost);
       $('wait-msg').classList.toggle('hidden', this.isHost);
@@ -552,12 +653,12 @@
 
       const others = list.filter((p) => p.id !== this.hostId);
       const allReady = others.length > 0 && others.every((p) => p.ready);
-      $('lobby-hint').textContent = list.length < Rules.MIN_PLAYERS
-        ? `${Rules.MIN_PLAYERS - list.length}명 더 오면 시작할 수 있어요 (3~${Rules.MAX_PLAYERS}명)`
+      $('lobby-hint').textContent = fill
+        ? `혼자서도 바로 시작할 수 있어요 · 부족한 ${fill}명은 AI 크루가 채워 줘요 (1~${Rules.MAX_PLAYERS}명)`
         : (allReady ? `모두 준비 완료! 방장이 시작하세요 🚀`
-          : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (3~${Rules.MAX_PLAYERS}명)`));
+          : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (1~${Rules.MAX_PLAYERS}명)`));
       $('btn-start').disabled = list.length < Rules.MIN_PLAYERS;
-      $('btn-start').textContent = list.length < Rules.MIN_PLAYERS ? `${list.length}/${Rules.MIN_PLAYERS} 모이는 중` : '게임 시작';
+      $('btn-start').textContent = '게임 시작';
       // 설정 세그먼트 반영
       const segImp = $('seg-impostor');
       [...segImp.children].forEach((b) => b.classList.toggle('on', +b.dataset.v === +this.settings.impostors));
@@ -572,21 +673,32 @@
     /* ---------------- 게임 시작 ---------------- */
     startGame() {
       if (!this.isHost) return;
-      const players = this.roster().slice(0, Rules.MAX_PLAYERS);
-      if (players.length < Rules.MIN_PLAYERS) { this.toast(`${Rules.MIN_PLAYERS}명 이상 모여야 시작할 수 있어요`); return; }
+      const humans = this.roster().slice(0, Rules.MAX_PLAYERS);
+      if (!humans.length) { this.toast('먼저 방에 들어와 주세요'); return; }
       const now = Date.now();
       this.ready = false;
       this.sendPresence({ lobby: 1, ready: 0 });
-      const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now);
+      // 사람이 1~2명이면 AI 크루로 4명을 채운다 (3명 이상이면 사람끼리만 플레이)
+      const fill = Rules.botFill(humans.length);
+      const bots = fill ? BotEngine.makeBots(humans, fill) : [];
+      this.botIds = bots.map((b) => b.id);
+      BotEngine.register(this.botIds);
+      const players = humans.concat(bots);
+      const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now, this.roleRng || undefined);
       gs.hostId = this.me.id;
       gs.phase = 'play';
       this.publishGame(gs, true);
       this.onGame(gs);
+      if (bots.length) this.toast(`AI 크루 ${bots.length}명과 함께 시작!`);
       Sfx.start();
     },
 
     publishGame(gs, force) {
-      if (!this.net) return;
+      if (!this.net) {
+        // 혼자(오프라인) 플레이: 방장이 곧 서버이므로 로컬에 바로 반영
+        if (this.isHost && this.gs === gs) this.onGame(JSON.parse(JSON.stringify(gs)));
+        return;
+      }
       const now = performance.now();
       if (!force && now - this.lastGsePublish < 60) { this.pendingPublish = gs; return; }
       this.lastGsePublish = now;

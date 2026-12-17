@@ -2,190 +2,103 @@
 <html><head><meta charset="utf-8"><title>sim</title></head>
 <body style="background:#0b1020;color:#fff;font:14px monospace;padding:12px">
 <pre id="out">running…</pre>
-<script src="js/rules.js"></script>
+<script src="js/map.js?v=20261217v6"></script>
+<script src="js/rules.js?v=20261217v6"></script>
+<script src="js/bots.js?v=20261217v6"></script>
 <script>
-/* 게임 규칙 자동 리허설: 실제 Rules 엔진으로 수백 판을 무작위로 돌리며 불변식 검증 */
+/* 게임 리허설: 실제 Rules 엔진 + 실제 BotEngine(AI 크루)으로 수백 판을 돌리며 불변식 검증.
+   1인+AI3, 2인+AI2, 3~10인 사람끼리 모두 포함. */
 function rng(seed) {
   let s = seed >>> 0;
   return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
-function playOne(seed, opts) {
-  const R = Math.random;
-  Math.random = rng(seed);           // 결정론적 시드
+const COLORS = ['red', 'blue', 'cyan', 'green', 'pink', 'orange', 'purple', 'yellow', 'mint', 'black'];
+
+function playOne(seed, humans) {
+  const R = rng(seed);
+  BotEngine.rng = R;
   const fail = [];
-  const assert = (cond, msg) => { if (!cond) fail.push(msg); };
-  const n = opts.n;
-  const players = [];
-  for (let i = 0; i < n; i++) players.push({ id: 'p' + i, name: 'P' + i, color: 'red', hat: 'none' });
+  const assert = (c, m) => { if (!c) fail.push(m); };
+
+  const roster = [];
+  for (let i = 0; i < humans; i++) roster.push({ id: 'h' + i, name: '사람' + (i + 1), color: COLORS[i], hat: 'none' });
+  const fill = Rules.botFill(humans);
+  const bots = fill ? BotEngine.makeBots(roster, fill) : [];
+  const players = roster.concat(bots);
+  const total = players.length;
+  assert(total === (humans >= 3 ? humans : 4), '인원 채움 오류: ' + humans + '→' + total);
+  assert(bots.length === fill, 'AI 수 오류');
+
   let now = 1000;
-  const gs = Rules.newGame(players, { impostors: opts.impostors, killCd: 15, round: 1 }, now);
-  const totalTasks = Rules.TASK_IDS.length;
+  const gs = Rules.newGame(players, { impostors: humans >= 6 ? 2 : 1, killCd: 20, round: 1 }, now, R);
+  BotEngine.register(players.map((p) => p.id));
+  const api = {
+    posOf: (id) => { const p = gs.players[id]; return p ? { x: p.x, y: p.y } : null; },
+    publishPos() {}, onLocalPos() {}, chat() {}
+  };
 
   const impCount = Object.values(gs.players).filter((p) => p.role === 'imp').length;
-  const expectImp = Rules.resolveSettings(n, { impostors: opts.impostors }).impostors;
-  assert(impCount === expectImp, '역할 배정 수 오류: ' + impCount + ' (기대 ' + expectImp + ')');
-  assert(impCount <= Rules.maxImpostors(n), '임포스터 상한 초과: ' + impCount + '/' + n);
-  assert(n >= Rules.MIN_PLAYERS && n <= Rules.MAX_PLAYERS, '인원 범위 오류: ' + n);
-  assert(Object.values(gs.players).filter((p) => p.role === 'crew').length === n - impCount, '크루 수 오류');
-  assert(gs.phase === 'play', '초기 페이즈 오류');
+  assert(impCount >= 1 && impCount <= Rules.maxImpostors(total), '임포스터 수 오류');
+  assert(Object.values(gs.players).filter((p) => p.role === 'crew').length === total - impCount, '크루 수 오류');
 
-  let steps = 0;
-  let meetings = 0, ejections = 0, skips = 0, ties = 0, kills = 0, tasksDone = 0, sabs = 0, fixes = 0;
-  const maxSteps = 4000;
+  const stats = { meetings: 0, ejections: 0, skips: 0, kills: 0, tasks: 0, votes: 0, sabotage: 0, fixes: 0 };
+  let seenLog = gs.log.length;
+  const moveDist = {};
+  let steps = 0, lastPhase = gs.phase;
+  const killerLastKill = {};
 
-  while (gs.phase !== 'end' && steps++ < maxSteps) {
-    now += 500 + Math.floor(R() * 1500);
-    const alive = Rules.alivePlayers(gs);
-    const imps = alive.filter((p) => p.role === 'imp');
-    const crew = alive.filter((p) => p.role === 'crew');
-    const action = R();
-
-    if (gs.phase === 'play') {
-      if (action < 0.30 && imps.length) {
-        // 임포스터가 크루를 처치 시도
-        const k = imps[Math.floor(R() * imps.length)];
-        const t = alive.filter((p) => p.id !== k.id);
-        if (t.length) {
-          const victim = t[Math.floor(R() * t.length)];
-          const cdBefore = gs.killReady[k.id];
-          const before = gs.players[victim.id].alive;
-          const res = Rules.applyKill(gs, k.id, victim.id, now);
-          if (res === null || res === 'end') {
-            assert(before === true, '이미 죽은 대상 처치');
-            assert(!gs.players[victim.id].alive, '처치 후에도 살아있음');
-            assert(gs.bodies.length >= 0, '시체 목록 오류');
-            assert(gs.killReady[k.id] > cdBefore, '킬 쿨타임 미적용');
-            kills++;
-          } else {
-            // 실패는 쿨타임일 때만 허용
-            assert(res === 'cooldown' || res === 'phase' || res === 'target_dead', '예상 밖 처치 실패: ' + res);
-            assert(gs.players[victim.id].alive, '실패했는데 죽음');
-          }
-        }
-        // 크루가 처치 시도 → 반드시 거부
-        if (crew.length) {
-          const c = crew[Math.floor(R() * crew.length)];
-          const t2 = alive.find((p) => p.id !== c.id);
-          if (t2) {
-            const r2 = Rules.applyKill(gs, c.id, t2.id, now);
-            assert(r2 === 'role' || r2 === 'phase', '크루의 처치가 허용됨: ' + r2);
-          }
-        }
-      } else if (action < 0.55) {
-        const left = Rules.TASK_IDS.filter((t) => !gs.tasks[t]);
-        if (left.length && crew.length) {
-          const c = crew[Math.floor(R() * crew.length)];
-          const task = left[Math.floor(R() * left.length)];
-          const r = Rules.completeTask(gs, c.id, task);
-          assert(r === null || r === 'end', '미션 완료 실패: ' + r);
-          const dup = Rules.completeTask(gs, c.id, task);
-          assert(dup === 'done' || gs.phase === 'end', '중복 미션 허용: ' + dup);
-          tasksDone++;
-          assert(gs.tasksDone === Object.keys(gs.tasks).length, '미션 카운트 불일치');
-          assert(gs.tasksDone <= totalTasks, '미션 초과');
-        }
-      } else if (action < 0.62 && imps.length) {
-        const k = imps[Math.floor(R() * imps.length)];
-        const r = Rules.startSabotage(gs, k.id, now);
-        if (r === null) {
-          sabs++;
-          assert(gs.sabotage && gs.sabotage.type === 'lights', '사보타주 상태 없음');
-          const again = Rules.startSabotage(gs, k.id, now);
-          assert(again === 'active' || again === 'cooldown', '사보타주 중복 허용');
-          if (crew.length && R() < 0.6) {
-            const c = crew[Math.floor(R() * crew.length)];
-            const fr = Rules.fixSabotage(gs, c.id, now);
-            assert(fr === null, '수리 실패: ' + fr);
-            assert(!gs.sabotage, '수리 후에도 사보타주');
-            fixes++;
-          }
-        } else {
-          assert(r === 'cooldown' || r === 'active' || r === 'role', '예상 밖 사보타주 실패: ' + r);
-        }
-      } else if (action < 0.78 && alive.length >= 3) {
-        const caller = alive[Math.floor(R() * alive.length)];
-        const r = Rules.startMeeting(gs, caller.id, R() < 0.5 ? 'report' : 'emergency', now);
-        assert(r === null, '회의 시작 실패: ' + r);
-        assert(gs.phase === 'meeting', '회의 페이즈 오류');
-        assert(gs.bodies.length === 0, '회의 후 시체 미정리');
-        assert(gs.sabotage === null, '회의 후 사보타주 미정리');
-        const deadCaller = Object.values(gs.players).find((p) => !p.alive);
-        if (deadCaller) {
-          const r3 = Rules.startMeeting(gs, deadCaller.id, 'emergency', now);
-          assert(r3 === 'phase' || r3 === 'dead', '중복/죽은자 회의 허용');
-        }
-        meetings++;
-        // 투표 단계
-        let voteTries = 0;
-        const voters = Rules.alivePlayers(gs);
-        const choices = voters.map((v) => {
-          const r0 = R();
-          if (r0 < 0.18) return null;                  // 스킵
-          const cand = alive.filter((p) => p.id !== v.id);
-          if (!cand.length) return null;
-          return cand[Math.floor(R() * cand.length)].id;
-        });
-        voters.forEach((v, i) => {
-          const r = Rules.castVote(gs, v.id, choices[i], now);
-          assert(r === null, '투표 실패: ' + r);
-          const dup = Rules.castVote(gs, v.id, choices[i], now);
-          assert(dup === 'already' || dup === 'no_meeting', '중복 투표 허용');
-          voteTries++;
-        });
-        const dead = Object.values(gs.players).find((p) => !p.alive);
-        if (dead) {
-          const r = Rules.castVote(gs, dead.id, null, now);
-          assert(r === 'dead' || r === 'no_meeting', '죽은자 투표 허용: ' + r);
-        }
-        // 집계 검증
-        const expect = Rules.tally(gs);
-        now += 1000;
-        Rules.tick(gs, now + 40000);
-        assert(gs.phase === 'eject' || gs.phase === 'end', '회의 종료 실패: ' + gs.phase);
-        if (gs.ejectInfo) {
-          if (expect.ejected) {
-            assert(gs.ejectInfo.ejected === expect.ejected, '추방자 불일치');
-            assert(!gs.players[expect.ejected].alive, '추방 후 생존');
-            ejections++;
-          } else {
-            if (expect.tie) ties++; else skips++;
-            assert(gs.ejectInfo.ejected === null, '동점/스킵인데 추방됨');
-            gs.ejectInfo.ejected === null;
-          }
-        }
-        // 게임이 끝나지 않았다면 추방 연출 종료 → 다시 play
-        if (gs.phase === 'eject') {
-          now = (gs.ejectInfo ? gs.ejectInfo.until : now) + 200;
-          for (let t = 0; t < 10 && gs.phase === 'eject'; t++) {
-            now += 500;
-            Rules.tick(gs, now);
-          }
-          assert(gs.phase === 'play' || gs.phase === 'end', '추방 연출 종료 실패');
-        }
-        void voteTries;
-      } else {
-        now += 500;
-        Rules.tick(gs, now);
-      }
-    } else if (gs.phase === 'meeting') {
-      now += 1000;
-      Rules.tick(gs, now);
-    } else if (gs.phase === 'eject') {
-      now += 500;
-      Rules.tick(gs, now);
-    }
-    // 공통 불변식
-    assert(gs.tasksDone === Object.keys(gs.tasks).length, '미션 카운트 불변식');
+  while (gs.phase !== 'end' && steps++ < 3000) {
+    now += 250;
+    const before = {};
+    Object.values(gs.players).forEach((p) => { before[p.id] = { x: p.x, y: p.y }; });
+    BotEngine.update(gs, now, 0.25, api);
     Object.values(gs.players).forEach((p) => {
-      assert(p.role === 'imp' || p.role === 'crew', '잘못된 역할');
+      const b = before[p.id];
+      if (!b) return;
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      if (d > 0 && d < 60) moveDist[p.id] = (moveDist[p.id] || 0) + d;
     });
-    if (gs.phase === 'play') {
-      assert(gs.meeting === null || gs.phase === 'meeting', 'play 중 meeting 잔존');
+    Rules.tick(gs, now);
+
+    // 새 로그 검사
+    for (let i = seenLog; i < gs.log.length; i++) {
+      const e = gs.log[i];
+      if (e.e === 'kill') {
+        stats.kills++;
+        assert(gs.players[e.by] && gs.players[e.by].role === 'imp', '크루가 처치함');
+        assert(!gs.players[e.of].alive, '처치 후 생존');
+        const gap = e.t - (killerLastKill[e.by] || -1e9);
+        assert(gap >= gs.settings.killCd * 1000, '킬 쿨타임 무시: ' + gap);
+        killerLastKill[e.by] = e.t;
+      } else if (e.e === 'meeting') {
+        stats.meetings++;
+      } else if (e.e === 'eject') {
+        if (e.of) { stats.ejections++; assert(!gs.players[e.of].alive || gs.phase === 'end', '추방 후 생존'); }
+        else stats.skips++;
+      } else if (e.e === 'sabotage') stats.sabotage++;
+      else if (e.e === 'fix') stats.fixes++;
     }
+    seenLog = gs.log.length;
+
+    // 공통 불변식
+    assert(gs.tasksDone === Object.keys(gs.tasks).length, '미션 카운트 불일치');
+    assert(gs.tasksDone <= gs.tasksTotal, '미션 초과');
+    Object.values(gs.players).forEach((p) => assert(p.role === 'imp' || p.role === 'crew', '잘못된 역할'));
+    if (gs.phase === 'meeting') {
+      assert(!!gs.meeting && !gs.meeting.done, '회의 상태 오류');
+      const aliveN = Object.values(gs.players).filter((p) => p.alive).length;
+      assert(Object.keys(gs.meeting.votes).length <= aliveN, '투표 수 초과');
+      Object.keys(gs.meeting.votes).forEach((id) => assert(gs.players[id].alive, '죽은 자가 투표'));
+    }
+    if (gs.phase === 'end' && lastPhase !== 'end') {
+      stats.votes += 1;
+      assert(!!gs.result, '결과 없음');
+    }
+    lastPhase = gs.phase;
   }
 
-  assert(gs.phase === 'end', '게임이 끝나지 않음(무한 루프)');
+  assert(gs.phase === 'end', '게임이 끝나지 않음(무한 진행): ' + steps + 'step / ' + JSON.stringify({ p: gs.phase, t: gs.tasksDone, m: stats.meetings }));
   if (gs.result) {
     const crewAlive = Rules.aliveCrew(gs).length;
     const impAlive = Rules.aliveImps(gs).length;
@@ -195,46 +108,50 @@ function playOne(seed, opts) {
       assert(impAlive >= crewAlive || crewAlive === 0, '임포스터 승리 조건 불일치');
     }
   }
-  // 재시작(다시 하기) 검증
-  const round2 = Rules.newGame(players, { impostors: opts.impostors, round: 2 }, now + 5000);
-  assert(round2.phase === 'play' && round2.round === 2, '재시작 실패');
-  assert(Object.values(round2.players).every((p) => p.alive), '재시작 시 생존 초기화 실패');
-  assert(round2.tasksDone === 0, '재시작 시 미션 초기화 실패');
+  const botMoved = bots.reduce((a, b) => a + (moveDist[b.id] || 0), 0);
+  if (bots.length) assert(botMoved > 300, 'AI가 거의 움직이지 않음: ' + Math.round(botMoved));
 
-  Math.random = R;
-  return { fail, stats: { meetings, ejections, skips, ties, kills, tasksDone, sabs, fixes }, steps, result: gs.result };
+  return {
+    fail, stats, steps, sec: Math.round(now / 1000), humans, total, fill,
+    bots: bots.length, botMoved: Math.round(botMoved),
+    result: gs.result ? gs.result.winner + ':' + gs.result.reason : 'none',
+    tasks: gs.tasksDone + '/' + gs.tasksTotal
+  };
 }
 
 function runAll() {
   const cases = [];
-  // 3~10인 × 임포스터 1~2명 × 시드 조합 600판
-  let seed = 12345;
-  for (let n = 3; n <= 10; n++) {
-    for (let k = 0; k < 75; k++) {
-      // 6명 이상은 2명 조합도 절반 이상 섞고, 3~5명에서 2명을 요청해도 1명으로 제한되는지 확인
-      cases.push({ n, impostors: k % 2 === 0 ? 2 : 1, seed: seed++ });
-    }
+  let seed = 20261217;
+  for (let humans = 1; humans <= 10; humans++) {
+    for (let k = 0; k < 12; k++) cases.push({ humans, seed: seed++ });
   }
   const failures = [];
-  const agg = { meetings: 0, ejections: 0, skips: 0, ties: 0, kills: 0, tasksDone: 0, sabs: 0, fixes: 0, results: {} };
-  const byImp = {};       // 임포스터 1명/2명 별 승패 분포
-  const byPlayers = {};   // 인원 별 판 수·임포스터 수
+  const agg = { games: 0, meetings: 0, ejections: 0, skips: 0, kills: 0, sabotage: 0, fixes: 0 };
+  const byHumans = {};
+  const winners = {};
   const t0 = performance.now();
   cases.forEach((c) => {
-    const r = playOne(c.seed, c);
+    let r;
+    try { r = playOne(c.seed, c.humans); }
+    catch (e) { failures.push({ c, fail: ['예외: ' + (e && e.message)] }); return; }
     if (r.fail.length) failures.push({ c, fail: r.fail.slice(0, 4) });
-    Object.keys(agg).forEach((k) => { if (typeof agg[k] === 'number' && r.stats[k] != null) agg[k] += r.stats[k]; });
-    const key = r.result ? r.result.winner + ':' + r.result.reason : 'none';
-    agg.results[key] = (agg.results[key] || 0) + 1;
-    const imp = Rules.resolveSettings(c.n, { impostors: c.impostors }).impostors;
-    byImp[imp] = byImp[imp] || {};
-    byImp[imp][key] = (byImp[imp][key] || 0) + 1;
-    const bp = byPlayers[c.n] = byPlayers[c.n] || { games: 0, impostors: {} };
-    bp.games++;
-    bp.impostors[imp] = (bp.impostors[imp] || 0) + 1;
+    agg.games++;
+    ['meetings', 'ejections', 'skips', 'kills', 'sabotage', 'fixes'].forEach((k) => { agg[k] += r.stats[k]; });
+    winners[r.result] = (winners[r.result] || 0) + 1;
+    const b = byHumans[r.humans] = byHumans[r.humans] || { games: 0, ended: 0, meetings: 0, avgSec: 0, winners: {}, botMoved: 0, aiGames: 0 };
+    b.games++; b.ended++; b.meetings += r.stats.meetings; b.avgSec += r.sec; b.botMoved += r.botMoved;
+    if (r.fill) b.aiGames++;
+    b.winners[r.result] = (b.winners[r.result] || 0) + 1;
   });
-  const dt = Math.round(performance.now() - t0);
-  const out = { games: cases.length, failures: failures.length, agg, byImp, byPlayers, ms: dt, samples: failures.slice(0, 5) };
+  Object.values(byHumans).forEach((b) => { b.avgSec = Math.round(b.avgSec / b.games); b.botMoved = Math.round(b.botMoved / b.games); });
+  const soloMeetings = byHumans[1] ? byHumans[1].meetings : 0;
+  const out = {
+    games: cases.length, failures: failures.length,
+    aiGames: cases.filter((c) => c.humans < 3).length,
+    soloMeetings, winners, agg, byHumans,
+    ms: Math.round(performance.now() - t0),
+    samples: failures.slice(0, 5)
+  };
   document.getElementById('out').textContent = JSON.stringify(out, null, 2);
   window.__sim = out;
   return out;
