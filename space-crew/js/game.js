@@ -89,7 +89,9 @@
     },
 
     /* ---------------- 상태 ---------------- */
-    setState(gs) {
+    setState(state) {
+      // 복사본을 보관해 위상 변화(회의/추방/종료)를 확실히 감지한다
+      const gs = state ? JSON.parse(JSON.stringify(state)) : state;
       const prev = this.gs;
       this.gs = gs;
       const me = gs.players[this.meId];

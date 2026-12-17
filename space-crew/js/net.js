@@ -77,6 +77,7 @@
           settled = true;
           clearTimeout(timer);
           this.client = client;
+          client.options.reconnectPeriod = 3000;   // 연결이 끊기면 자동 재접속
           this._wire(client);
           this.setStatus('connected', { url });
           resolve(client);
@@ -92,7 +93,7 @@
     }
 
     _wire(client) {
-      client.on('close', () => this.setStatus('reconnecting'));
+      client.on('close', () => { this.setStatus('reconnecting'); if (this.client && this.client.options) this.client.options.reconnectPeriod = 3000; });
       client.on('reconnect', () => this.setStatus('reconnecting'));
       client.on('offline', () => this.setStatus('offline'));
       client.on('message', (topic, payload) => {

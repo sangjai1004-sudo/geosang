@@ -262,7 +262,11 @@
       net.onStatus((s, extra) => {
         if (s === 'connected') {
           this.hideConnect();
-          const dot = document.querySelector('.phase-chip');
+          if (this.room && this.screen !== 'entry') {
+            this.sendPresence({ lobby: 1 });
+            if (this.isHost) this.pushLobby(true);
+            this.toast('연결이 복구됐어요');
+          }
         }
         if (s === 'reconnecting' || s === 'offline') {
           this.toast('연결이 불안정해요… 다시 연결 중');
@@ -270,7 +274,7 @@
       });
       net.on('pres/+', (d) => this.onPresence(d));
       net.on('lob', (d) => this.onLobby(d));
-      net.on('g', (d) => this.onGame(d));
+      net.on('g', (d) => { if (this.isHost) return; this.onGame(d); });   // 방장은 자기 상태를 직접 반영
       net.on('ev', (d) => this.onEvent(d));
       net.on('p/+', (d) => { if (d && d.id) Game.onRemote(d); });
       this.net = net;
@@ -347,7 +351,10 @@
         d.players.forEach((p) => {
           if (p.id === this.me.id) return;
           const prev = this.presences.get(p.id);
-          this.presences.set(p.id, Object.assign({}, p, { first: prev ? prev.first : performance.now(), last: performance.now() }));
+          this.presences.set(p.id, Object.assign({}, p, {
+            first: prev ? prev.first : performance.now(),
+            last: prev ? prev.last : performance.now() - 4000
+          }));
         });
         // 사라진 사람 정리
         const ids = new Set(d.players.map((p) => p.id));
@@ -443,12 +450,19 @@
       if (!force && now - this.lastGsePublish < 60) { this.pendingPublish = gs; return; }
       this.lastGsePublish = now;
       gs.now = Date.now();
+      this.pubSeq = (this.pubSeq || 0) + 1;
+      gs.seq = this.pubSeq;
       this.net.publish('g', gs, { qos: 1, retain: true });
+      // 방장도 게스트와 같은 경로로 상태를 반영해야 위상 변화(회의/추방/종료)를 감지한다
+      if (this.isHost && this.gs === gs) {
+        try { this.onGame(JSON.parse(JSON.stringify(gs))); } catch (e) { console.error(e); }
+      }
       if (this.pendingPublish) { const p = this.pendingPublish; this.pendingPublish = null; setTimeout(() => this.publishGame(p, true), 70); }
     },
 
     onGame(gs) {
       if (!gs) return;
+      if (!this.isHost && this.gs && gs.seq && this.gs.seq && gs.seq < this.gs.seq) return; // 순서 뒤바뀐 상태 무시
       if (gs.phase === 'lobby') {
         this.gs = null;
         this.showScreen('lobby');
@@ -459,7 +473,6 @@
       this.clockOffset = (gs.now || Date.now()) - Date.now();
       this.gs = gs;
       if (this.screen !== 'game') this.showScreen('game');
-      Game.gs = gs;
       Game.meId = this.me.id;
       Game.active = true;
       // 새 판이면 역할 안내
@@ -925,11 +938,16 @@
     tickHostLoop() {
       setInterval(() => {
         const now = performance.now();
+        // 내 프레즌스 하트비트 (3초)
+        if (this.net && this.room && now - (this.lastHeart || 0) > 3000) {
+          this.lastHeart = now;
+          this.sendPresence({ lobby: 1 });
+        }
         // 오래된 프레즌스 정리
         let pruned = false;
         [...this.presences.entries()].forEach(([id, p]) => {
           if (id === this.me.id) return;
-          if (now - p.last > 9000) { this.presences.delete(id); pruned = true; }
+          if (now - p.last > 13000) { this.presences.delete(id); pruned = true; }
         });
         if (pruned) {
           if (this.isHost) { this.pushLobby(true); }
@@ -954,7 +972,7 @@
           }
         } else {
           // 방장이 사라졌으면 가장 먼저 들어온 크루가 방장을 이어받는다
-          if (now - this.lastLob > 6500 && this.presences.size > 0) {
+          if (now - this.lastLob > 12000 && this.presences.size > 0 && !this.presences.has(this.hostId)) {
             const list = this.roster();
             if (list.length && list[0].id === this.me.id) {
               this.claimHost();
