@@ -1625,6 +1625,103 @@
     pointer-events: none;
     z-index: 600;
   }
+
+  /* 📢 공지사항 — 자녀 화면 배너 · 공지 목록 · 부모 공지 관리 */
+  .notice-banner {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    color: var(--text);
+    padding: 12px 13px;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--gold-soft) 0%, var(--bg-elevated) 100%);
+    border-color: rgba(201, 138, 30, 0.42);
+  }
+  .notice-banner.pinned { border-color: var(--gold); }
+  .notice-banner:active { transform: scale(0.994); }
+  .notice-banner-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--gold); }
+  .notice-banner-date { margin-left: auto; font-weight: 700; color: var(--text-muted); font-size: 11px; }
+  .notice-new {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .notice-banner-title { font-family: 'Jua', sans-serif; font-size: 15.5px; margin-top: 3px; line-height: 1.35; }
+  .notice-banner-body {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .notice-banner-more { margin-top: 6px; font-size: 11.5px; font-weight: 800; color: var(--accent); }
+  .notice-slot { margin-bottom: 14px; }
+  .notice-slot:empty { display: none; }
+  .child-lock-btn.has-new { border-style: solid; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  .notice-modal { max-width: 380px; max-height: 84vh; display: flex; flex-direction: column; }
+  .notice-list {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 2px 2px 2px 0;
+    margin: 2px 0;
+    min-height: 0;
+  }
+  .notice-item { border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; background: var(--bg); }
+  .notice-item.pinned { border-color: rgba(201, 138, 30, 0.55); background: var(--gold-soft); }
+  .notice-item.focus { border-color: var(--accent); box-shadow: 0 0 0 2.5px rgba(184, 59, 43, 0.13); }
+  .notice-item.seen { background: var(--bg-elevated); }
+  .notice-item-head, .notice-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .notice-chip { font-size: 10.5px; font-weight: 800; color: var(--text-muted); background: var(--bg-subtle); border-radius: 999px; padding: 2px 8px; }
+  .notice-chip.pin { color: var(--gold); background: rgba(201, 138, 30, 0.2); }
+  .notice-date { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+  .notice-item-head .notice-new { margin-left: auto; }
+  .notice-item-title, .notice-row-title { font-family: 'Jua', sans-serif; font-size: 15px; margin-top: 5px; line-height: 1.35; }
+  .notice-item-body { margin-top: 3px; font-size: 13px; white-space: pre-wrap; color: var(--text); }
+  .notice-row-body {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .notice-item-acts, .notice-row-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .notice-form { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .notice-form input[type="text"], .notice-form textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 9px 11px;
+    line-height: 1.45;
+  }
+  .notice-form textarea { min-height: 78px; resize: vertical; }
+  .notice-form input[type="text"]:focus, .notice-form textarea:focus { outline: none; border-color: var(--gold); }
+  .notice-pin-check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+  .notice-pin-check input { width: 17px; height: 17px; accent-color: var(--gold); }
+  .notice-form-acts { display: flex; gap: 7px; flex-wrap: wrap; }
+  .notice-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .notice-row { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: var(--bg); }
+  .notice-row.pinned { border-color: rgba(201, 138, 30, 0.55); background: var(--gold-soft); }
+  .notice-row.editing { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(184, 59, 43, 0.12); }
 </style>
 </head>
 <body>
@@ -1676,8 +1773,12 @@
   <div id="childBar" class="child-bar">
     <div id="childStrip" class="child-strip"></div>
     <button id="childSwitchBtn" class="child-lock-btn" type="button" title="다른 자녀로 전환 · 처음 화면으로">🔄 다른 사람</button>
+    <button id="noticeBtn" class="child-lock-btn" type="button" style="display:none;" title="공지사항 보기">📢 공지</button>
     <button id="childLockBtn" class="child-lock-btn" type="button" style="display:none;" title="이 기기에서 자녀 화면 잠그기">🔓 내 기기 잠금</button>
   </div>
+
+  <!-- 📢 공지 배너 자리 — 모바일에서도 맨 위(캐릭터 카드보다 위)에 보이게 -->
+  <div id="noticeSlot" class="notice-slot"></div>
 
   <div id="mainGrid" class="main-grid">
     <!-- Left Column -->
@@ -1821,6 +1922,19 @@
       <button id="childPinAdminResetBtn" class="btn btn-soft" type="button">초기화</button>
       <button id="childPinAdminCancelBtn" class="btn btn-soft" type="button">취소</button>
       <button id="childPinAdminSaveBtn" class="btn btn-accent" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 📢 공지사항 Modal (자녀: 배너·📢 공지 버튼에서 열림) -->
+<div id="noticeModal" class="modal-backdrop">
+  <div class="modal notice-modal" role="dialog" aria-labelledby="noticeModalTitle">
+    <h3 id="noticeModalTitle">📢 공지사항</h3>
+    <p id="noticeModalSub" style="margin-bottom:10px;">엄마·아빠가 보낸 소식이에요.</p>
+    <div id="noticeModalList" class="notice-list"></div>
+    <div class="modal-actions">
+      <button id="noticeModalReadAllBtn" class="btn btn-soft btn-sm" type="button">모두 확인</button>
+      <button id="noticeModalCloseBtn" class="btn btn-accent" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -2927,6 +3041,525 @@
     return Array.isArray(raw) ? raw.filter(m => m && typeof m === 'object') : [];
   }
   function saveChat(list) { writeKey('gs_family_chat', list.slice(0, 60)); }
+
+  // ===== 📢 공지사항 (부모가 쓰면 자녀 화면에 바로 보인다) =====
+  //  · 공지 목록은 gs_notices 한 칸에 담는다. gs_ 로 시작하니까 기존 동기화(Google Apps Script)가
+  //    자동으로 실어 날라 백엔드를 다시 배포하지 않아도 기기끼리 바로 같아진다.
+  //  · 읽음 표시는 그 기기에서만 기억한다(gsv_ 키는 writeKey 를 거치지 않아 동기화로 나가지 않는다).
+  const NOTICE_KEY = 'gs_notices';
+  const NOTICE_SEEN_PREFIX = 'gsv_notice_seen_';
+  const NOTICE_KEEP_MAX = 20;      // 공지가 무한정 쌓이지 않게 최근 20건만
+  const NOTICE_TITLE_MAX = 40;
+  const NOTICE_BODY_MAX = 400;
+
+  function noticeClean(v, max) {
+    const t = String(v == null ? '' : v)
+      .replace(/\r\n?/g, '\n')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return max ? t.slice(0, max) : t;
+  }
+  function noticeTime(n) {
+    const t = Number(n && (n.updatedAt || n.createdAt));
+    return isFinite(t) && t > 0 ? t : 0;
+  }
+  // 동기화·예전 기록에서 온 값이 깨져 있어도 화면이 멈추지 않게 한 건씩 살펴서 정리한다.
+  function normalizeNotice(raw, fallbackTs) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const title = noticeClean(raw.title, NOTICE_TITLE_MAX);
+    const body = noticeClean(raw.body, NOTICE_BODY_MAX);
+    if (!title && !body) return null;
+    const ts = noticeTime(raw) || Number(fallbackTs) || 0;
+    const id = String(raw.id == null ? '' : raw.id).trim() || `n_${ts}_${Math.random().toString(36).slice(2, 6)}`;
+    return {
+      id,
+      title: title || body.slice(0, NOTICE_TITLE_MAX),
+      body,
+      pinned: !!raw.pinned,
+      createdAt: Number(raw.createdAt) || ts,
+      updatedAt: Number(raw.updatedAt) || Number(raw.createdAt) || ts
+    };
+  }
+  // 📌 중요 공지가 먼저, 같은 무게면 최근에 쓴 공지가 먼저
+  function sortNotices(list) {
+    return (Array.isArray(list) ? list : []).filter(n => n && n.id).slice().sort((a, b) => {
+      if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+      return noticeTime(b) - noticeTime(a);
+    });
+  }
+  function getNotices() {
+    const raw = readKey(NOTICE_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    const seen = {};
+    const out = [];
+    raw.forEach(r => {
+      const n = normalizeNotice(r, 0);
+      if (!n || seen[n.id]) return;
+      seen[n.id] = 1;
+      out.push(n);
+    });
+    return sortNotices(out).slice(0, NOTICE_KEEP_MAX);
+  }
+  function saveNotices(list) {
+    writeKey(NOTICE_KEY, sortNotices(list).slice(0, NOTICE_KEEP_MAX).map(n => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      pinned: !!n.pinned,
+      createdAt: n.createdAt,
+      updatedAt: n.updatedAt
+    })));
+  }
+  function addNotice(rawTitle, rawBody, pinned) {
+    const title = noticeClean(rawTitle, NOTICE_TITLE_MAX);
+    const body = noticeClean(rawBody, NOTICE_BODY_MAX);
+    if (!title) return { ok: false, reason: 'title' };
+    const now = Date.now();
+    const notice = {
+      id: `n_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      title, body, pinned: !!pinned, createdAt: now, updatedAt: now
+    };
+    const list = getNotices();
+    list.unshift(notice);
+    saveNotices(list);
+    return { ok: true, notice };
+  }
+  function updateNotice(id, rawTitle, rawBody, pinned) {
+    const title = noticeClean(rawTitle, NOTICE_TITLE_MAX);
+    const body = noticeClean(rawBody, NOTICE_BODY_MAX);
+    if (!title) return { ok: false, reason: 'title' };
+    const list = getNotices();
+    const target = list.find(n => n.id === id);
+    if (!target) return { ok: false, reason: 'missing' };
+    target.title = title;
+    target.body = body;
+    target.pinned = !!pinned;
+    target.updatedAt = Date.now();
+    saveNotices(list);
+    return { ok: true, notice: target };
+  }
+  // 중요 고정은 내용 수정이 아니므로 updatedAt(수정 시각)은 그대로 둔다.
+  function setNoticePinned(id, pinned) {
+    const list = getNotices();
+    const target = list.find(n => n.id === id);
+    if (!target) return { ok: false, reason: 'missing' };
+    target.pinned = !!pinned;
+    saveNotices(list);
+    return { ok: true, notice: target };
+  }
+  function deleteNotice(id) {
+    const list = getNotices();
+    const next = list.filter(n => n.id !== id);
+    if (next.length === list.length) return { ok: false, reason: 'missing' };
+    saveNotices(next);
+    return { ok: true };
+  }
+  // 📖 이 기기에서 읽은 공지 — 자녀별로 따로 기억한다(형제가 대신 읽어 주지 않게).
+  function noticeSeenStore(childId) {
+    const key = NOTICE_SEEN_PREFIX + String(childId || '');
+    let raw = null;
+    try { raw = JSON.parse(deviceGet(key) || 'null'); } catch (_) { raw = null; }
+    const ids = raw && Array.isArray(raw.ids) ? raw.ids.filter(x => typeof x === 'string' && x) : [];
+    return { key, ids: Array.from(new Set(ids)) };
+  }
+  function noticeSeenIds(childId) { return noticeSeenStore(childId).ids; }
+  function isNoticeSeen(childId, noticeId) { return !!noticeId && noticeSeenIds(childId).indexOf(noticeId) >= 0; }
+  function markNoticeSeen(childId, noticeId) {
+    if (!childId || !noticeId) return false;
+    const st = noticeSeenStore(childId);
+    if (st.ids.indexOf(noticeId) >= 0) return false;
+    st.ids.push(noticeId);
+    deviceSet(st.key, JSON.stringify({ ids: st.ids.slice(-NOTICE_KEEP_MAX * 3), at: Date.now() }));
+    return true;
+  }
+  function markAllNoticesSeen(childId) {
+    if (!childId) return 0;
+    const st = noticeSeenStore(childId);
+    let added = 0;
+    getNotices().forEach(n => {
+      if (st.ids.indexOf(n.id) < 0) { st.ids.push(n.id); added++; }
+    });
+    if (added) deviceSet(st.key, JSON.stringify({ ids: st.ids.slice(-NOTICE_KEEP_MAX * 3), at: Date.now() }));
+    return added;
+  }
+  function unreadNotices(childId) {
+    return getNotices().filter(n => !isNoticeSeen(childId, n.id));
+  }
+  // 배너에 띄울 한 건: 읽지 않은 공지(중요 공지 우선) → 모두 읽었으면 맨 위 공지
+  function noticeHighlight(childId) {
+    const list = getNotices();
+    if (!list.length) return null;
+    const unreadList = list.filter(n => !isNoticeSeen(childId, n.id));
+    return unreadList.length ? unreadList[0] : list[0];
+  }
+  // 입장 팝업은 '읽지 않은 공지'가 있을 때만 — 중요 공지를 먼저 보여 준다.
+  function noticePopupTarget(childId) {
+    const list = getNotices();
+    if (!list.length) return null;
+    const unreadList = list.filter(n => !isNoticeSeen(childId, n.id));
+    return unreadList.length ? unreadList[0] : null;
+  }
+  function noticeDateText(ts) {
+    const t = Number(ts);
+    if (!isFinite(t) || t <= 0) return '';
+    const d = new Date(t);
+    const two = n => String(n).padStart(2, '0');
+    return `${two(d.getMonth() + 1)}.${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  }
+  // 📢 자녀 화면 배너 — 중요 공지(또는 최신 공지) 한 줄 요약, 누르면 전체 목록
+  function buildNoticeBanner(child) {
+    const list = getNotices();
+    if (!list.length || !child) return null;
+    const notice = noticeHighlight(child.id);
+    if (!notice) return null;
+    const unread = unreadNotices(child.id).length;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'card notice-banner' + (notice.pinned ? ' pinned' : '');
+    el.setAttribute('data-notice-id', notice.id);
+    const top = document.createElement('div');
+    top.className = 'notice-banner-top';
+    const label = document.createElement('span');
+    label.textContent = notice.pinned ? '📌 중요 공지' : '📢 공지사항';
+    top.appendChild(label);
+    if (unread > 0) {
+      const nb = document.createElement('span');
+      nb.className = 'notice-new';
+      nb.textContent = `새 공지 ${unread}`;
+      top.appendChild(nb);
+    }
+    const date = document.createElement('span');
+    date.className = 'notice-banner-date';
+    date.textContent = noticeDateText(noticeTime(notice));
+    top.appendChild(date);
+    el.appendChild(top);
+    const title = document.createElement('div');
+    title.className = 'notice-banner-title';
+    title.textContent = notice.title;
+    el.appendChild(title);
+    if (notice.body) {
+      const body = document.createElement('div');
+      body.className = 'notice-banner-body';
+      body.textContent = notice.body;
+      el.appendChild(body);
+    }
+    const more = document.createElement('div');
+    more.className = 'notice-banner-more';
+    more.textContent = unread > 0 ? '읽고 확인하기 ›' : '전체 공지 보기 ›';
+    el.appendChild(more);
+    el.onclick = () => openNoticeModal({ childId: child.id, focusId: unread > 0 ? notice.id : '' });
+    return el;
+  }
+
+  let noticeModalOpts = { childId: '', focusId: '', popup: false };
+  const noticeUnreadSeen = {};   // 자녀 화면에 마지막으로 보인 '안 읽은 공지 수'(새 공지 토스트 판정용)
+  function openNoticeModal(opts) {
+    noticeModalOpts = Object.assign({ childId: selectedChildId, focusId: '', popup: false }, opts || {});
+    if (!noticeModalOpts.childId) noticeModalOpts.childId = selectedChildId;
+    paintNoticeModal();
+    const el = document.getElementById('noticeModal');
+    if (el) el.classList.add('open');
+  }
+  function closeNoticeModal() {
+    const el = document.getElementById('noticeModal');
+    if (el) el.classList.remove('open');
+    noticeModalOpts = { childId: '', focusId: '', popup: false };
+  }
+  function paintNoticeModal() {
+    const listEl = document.getElementById('noticeModalList');
+    if (!listEl) return;
+    const childId = noticeModalOpts.childId || selectedChildId;
+    const list = getNotices();
+    listEl.innerHTML = '';
+    const sub = document.getElementById('noticeModalSub');
+    if (sub) {
+      sub.textContent = noticeModalOpts.popup
+        ? '엄마·아빠가 새 공지를 보냈어요. 확인을 누르면 다시 뜨지 않아요.'
+        : '엄마·아빠가 보낸 소식이에요. 언제든 다시 열어 볼 수 있어요.';
+    }
+    if (!list.length) {
+      const emp = document.createElement('div');
+      emp.className = 'empty-state';
+      emp.textContent = '아직 공지가 없어요.';
+      listEl.appendChild(emp);
+    } else {
+      const ordered = list.slice().sort((a, b) => {
+        if (a.id === noticeModalOpts.focusId) return -1;
+        if (b.id === noticeModalOpts.focusId) return 1;
+        if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        return noticeTime(b) - noticeTime(a);
+      });
+      ordered.forEach(n => listEl.appendChild(buildNoticeItem(n, childId)));
+    }
+    const focusNotice = list.find(n => n.id === noticeModalOpts.focusId) || null;
+    const focusUnread = !!(focusNotice && !isNoticeSeen(childId, focusNotice.id));
+    const primary = document.getElementById('noticeModalCloseBtn');
+    if (primary) {
+      primary.textContent = focusUnread ? '확인 (다시 보지 않기)' : '닫기';
+      primary.onclick = () => {
+        if (focusUnread) {
+          markNoticeSeen(childId, focusNotice.id);
+          showToast('📢 공지를 확인했어요');
+        }
+        closeNoticeModal();
+        render();
+      };
+    }
+    const allBtn = document.getElementById('noticeModalReadAllBtn');
+    if (allBtn) {
+      const unread = list.filter(n => !isNoticeSeen(childId, n.id)).length;
+      allBtn.style.display = unread ? '' : 'none';
+      allBtn.textContent = `모두 확인 (${unread})`;
+      allBtn.onclick = () => {
+        markAllNoticesSeen(childId);
+        noticeModalOpts.focusId = '';
+        paintNoticeModal();
+        render();
+      };
+    }
+  }
+  function buildNoticeItem(n, childId) {
+    const seen = isNoticeSeen(childId, n.id);
+    const item = document.createElement('div');
+    item.className = 'notice-item'
+      + (n.pinned ? ' pinned' : '')
+      + (n.id === noticeModalOpts.focusId ? ' focus' : '')
+      + (seen ? ' seen' : '');
+    item.setAttribute('data-notice-id', n.id);
+    const head = document.createElement('div');
+    head.className = 'notice-item-head';
+    const chip = document.createElement('span');
+    chip.className = 'notice-chip' + (n.pinned ? ' pin' : '');
+    chip.textContent = n.pinned ? '📌 중요' : '📢 공지';
+    head.appendChild(chip);
+    const date = document.createElement('span');
+    date.className = 'notice-date';
+    date.textContent = noticeDateText(noticeTime(n));
+    head.appendChild(date);
+    if (!seen) {
+      const nb = document.createElement('span');
+      nb.className = 'notice-new';
+      nb.textContent = '새 공지';
+      head.appendChild(nb);
+    }
+    item.appendChild(head);
+    const title = document.createElement('div');
+    title.className = 'notice-item-title';
+    title.textContent = n.title;
+    item.appendChild(title);
+    if (n.body) {
+      const body = document.createElement('div');
+      body.className = 'notice-item-body';
+      body.textContent = n.body;
+      item.appendChild(body);
+    }
+    if (!seen) {
+      const acts = document.createElement('div');
+      acts.className = 'notice-item-acts';
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'btn btn-soft btn-sm';
+      okBtn.textContent = '확인';
+      okBtn.onclick = () => {
+        markNoticeSeen(childId, n.id);
+        if (noticeModalOpts.focusId === n.id) noticeModalOpts.focusId = '';
+        paintNoticeModal();
+        render();
+      };
+      acts.appendChild(okBtn);
+      item.appendChild(acts);
+    }
+    return item;
+  }
+  // 자녀가 화면에 들어왔을 때 읽지 않은 공지가 있으면 한 번만 팝업으로 보여 준다(같은 세션에서 반복 금지).
+  const noticePopupShown = {};
+  function maybeShowNoticePopup(child) {
+    if (!child || !child.id) return;
+    if (noticePopupShown[child.id]) return;
+    if (splashEl && !splashEl.classList.contains('hidden')) return;
+    if (!noticePopupTarget(child.id)) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
+    noticePopupShown[child.id] = true;
+    setTimeout(() => {
+      if (document.querySelector('.modal-backdrop.open')) { noticePopupShown[child.id] = false; return; }
+      const target = noticePopupTarget(child.id);
+      if (!target) return;
+      openNoticeModal({ childId: child.id, focusId: target.id, popup: true });
+    }, 300);
+  }
+
+  // 👑 부모: 📢 공지 관리(등록 · 수정 · 삭제 · 중요 고정)
+  let noticeEditingId = '';
+  function buildParentNoticeCard() {
+    const list = getNotices();
+    const card = document.createElement('section');
+    card.className = 'card';
+    const h = document.createElement('h3');
+    h.className = 'section-title';
+    h.appendChild(document.createTextNode('📢 공지 관리'));
+    if (list.length) {
+      const badge = document.createElement('span');
+      badge.className = 'p-count';
+      badge.textContent = String(list.length);
+      h.appendChild(badge);
+    }
+    card.appendChild(h);
+    const hint = document.createElement('div');
+    hint.className = 'finance-note';
+    hint.textContent = '공지를 쓰면 자녀 화면 맨 위 배너와 입장할 때 팝업, 📢 공지 목록에 바로 보여요. 📌 중요 공지는 맨 위에 고정돼요.';
+    card.appendChild(hint);
+
+    const editing = list.find(n => n.id === noticeEditingId) || null;
+    if (noticeEditingId && !editing) noticeEditingId = '';
+
+    const form = document.createElement('div');
+    form.className = 'notice-form';
+    const titleIn = document.createElement('input');
+    titleIn.type = 'text';
+    titleIn.maxLength = NOTICE_TITLE_MAX;
+    titleIn.placeholder = '공지 제목 (예: 이번 주 미션 안내)';
+    titleIn.value = editing ? editing.title : '';
+    titleIn.setAttribute('aria-label', '공지 제목');
+    const bodyIn = document.createElement('textarea');
+    bodyIn.maxLength = NOTICE_BODY_MAX;
+    bodyIn.rows = 3;
+    bodyIn.placeholder = '내용을 적어 주세요 (줄바꿈 그대로 보여요)';
+    bodyIn.value = editing ? editing.body : '';
+    bodyIn.setAttribute('aria-label', '공지 내용');
+    const pinRow = document.createElement('label');
+    pinRow.className = 'notice-pin-check';
+    const pinIn = document.createElement('input');
+    pinIn.type = 'checkbox';
+    pinIn.checked = !!(editing && editing.pinned);
+    const pinTxt = document.createElement('span');
+    pinTxt.textContent = '📌 중요 공지 (맨 위 고정 · 팝업 강조)';
+    pinRow.appendChild(pinIn);
+    pinRow.appendChild(pinTxt);
+
+    const acts = document.createElement('div');
+    acts.className = 'notice-form-acts';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn btn-accent';
+    saveBtn.textContent = editing ? '💾 수정 저장' : '📢 공지 등록';
+    saveBtn.onclick = () => {
+      if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 공지를 쓸 수 있어요'); return; }
+      const t = titleIn.value.trim();
+      if (!t) { showToast('공지 제목을 입력해 주세요'); try { titleIn.focus(); } catch (_) {} return; }
+      const r = editing
+        ? updateNotice(editing.id, t, bodyIn.value, pinIn.checked)
+        : addNotice(t, bodyIn.value, pinIn.checked);
+      if (!r.ok) {
+        showToast(r.reason === 'title' ? '공지 제목을 입력해 주세요' : '공지를 저장하지 못했어요');
+        return;
+      }
+      const wasEditing = !!editing;
+      noticeEditingId = '';
+      render();
+      showToast(wasEditing ? '📢 공지를 수정했어요 · 자녀 화면에 바로 반영돼요' : '📢 공지를 등록했어요 · 자녀 화면에 바로 보여요');
+    };
+    acts.appendChild(saveBtn);
+    if (editing) {
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn btn-soft';
+      cancel.textContent = '수정 취소';
+      cancel.onclick = () => { noticeEditingId = ''; render(); };
+      acts.appendChild(cancel);
+    }
+    form.appendChild(titleIn);
+    form.appendChild(bodyIn);
+    form.appendChild(pinRow);
+    form.appendChild(acts);
+    card.appendChild(form);
+
+    if (!list.length) {
+      const emp = document.createElement('div');
+      emp.className = 'empty-state';
+      emp.textContent = '아직 쓴 공지가 없어요. 위에 제목을 적어 첫 공지를 남겨 보세요.';
+      card.appendChild(emp);
+      return card;
+    }
+
+    const rows = document.createElement('div');
+    rows.className = 'notice-rows';
+    list.forEach(n => {
+      const row = document.createElement('div');
+      row.className = 'notice-row' + (n.pinned ? ' pinned' : '') + (n.id === noticeEditingId ? ' editing' : '');
+      row.setAttribute('data-notice-id', n.id);
+      const head = document.createElement('div');
+      head.className = 'notice-row-head';
+      const chip = document.createElement('span');
+      chip.className = 'notice-chip' + (n.pinned ? ' pin' : '');
+      chip.textContent = n.pinned ? '📌 중요' : '📢 공지';
+      head.appendChild(chip);
+      const date = document.createElement('span');
+      date.className = 'notice-date';
+      const created = noticeDateText(n.createdAt);
+      const updated = noticeDateText(n.updatedAt);
+      date.textContent = (updated && updated !== created) ? `${created} · 수정 ${updated}` : created;
+      head.appendChild(date);
+      row.appendChild(head);
+      const title = document.createElement('div');
+      title.className = 'notice-row-title';
+      title.textContent = n.title;
+      row.appendChild(title);
+      if (n.body) {
+        const body = document.createElement('div');
+        body.className = 'notice-row-body';
+        body.textContent = n.body;
+        row.appendChild(body);
+      }
+      const nacts = document.createElement('div');
+      nacts.className = 'notice-row-acts';
+      const pinB = document.createElement('button');
+      pinB.type = 'button';
+      pinB.className = 'btn btn-soft btn-sm';
+      pinB.textContent = n.pinned ? '📌 고정 해제' : '📌 중요 고정';
+      pinB.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 할 수 있어요'); return; }
+        setNoticePinned(n.id, !n.pinned);
+        render();
+        showToast(n.pinned ? '중요 고정을 풀었어요' : '📌 중요 공지로 고정했어요');
+      };
+      const editB = document.createElement('button');
+      editB.type = 'button';
+      editB.className = 'btn btn-soft btn-sm';
+      editB.textContent = n.id === noticeEditingId ? '수정 중' : '✏️ 수정';
+      editB.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 할 수 있어요'); return; }
+        noticeEditingId = n.id === noticeEditingId ? '' : n.id;
+        render();
+        // 수정을 고르면 바로 위 작성칸으로 올라가 제목을 고칠 수 있게
+        if (noticeEditingId) {
+          const el = document.querySelector('.notice-form input[type="text"]');
+          if (el) { try { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } catch (_) {} }
+        }
+      };
+      const delB = document.createElement('button');
+      delB.type = 'button';
+      delB.className = 'btn btn-soft btn-sm';
+      delB.textContent = '🗑️ 삭제';
+      delB.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 할 수 있어요'); return; }
+        openConfirm('📢 공지 삭제', `[${n.title}] 공지를 삭제할까요?\n자녀 화면의 배너·목록에서도 사라져요.`, () => {
+          deleteNotice(n.id);
+          if (noticeEditingId === n.id) noticeEditingId = '';
+          render();
+          showToast('공지를 삭제했어요');
+        });
+      };
+      nacts.appendChild(pinB);
+      nacts.appendChild(editB);
+      nacts.appendChild(delB);
+      row.appendChild(nacts);
+      rows.appendChild(row);
+    });
+    card.appendChild(rows);
+    return card;
+  }
+
   function getParentPin() { return readKey('gs_parent_pin', '100465'); }
   function getDailyNet(id) { return Number(readKey(`gs_daily_net_${id}_${todayStr()}`, 0)); }
   function saveDailyNet(id, val) { writeKey(`gs_daily_net_${id}_${todayStr()}`, val); }
@@ -3423,6 +4056,32 @@
         showToast('🔒 이 기기에서 잠갔어요. 다시 열려면 4자리 비밀번호가 필요해요');
       };
     }
+    // 📢 공지 버튼 — 자녀 화면 상단에서 언제든 다시 열어 볼 수 있다(읽지 않은 공지는 숫자로)
+    const noticeSlot = document.getElementById('noticeSlot');
+    if (noticeSlot) {
+      noticeSlot.innerHTML = '';
+      if (!isParentMode && !needsPin) {
+        const banner = buildNoticeBanner(activeChild);
+        if (banner) noticeSlot.appendChild(banner);
+      }
+    }
+    const noticeBtn = document.getElementById('noticeBtn');
+    if (noticeBtn) {
+      const noticeOn = !isParentMode && !needsPin;
+      noticeBtn.style.display = noticeOn ? '' : 'none';
+      const unreadCount = noticeOn ? unreadNotices(activeChild.id).length : 0;
+      noticeBtn.textContent = unreadCount > 0 ? `📢 공지 ${unreadCount}` : '📢 공지';
+      noticeBtn.classList.toggle('has-new', unreadCount > 0);
+      noticeBtn.onclick = () => openNoticeModal({ childId: activeChild.id });
+      // 📢 화면을 보고 있는 중에 부모가 새 공지를 올리면 바로 알려 준다(실시간 공지)
+      if (noticeOn) {
+        const prevUnread = noticeUnreadSeen[activeChild.id];
+        if (typeof prevUnread === 'number' && unreadCount > prevUnread) {
+          showToast('📢 새 공지가 도착했어요! 맨 위 배너에서 확인해 보세요');
+        }
+        noticeUnreadSeen[activeChild.id] = unreadCount;
+      }
+    }
 
     // Hero character
     const rank = getRankForExp(profile.exp, activeChild.gender);
@@ -3522,6 +4181,8 @@
       renderChildLock(rightCol, activeChild);
     } else {
       renderChildPanel(rightCol, activeChild, missions, claims, ledger);
+      // 📢 자녀 화면에 들어오면 읽지 않은 공지(중요 공지 우선)를 한 번 팝업으로
+      maybeShowNoticePopup(activeChild);
     }
   }
 
@@ -7515,6 +8176,9 @@ zoo:동물원`;
       inbox.appendChild(row);
     });
     container.appendChild(inbox);
+
+    // ── 1-B. 📢 공지 관리 (자녀 화면 배너·팝업·공지 목록에 바로 반영)
+    container.appendChild(buildParentNoticeCard());
 
     // ── 2. 👨‍👩‍👧‍👦 자녀 현황 요약 (현재 신분 · 자산 · 맡긴 현금 · 금고 · 총합)
     const fam = document.createElement('section');
