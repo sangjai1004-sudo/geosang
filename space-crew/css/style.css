@@ -413,3 +413,19 @@ h1 .grad{background:linear-gradient(100deg,#ff9ecd,#ffd84d 55%,#6ff0c6);-webkit-
 .progress-dots{display:flex;gap:6px}
 .progress-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.2);display:block}
 .progress-dots i.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+
+
+/* ---------- 넓은 화면(PC/태블릿): 휴대폰 크기 컬럼으로 가운데 정렬 ---------- */
+@media (min-width: 560px) {
+  body { background: radial-gradient(circle at 50% 20%, #131a3a 0%, #05070f 60%); }
+  .screen {
+    left: 50%; right: auto; transform: translateX(-50%);
+    width: 430px; max-width: 100%;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 40px 120px rgba(0,0,0,.75);
+    border-radius: 26px; overflow: hidden;
+    top: 50%; bottom: auto; height: min(880px, 96vh); transform: translate(-50%, -50%);
+  }
+  #cv, .overlay { border-radius: 26px; }
+  .overlay { max-width: 430px; left: 50%; transform: translateX(-50%); }
+  .lobby-players { overflow-x: hidden; }
+}
