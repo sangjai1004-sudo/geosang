@@ -972,9 +972,22 @@
             ctx.fill();
           }
           ctx.globalAlpha = 1;
+          // 잔광
+          const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, 70);
+          halo.addColorStop(0, 'rgba(180,220,255,.22)');
+          halo.addColorStop(1, 'rgba(180,220,255,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 7); ctx.fill();
+          // 속도선
+          ctx.strokeStyle = 'rgba(200,225,255,.35)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 5; i++) {
+            const ly2 = cy + (i - 2) * 13;
+            ctx.beginPath(); ctx.moveTo(cx - 40 - i * 16, ly2); ctx.lineTo(cx - 8 - i * 6, ly2); ctx.stroke();
+          }
           ctx.translate(cx, cy);
-          ctx.rotate(Math.sin(k * Math.PI * 2) * 0.35);
-          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * 5.5, 0, 44, 1.55);
+          ctx.rotate(Math.sin(k * Math.PI * 2) * 0.5);   // 우주에서 살짝 흔들리며
+          Crew3D.draw(ctx, info.color || 'red', info.hat || 'none', 'idle', k * 5.5, 0, 30, 1.45);
           ctx.restore();
         }
         if (k < 1) requestAnimationFrame(draw);
