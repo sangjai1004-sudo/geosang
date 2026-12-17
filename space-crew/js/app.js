@@ -972,7 +972,7 @@
           }
         } else {
           // 방장이 사라졌으면 가장 먼저 들어온 크루가 방장을 이어받는다
-          if (now - this.lastLob > 12000 && this.presences.size > 0 && !this.presences.has(this.hostId)) {
+          if (now - this.lastLob > 18000 && this.presences.size > 0 && this.hostId && !this.presences.has(this.hostId)) {
             const list = this.roster();
             if (list.length && list[0].id === this.me.id) {
               this.claimHost();
