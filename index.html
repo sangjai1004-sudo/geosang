@@ -1805,6 +1805,50 @@
   .notice-row { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: var(--bg); }
   .notice-row.pinned { border-color: rgba(201, 138, 30, 0.55); background: var(--gold-soft); }
   .notice-row.editing { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(184, 59, 43, 0.12); }
+
+  /* 💵 주간 기본급 · 실제 현금 환전 */
+  .exchange-box { border-color: rgba(31, 111, 91, 0.32); }
+  .exchange-sum { display: grid; gap: 5px; margin: 0 0 9px; }
+  .exchange-sum-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; padding: 7px 10px; border-radius: 11px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+  }
+  .exchange-sum-row b { font-family: 'JetBrains Mono', monospace; font-weight: 800; text-align: right; }
+  .exchange-sum-row.avail { background: var(--jade-soft); border-color: rgba(31, 111, 91, 0.3); }
+  .exchange-sum-row.avail b { color: var(--jade); }
+  .exchange-state { font-weight: 800; white-space: nowrap; }
+  .exchange-state.pending { color: var(--gold); }
+  .exchange-state.approved { color: var(--jade); }
+  .exchange-state.rejected, .exchange-state.canceled { color: var(--text-muted); }
+  .ex-modal-info { display: flex; flex-direction: column; gap: 5px; margin: 0 0 10px; }
+  .ex-modal-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 11px;
+    padding: 7px 10px; font-size: 12.5px;
+  }
+  .ex-modal-row b { font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .ex-modal-row.avail { background: var(--jade-soft); border-color: rgba(31, 111, 91, 0.3); }
+  .ex-modal-row.avail b { color: var(--jade); }
+  #exchangeModal input { margin-bottom: 8px; }
+  #exchangeModal .bank-quick { margin-bottom: 8px; }
+  .weekly-pay-row { margin-bottom: 8px; }
+  .weekly-pay-row:last-child { margin-bottom: 0; }
+  .weekly-pay-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+  .weekly-pay-top h4 { margin: 0; font-size: 13.5px; font-weight: 800; }
+  .weekly-pay-state {
+    font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid rgba(201, 138, 30, 0.32); background: var(--gold-soft); color: var(--gold);
+    white-space: nowrap;
+  }
+  .weekly-pay-state.paid { border-color: rgba(31, 111, 91, 0.32); background: var(--jade-soft); color: var(--jade); }
+  .weekly-pay-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11.5px; color: var(--text-muted); margin: 2px 0 7px; font-weight: 600; }
+  .weekly-pay-input-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .weekly-pay-input-row input { flex: 1; min-width: 0; padding: 8px 10px; font-weight: 800; text-align: right; }
+  .weekly-pay-btns { display: flex; gap: 6px; align-items: center; }
+  .weekly-pay-btns .btn { flex: 1; }
+  .weekly-pay-btns .btn[disabled] { opacity: 0.72; cursor: default; }
+  .weekly-pay-btns .bank-desc { flex: 1; }
 </style>
 </head>
 <body>
@@ -2018,6 +2062,24 @@
     <div class="modal-actions">
       <button id="noticeModalReadAllBtn" class="btn btn-soft btn-sm" type="button">모두 확인</button>
       <button id="noticeModalCloseBtn" class="btn btn-accent" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 💵 실제 현금 환전 요청 Modal (자녀: 가계부·홈에서 열림) -->
+<div id="exchangeModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-labelledby="exchangeModalTitle">
+    <h3 id="exchangeModalTitle">💵 현금 환전 요청</h3>
+    <p id="exchangeModalDesc">거상 자산을 부모님께 실제 현금으로 바꿔 달라고 신청해요.</p>
+    <div id="exchangeModalInfo" class="ex-modal-info"></div>
+    <input id="exchangeAmountInput" type="number" inputmode="numeric" min="100" step="100" placeholder="환전할 금액 (원)">
+    <div id="exchangeQuick" class="bank-quick"></div>
+    <input id="exchangeMemoInput" type="text" maxlength="30" placeholder="메모 (선택 · 예: 문구점에서 쓸 돈)">
+    <div id="exchangeErr" class="pin-err" style="display:none;"></div>
+    <div class="modal-actions">
+      <button id="exchangeCancelBtn" class="btn btn-soft" type="button">닫기</button>
+      <button id="exchangeSubmitBtn" class="btn btn-accent" type="button">현금 환전 요청</button>
     </div>
   </div>
 </div>
@@ -2948,6 +3010,227 @@
     target.canceledOn = todayStr();
     saveCashReqs(childId, list);
     return { ok: true, amount: Number(target.amount) || 0, type: target.type, memo: target.memo };
+  }
+
+  // ===== 💵 주간 기본급 — 부모가 정해 한 주에 한 번 자녀 거상 자산에 넣어 주는 용돈 =====
+  //  · 신분 녹봉(rankSalary)과 별개다. 부모 관리자 화면에서 자녀별 금액을 정해 둔다.
+  //  · 주차는 한국 시간 기준 월요일~일요일. 같은 주에 이미 지급했으면 기본 지급을 잠그고,
+  //    예외 재지급은 부모 확인을 두 번 거친다.
+  const WEEKLY_PAY_MAX = 1000000;
+  const WEEKLY_PAY_CONFIG_KEY = 'gs_weekly_pay_config';
+  const WEEKLY_PAY_STATE_PREFIX = 'gs_weekly_pay_state_';
+
+  function weeklyPayConfig() {
+    const raw = readKey(WEEKLY_PAY_CONFIG_KEY, null);
+    const out = { amounts: {} };
+    if (raw && typeof raw === 'object' && raw.amounts && typeof raw.amounts === 'object') {
+      Object.keys(raw.amounts).forEach(id => {
+        const n = Math.min(sanitizeWon(raw.amounts[id]), WEEKLY_PAY_MAX);
+        if (id && n > 0) out.amounts[id] = n;
+      });
+    }
+    return out;
+  }
+  function saveWeeklyPayAmount(childId, rawAmount) {
+    if (!childId) return { ok: false, reason: 'missing' };
+    const raw = String(rawAmount == null ? '' : rawAmount).trim();
+    let amount = 0;
+    if (raw !== '' && raw !== '0') {
+      amount = parseWon(raw);
+      if (!amount) return { ok: false, reason: 'amount' };
+      if (amount > WEEKLY_PAY_MAX) return { ok: false, reason: 'too_much', max: WEEKLY_PAY_MAX };
+    }
+    const cfg = weeklyPayConfig();
+    if (amount > 0) cfg.amounts[childId] = amount; else delete cfg.amounts[childId];
+    writeKey(WEEKLY_PAY_CONFIG_KEY, cfg);
+    return { ok: true, amount };
+  }
+  function weeklyPayAmountFor(childId) {
+    return sanitizeWon((weeklyPayConfig().amounts || {})[childId]);
+  }
+  // 🗓️ 한국 시간 날짜 문자열(YYYY-MM-DD)이 속한 주의 월요일을 돌려준다 (월~일 주차)
+  function seoulWeekStart(dateStr) {
+    const s = String(dateStr || todayStr());
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return todayStr();
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    const back = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - back);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  function seoulWeekEnd(weekStart) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(weekStart || ''));
+    if (!m) return '';
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 6));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  function weekRangeText(weekStart) {
+    const a = String(weekStart || ''), b = seoulWeekEnd(weekStart);
+    if (!a || !b) return '';
+    return `${a.slice(5).replace('-', '.')}~${b.slice(5).replace('-', '.')}`;
+  }
+  function getWeeklyPayState(childId) {
+    const raw = readKey(WEEKLY_PAY_STATE_PREFIX + childId, null);
+    const st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    const amount = sanitizeWon(st.amount);
+    return {
+      week: String(st.week || ''),
+      paidOn: String(st.paidOn || ''),
+      amount,
+      count: Math.max(0, Math.floor(Number(st.count) || 0)),
+      total: sanitizeWon(st.total) || amount,
+      ts: Number(st.ts) || 0
+    };
+  }
+  function weeklyPayInfo(childId) {
+    const week = seoulWeekStart(todayStr());
+    const amount = weeklyPayAmountFor(childId);
+    const st = getWeeklyPayState(childId);
+    const paidThisWeek = st.week === week && st.amount > 0;
+    return {
+      week, amount, paidThisWeek,
+      paidAmount: paidThisWeek ? st.amount : 0,
+      paidOn: paidThisWeek ? st.paidOn : '',
+      paidCount: paidThisWeek ? st.count : 0
+    };
+  }
+  function payWeeklyBase(childId, opts) {
+    const force = !!(opts && opts.exception);
+    const child = getChildren().find(c => c.id === childId);
+    if (!child) return { ok: false, reason: 'missing' };
+    const amount = weeklyPayAmountFor(childId);
+    if (!amount) return { ok: false, reason: 'unset' };
+    const week = seoulWeekStart(todayStr());
+    const st = getWeeklyPayState(childId);
+    const already = st.week === week && st.amount > 0;
+    if (already && !force) return { ok: false, reason: 'paid', paidOn: st.paidOn, paidAmount: st.amount };
+    const p = getProfile(childId);
+    p.asset = Number(p.asset || 0) + amount;
+    saveProfile(childId, p);
+    writeKey(WEEKLY_PAY_STATE_PREFIX + childId, already
+      ? { week, paidOn: todayStr(), amount, count: (st.count || 1) + 1, total: (st.total || st.amount) + amount, ts: Date.now() }
+      : { week, paidOn: todayStr(), amount, count: 1, total: amount, ts: Date.now() });
+    const led = getLedger(childId);
+    led.unshift({
+      title: '주간 기본급',
+      note: `부모님이 정한 주간 기본급${already ? ' · 예외 재지급' : ''} · ${todayStr()}`,
+      delta: amount,
+      cat: 'game',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, asset: Number(p.asset || 0), week, exception: already };
+  }
+  // 이번 주 미지급 자녀만 한꺼번에 지급(이미 받은 자녀·금액 미설정 자녀는 건너뛴다)
+  function payWeeklyBaseAll() {
+    const paid = [], skipped = [];
+    getChildren().forEach(ch => {
+      const info = weeklyPayInfo(ch.id);
+      if (!(info.amount > 0)) { skipped.push({ id: ch.id, name: ch.name, reason: 'unset' }); return; }
+      const r = payWeeklyBase(ch.id, {});
+      if (r.ok) paid.push({ id: ch.id, name: ch.name, amount: r.amount });
+      else skipped.push({ id: ch.id, name: ch.name, reason: r.reason });
+    });
+    return { ok: paid.length > 0, paid, skipped, total: paid.reduce((s, x) => s + x.amount, 0) };
+  }
+
+  // ===== 💵 거상 자산 → 실제 현금 환전 요청 =====
+  //  · 부모님께 맡긴 현금(gs_cash)과는 완전히 다른 흐름이다: 거상 자산(asset)을 실제 현금으로 바꿔 달라고 신청한다.
+  //  · 자녀의 신청(pending)만으로는 잔액이 바뀌지 않는다. 부모가 '승인(현금 지급 완료)'할 때 자산이 빠지고
+  //    장부에 `실제 현금 환전 (-X원)`이 남는다. 거절·취소는 잔액 변동이 없다.
+  //  · 대기 중인 신청 금액을 예약분으로 빼고 '환전 가능 금액'을 계산해, 보유 자산을 넘는 중복 신청을 막는다.
+  const EXCHANGE_MIN = 100;
+  const EXCHANGE_UNIT = 100;
+  const EXCHANGE_MAX = 1000000;
+  const EXCHANGE_PENDING_MAX = 3;
+  const EXCHANGE_MEMO_MAX = 30;
+
+  function getExchangeReqs(childId) {
+    const raw = readKey(`gs_exchange_reqs_${childId}`, []);
+    return Array.isArray(raw) ? raw.filter(r => r && typeof r === 'object' && r.id) : [];
+  }
+  function saveExchangeReqs(childId, list) {
+    writeKey(`gs_exchange_reqs_${childId}`, (Array.isArray(list) ? list : []).slice(0, 30));
+  }
+  function exchangePendingTotal(childId) {
+    return getExchangeReqs(childId).filter(r => r.status === 'pending')
+      .reduce((s, r) => s + sanitizeWon(r.amount), 0);
+  }
+  function exchangeAvailable(childId) {
+    const asset = Math.max(0, Math.floor(Number(getProfile(childId).asset || 0)));
+    return Math.max(0, asset - exchangePendingTotal(childId));
+  }
+  function requestExchange(childId, rawAmount, rawMemo) {
+    const child = getChildren().find(c => c.id === childId);
+    if (!child) return { ok: false, reason: 'missing' };
+    const amount = parseWon(rawAmount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    if (amount < EXCHANGE_MIN) return { ok: false, reason: 'min', min: EXCHANGE_MIN };
+    if (amount % EXCHANGE_UNIT !== 0) return { ok: false, reason: 'unit', unit: EXCHANGE_UNIT };
+    if (amount > EXCHANGE_MAX) return { ok: false, reason: 'too_much', max: EXCHANGE_MAX };
+    const memo = String(rawMemo == null ? '' : rawMemo).replace(/\s+/g, ' ').trim().slice(0, EXCHANGE_MEMO_MAX);
+    const list = getExchangeReqs(childId);
+    const pending = list.filter(r => r.status === 'pending');
+    if (pending.length >= EXCHANGE_PENDING_MAX) return { ok: false, reason: 'too_many' };
+    const asset = Math.floor(Number(getProfile(childId).asset || 0));
+    const pendingTotal = pending.reduce((s, r) => s + sanitizeWon(r.amount), 0);
+    const available = Math.max(0, asset - pendingTotal);
+    if (available < EXCHANGE_MIN && pendingTotal <= 0) return { ok: false, reason: 'empty', available: 0, asset, pendingTotal };
+    if (amount > available) return { ok: false, reason: 'over', available, asset, pendingTotal };
+    const now = Date.now();
+    const req = {
+      id: 'x_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      amount, memo, status: 'pending', date: todayStr(), ts: now
+    };
+    list.unshift(req);
+    saveExchangeReqs(childId, list);
+    return { ok: true, id: req.id, amount, memo, available: available - amount };
+  }
+  function approveExchangeRequest(childId, reqId) {
+    const list = getExchangeReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    const amount = parseWon(target.amount);
+    if (!amount) return { ok: false, reason: 'amount' };
+    const p = getProfile(childId);
+    const asset = Math.floor(Number(p.asset || 0));
+    if (asset < amount) return { ok: false, reason: 'insufficient', asset, amount };
+    p.asset = asset - amount;
+    saveProfile(childId, p);
+    target.status = 'approved';
+    target.reviewedOn = todayStr();
+    target.approvedOn = todayStr();
+    saveExchangeReqs(childId, list);
+    const led = getLedger(childId);
+    led.unshift({
+      title: `실제 현금 환전 (-${won(amount)})`,
+      note: (target.memo ? target.memo + ' · ' : '') + `부모님이 실제 현금으로 지급 완료 · ${todayStr()}`,
+      delta: -amount,
+      cat: 'game',
+      date: todayStr(),
+      ts: Date.now()
+    });
+    saveLedger(childId, led);
+    return { ok: true, amount, memo: target.memo || '', asset: Number(p.asset || 0) };
+  }
+  function rejectExchangeRequest(childId, reqId) {
+    const list = getExchangeReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'rejected';
+    target.reviewedOn = todayStr();
+    saveExchangeReqs(childId, list);
+    return { ok: true, amount: Number(target.amount) || 0, memo: target.memo || '' };
+  }
+  function cancelExchangeRequest(childId, reqId) {
+    const list = getExchangeReqs(childId);
+    const target = list.find(r => r.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'canceled';
+    target.canceledOn = todayStr();
+    saveExchangeReqs(childId, list);
+    return { ok: true, amount: Number(target.amount) || 0, memo: target.memo || '' };
   }
 
   // 👨‍👩‍👧 부모가 직접 기록하는 현금 입금·차감 (신청 없이 바로 반영)
@@ -4101,7 +4384,8 @@
     let selectedPill = null;
     children.forEach(ch => {
       const pendingCount = getClaims(ch.id).filter(x => x.status === 'pending').length
-        + getCashReqs(ch.id).filter(x => x.status === 'pending').length;
+        + getCashReqs(ch.id).filter(x => x.status === 'pending').length
+        + getExchangeReqs(ch.id).filter(x => x.status === 'pending').length;
       const locked = !isParentMode && childNeedsPin(ch.id, false);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -4255,9 +4539,13 @@
       if (el) el.onclick = openLedger;
     });
     document.getElementById('salaryAmount').textContent = won(totalExpected);
+    const wpInfo = weeklyPayInfo(activeChild.id);
     document.getElementById('financeNote').textContent =
       `신분 녹봉 ${won(baseMonth)}`
       + (bonus > 0 ? ` + 이전 보너스 ${won(bonus)}` : '')
+      + (wpInfo.amount > 0
+        ? ` · 주간 기본급 ${won(wpInfo.paidThisWeek ? wpInfo.paidAmount : wpInfo.amount)} ${wpInfo.paidThisWeek ? '수령 완료' : '예정'}`
+        : '')
       + ` · 세율 ${settings.taxRate}% (예상 세금 ${won(estTax)} · 거상 자산 기준)`
       + (vaultNow + cashNow > 0 ? ' · 금고·맡긴 현금은 세금 제외' : '');
 
@@ -4670,11 +4958,30 @@
 
     const note = document.createElement('div');
     note.className = 'finance-note';
-    note.textContent = '거상 자산에만 주간 세금이 매겨져요. 부모님께 맡긴 현금과 금고는 게임 돈과 따로 관리돼요.';
+    note.textContent = '거상 자산에만 주간 세금이 매겨져요. 부모님께 맡긴 현금과 금고는 게임 돈과 따로 관리돼요. 거상 자산은 실제 현금 환전을 신청할 수도 있어요.';
     sumCard.appendChild(note);
+
+    const wpLedger = weeklyPayInfo(childId);
+    const wpLine = document.createElement('div');
+    wpLine.className = 'exchange-sum-row' + (wpLedger.paidThisWeek ? ' avail' : '');
+    wpLine.style.marginTop = '8px';
+    const wpK = document.createElement('span');
+    wpK.textContent = '💵 주간 기본급';
+    const wpV = document.createElement('b');
+    wpV.textContent = wpLedger.amount > 0
+      ? (wpLedger.paidThisWeek
+        ? `${won(wpLedger.paidAmount)} 수령 완료 (${String(wpLedger.paidOn).slice(5)})`
+        : `${won(wpLedger.amount)} 이번 주 예정`)
+      : '미설정';
+    wpLine.appendChild(wpK);
+    wpLine.appendChild(wpV);
+    sumCard.appendChild(wpLine);
     container.appendChild(sumCard);
 
-    // 2) 부모님 은행 — 현금 맡기기·꺼내기 / 금고 예치·출금
+    // 2) 💵 실제 현금 환전 — 거상 자산을 부모님께 실제 현금으로 바꿔 달라고 신청
+    container.appendChild(buildExchangeCard(activeChild, asset));
+
+    // 3) 부모님 은행 — 현금 맡기기·꺼내기 / 금고 예치·출금
     container.appendChild(buildBankCard(activeChild, asset, cash, vault));
 
     // 3) 내역 — 분류 배지 + 필터
@@ -4992,6 +5299,217 @@
     return card;
   }
 
+  // 💵 실제 현금 환전 카드 — 가계부 화면에서 눈에 잘 띄는 자리 (요약 바로 아래)
+  function buildExchangeCard(activeChild, asset) {
+    const childId = activeChild.id;
+    const card = document.createElement('section');
+    card.className = 'card exchange-card';
+    const h = document.createElement('h3');
+    h.className = 'section-title';
+    h.textContent = '💵 실제 현금 환전';
+    card.appendChild(h);
+
+    const box = document.createElement('div');
+    box.className = 'bank-box exchange-box';
+    const desc = document.createElement('div');
+    desc.className = 'bank-desc';
+    desc.textContent = '거상 자산을 부모님께 실제 현금으로 바꿔 달라고 신청해요. 부모님이 승인(현금 지급 완료)하면 거상 자산에서 빠지고 실제 현금으로 받아요. 부모님께 맡긴 현금과는 다른 흐름이에요.';
+    box.appendChild(desc);
+
+    const reqs = getExchangeReqs(childId);
+    const pending = reqs.filter(r => r.status === 'pending');
+    const pendingTotal = pending.reduce((s, r) => s + sanitizeWon(r.amount), 0);
+    const available = Math.max(0, Math.floor(Number(asset || 0)) - pendingTotal);
+
+    const sum = document.createElement('div');
+    sum.className = 'exchange-sum';
+    const addSum = (k, v, cls) => {
+      const row = document.createElement('div');
+      row.className = 'exchange-sum-row' + (cls ? ' ' + cls : '');
+      const a = document.createElement('span');
+      a.textContent = k;
+      const b = document.createElement('b');
+      b.textContent = v;
+      row.appendChild(a);
+      row.appendChild(b);
+      sum.appendChild(row);
+    };
+    addSum('보유 거상 자산', won(asset));
+    if (pendingTotal > 0) addSum('대기 중인 환전 신청', '-' + won(pendingTotal));
+    addSum('지금 환전 신청 가능', won(available), available >= EXCHANGE_MIN ? 'avail' : '');
+    box.appendChild(sum);
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.id = 'exchangeOpenBtn';
+    openBtn.className = 'btn btn-primary';
+    openBtn.style.width = '100%';
+    openBtn.textContent = '💵 현금 환전 요청';
+    openBtn.onclick = () => openExchangeModal(activeChild);
+    box.appendChild(openBtn);
+
+    if (reqs.length > 0) {
+      const listH = document.createElement('div');
+      listH.className = 'stat-k';
+      listH.style.margin = '11px 0 2px';
+      listH.textContent = '내 환전 신청 내역';
+      box.appendChild(listH);
+      reqs.slice(0, 4).forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'bank-req exchange-req';
+        const left = document.createElement('div');
+        left.style.minWidth = '0';
+        const t = document.createElement('div');
+        t.style.fontWeight = '700';
+        t.textContent = `현금 환전 · ${r.memo ? r.memo + ' ' : ''}${won(r.amount)}`;
+        const m = document.createElement('div');
+        m.className = 'log-meta';
+        const stText = r.status === 'approved' ? '승인 완료 (현금 지급)'
+          : r.status === 'rejected' ? '거절됨 (자산 변동 없음)'
+            : r.status === 'canceled' ? '내가 취소함' : '부모님 확인 중';
+        m.textContent = `${noticeDateText(r.ts) || r.date} · ${stText}`;
+        left.appendChild(t);
+        left.appendChild(m);
+
+        const rightWrap = document.createElement('div');
+        rightWrap.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;';
+        const right = document.createElement('strong');
+        right.className = 'exchange-state ' + (r.status || 'pending');
+        right.style.fontSize = '12px';
+        right.textContent = r.status === 'approved' ? '완료' : r.status === 'rejected' ? '거절' : r.status === 'canceled' ? '취소' : '대기';
+        rightWrap.appendChild(right);
+        if (r.status === 'pending') {
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn btn-soft btn-sm exchange-cancel-btn';
+          cancelBtn.style.fontSize = '10.5px';
+          cancelBtn.style.minHeight = '34px';
+          cancelBtn.style.padding = '4px 8px';
+          cancelBtn.textContent = '↩️ 신청 취소';
+          cancelBtn.onclick = () => {
+            openConfirm(
+              '환전 신청 취소',
+              `부모님이 아직 확인하지 않은 환전 신청이에요.\n[현금 환전 ${won(r.amount)}${r.memo ? ' · ' + r.memo : ''}] 신청을 취소할까요?`,
+              () => {
+                const res = cancelExchangeRequest(childId, r.id);
+                render();
+                showToast(res.ok ? '↩️ 현금 환전 신청을 취소했어요' : '이미 처리된 신청은 취소할 수 없어요');
+              }
+            );
+          };
+          rightWrap.appendChild(cancelBtn);
+        }
+        row.appendChild(left);
+        row.appendChild(rightWrap);
+        box.appendChild(row);
+      });
+    }
+    card.appendChild(box);
+    return card;
+  }
+
+  // 💵 현금 환전 요청 모달 — 자녀가 보유 거상 자산 안에서 환전 금액·메모를 넣어 신청한다
+  let exchangeModalTarget = null;
+  function openExchangeModal(child) {
+    if (!child || !child.id) return;
+    exchangeModalTarget = child;
+    const asset = Math.max(0, Math.floor(Number(getProfile(child.id).asset || 0)));
+    const pendingTotal = exchangePendingTotal(child.id);
+    const available = Math.max(0, asset - pendingTotal);
+
+    document.getElementById('exchangeModalTitle').textContent = `💵 ${child.name} 현금 환전 요청`;
+    document.getElementById('exchangeModalDesc').textContent =
+      '거상 자산을 부모님께 실제 현금으로 바꿔 달라고 신청해요. 부모님이 승인하고 현금을 주시면 거상 자산에서 빠져요.';
+
+    const info = document.getElementById('exchangeModalInfo');
+    info.innerHTML = '';
+    const addRow = (k, v, cls) => {
+      const row = document.createElement('div');
+      row.className = 'ex-modal-row' + (cls ? ' ' + cls : '');
+      const a = document.createElement('span');
+      a.textContent = k;
+      const b = document.createElement('b');
+      b.textContent = v;
+      row.appendChild(a);
+      row.appendChild(b);
+      info.appendChild(row);
+    };
+    addRow('보유 거상 자산', won(asset));
+    if (pendingTotal > 0) addRow('대기 중인 환전 신청', '-' + won(pendingTotal));
+    addRow('지금 신청 가능', won(available), available >= EXCHANGE_MIN ? 'avail' : '');
+
+    const amountIn = document.getElementById('exchangeAmountInput');
+    const memoIn = document.getElementById('exchangeMemoInput');
+    const errEl = document.getElementById('exchangeErr');
+    amountIn.value = '';
+    memoIn.value = '';
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+
+    const quick = document.getElementById('exchangeQuick');
+    quick.innerHTML = '';
+    const maxUnit = Math.floor(available / EXCHANGE_UNIT) * EXCHANGE_UNIT;
+    const quickVals = [500, 1000, 2000].filter(v => v <= maxUnit);
+    if (maxUnit >= EXCHANGE_MIN && quickVals.indexOf(maxUnit) < 0) quickVals.push(maxUnit);
+    quickVals.forEach(v => {
+      const qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'btn btn-sm btn-soft exchange-quick-btn';
+      qb.textContent = (v === maxUnit && v !== 500 && v !== 1000 && v !== 2000) ? `가능 금액 ${won(v)}` : won(v);
+      qb.onclick = () => { amountIn.value = String(v); errEl.style.display = 'none'; };
+      quick.appendChild(qb);
+    });
+    if (quickVals.length === 0) {
+      const none = document.createElement('div');
+      none.className = 'bank-desc';
+      none.style.margin = '0';
+      none.textContent = '지금은 환전 신청할 수 있는 금액이 없어요 (최소 100원부터, 100원 단위).';
+      quick.appendChild(none);
+    }
+
+    document.getElementById('exchangeModal').classList.add('open');
+    setTimeout(() => { try { amountIn.focus(); } catch (_) {} }, 70);
+  }
+  function closeExchangeModal() {
+    document.getElementById('exchangeModal').classList.remove('open');
+  }
+  function exchangeErrorText(res) {
+    if (res.reason === 'amount') return '환전할 금액을 1원 이상 숫자로 입력해 주세요.';
+    if (res.reason === 'min') return `최소 ${won(res.min)}부터 환전 신청할 수 있어요.`;
+    if (res.reason === 'unit') return `${won(res.unit)} 단위로 입력해 주세요 (예: 500원, 1,000원).`;
+    if (res.reason === 'too_much') return `한 번에 ${won(res.max)}까지 신청할 수 있어요.`;
+    if (res.reason === 'too_many') return `부모님 확인을 기다리는 신청이 ${EXCHANGE_PENDING_MAX}건이에요. 처리된 뒤 다시 신청해 주세요.`;
+    if (res.reason === 'empty') return '지금은 환전 신청할 수 있는 금액이 없어요.';
+    if (res.reason === 'over') {
+      return `환전 가능 금액 ${won(res.available)}을 넘을 수 없어요.`
+        + (res.pendingTotal > 0 ? ` (보유 자산 ${won(res.asset)} − 대기 중인 신청 ${won(res.pendingTotal)})` : ` (보유 자산 ${won(res.asset)})`);
+    }
+    return '환전을 신청하지 못했어요.';
+  }
+  function submitExchangeRequest() {
+    const child = exchangeModalTarget;
+    if (!child) return;
+    const amountIn = document.getElementById('exchangeAmountInput');
+    const memoIn = document.getElementById('exchangeMemoInput');
+    const errEl = document.getElementById('exchangeErr');
+    const res = requestExchange(child.id, amountIn.value, memoIn.value);
+    if (!res.ok) {
+      errEl.textContent = exchangeErrorText(res);
+      errEl.style.display = 'block';
+      return;
+    }
+    closeExchangeModal();
+    render();
+    burstCelebration(false);
+    showToast(`💵 ${child.name} 현금 환전 ${won(res.amount)} 신청 완료! 부모님 확인을 기다려요`);
+  }
+  document.getElementById('exchangeCancelBtn').onclick = closeExchangeModal;
+  document.getElementById('exchangeSubmitBtn').onclick = submitExchangeRequest;
+  document.getElementById('exchangeAmountInput').onkeydown = (e) => { if (e.key === 'Enter') submitExchangeRequest(); };
+  document.getElementById('exchangeModal').addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'exchangeModal') closeExchangeModal();
+  });
+
   function renderChildPanel(container, activeChild, missions, claims, ledger) {
     // 🧭 자녀 모드 메뉴 — 모바일 3열 × 2줄 타일 (같은 동작을 두 곳에 두지 않는다)
     const MENU = [
@@ -5043,11 +5561,21 @@
       const vaultNow = getVault(activeChild.id);
       const cashNow = getCash(activeChild.id);
       const waitDep = getCashReqs(activeChild.id).filter(r => r.status === 'pending').length;
+      const waitEx = getExchangeReqs(activeChild.id).filter(r => r.status === 'pending').length;
+      const wpHome = weeklyPayInfo(activeChild.id);
       addChip(`📜 오늘 미션 ${doneToday}/${dailyMissions.length} 완료`, allDone ? 'done' : '');
       if (waitToday > 0) addChip(`⏳ 승인 대기 ${waitToday}건`);
       addChip(`💵 맡긴 현금 ${won(cashNow)}`);
       addChip(`🏦 금고 ${won(vaultNow)}`);
+      if (wpHome.amount > 0) {
+        addChip(wpHome.paidThisWeek
+          ? `✅ 주간 기본급 ${won(wpHome.paidAmount)} 수령`
+          : `💵 주간 기본급 ${won(wpHome.amount)} 예정`, wpHome.paidThisWeek ? 'done' : '');
+      } else {
+        addChip('💵 주간 기본급 미설정');
+      }
       if (waitDep > 0) addChip(`💵 부모님 확인 중 ${waitDep}건`);
+      if (waitEx > 0) addChip(`💵 환전 확인 중 ${waitEx}건`);
       strip.appendChild(chips);
 
       const bankBtn = document.createElement('button');
@@ -5060,6 +5588,15 @@
         render();
       };
       strip.appendChild(bankBtn);
+
+      // 💵 실제 현금 환전 요청 — 홈에서 바로 모달을 연다
+      const exchBtn = document.createElement('button');
+      exchBtn.type = 'button';
+      exchBtn.id = 'exchangeHomeBtn';
+      exchBtn.className = 'home-link';
+      exchBtn.textContent = '💵 현금 환전 요청';
+      exchBtn.onclick = () => openExchangeModal(activeChild);
+      strip.appendChild(exchBtn);
 
       // 🔒 내 비밀번호: 자녀 본인도 언제든 4자리 PIN 을 정하거나 바꿀 수 있다.
       const myPinBtn = document.createElement('button');
@@ -8085,6 +8622,207 @@ zoo:동물원`;
     return sec;
   }
 
+  // 💵 주간 기본급 카드 — 자녀별 금액 설정·저장, 주 1회 지급, 지급 완료 잠금, 예외 재지급(2중 확인)
+  function buildParentWeeklyPayCard(children) {
+    const card = document.createElement('section');
+    card.className = 'card weekly-pay-card';
+    const h = document.createElement('h3');
+    h.className = 'section-title';
+    h.textContent = '💵 주간 기본급';
+    card.appendChild(h);
+
+    const weekNow = seoulWeekStart(todayStr());
+    const note = document.createElement('div');
+    note.className = 'finance-note';
+    note.style.marginBottom = '10px';
+    note.textContent = `이번 주(${weekRangeText(weekNow)}) 자녀별 기본급을 정해 한 번에 넣어 줘요. 신분 녹봉과 별도이고, 같은 주에는 한 번만 지급돼요(예외 재지급은 확인 2번).`;
+    card.appendChild(note);
+
+    const targets = children.filter(ch => {
+      const info = weeklyPayInfo(ch.id);
+      return info.amount > 0 && !info.paidThisWeek;
+    });
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.id = 'weeklyPayAllBtn';
+    allBtn.className = targets.length ? 'btn btn-primary' : 'btn btn-soft';
+    allBtn.style.width = '100%';
+    allBtn.style.marginBottom = '10px';
+    if (targets.length > 0) {
+      const totalAll = targets.reduce((s, ch) => s + weeklyPayAmountFor(ch.id), 0);
+      allBtn.textContent = `💸 이번 주 미지급 ${targets.length}명 일괄 지급 (${won(totalAll)})`;
+      allBtn.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
+        const fresh = getChildren().filter(ch => {
+          const info = weeklyPayInfo(ch.id);
+          return info.amount > 0 && !info.paidThisWeek;
+        });
+        if (fresh.length === 0) { render(); showToast('이번 주 일괄 지급할 자녀가 없어요'); return; }
+        const lines = fresh.map(ch => `· ${ch.name} ${won(weeklyPayAmountFor(ch.id))}`).join('\n');
+        const sum = fresh.reduce((s, ch) => s + weeklyPayAmountFor(ch.id), 0);
+        openConfirm(
+          '💵 주간 기본급 일괄 지급',
+          `${fresh.length}명에게 이번 주(${weekRangeText(seoulWeekStart(todayStr()))}) 기본급을 한꺼번에 넣을까요?\n${lines}\n합계 ${won(sum)} · 이미 지급한 자녀는 건너뛰어요.`,
+          () => {
+            const r = payWeeklyBaseAll();
+            render();
+            if (r.ok) showToast(`💵 ${r.paid.length}명 주간 기본급 지급 완료 (${won(r.total)})`);
+            else showToast('지급할 자녀가 없어요');
+          }
+        );
+      };
+    } else {
+      const anySet = children.some(ch => weeklyPayAmountFor(ch.id) > 0);
+      allBtn.disabled = true;
+      allBtn.style.opacity = '0.72';
+      allBtn.textContent = anySet ? '✅ 이번 주 일괄 지급 완료' : '💵 주간 기본급 금액을 먼저 정해 주세요';
+    }
+    card.appendChild(allBtn);
+
+    children.forEach(ch => {
+      const info = weeklyPayInfo(ch.id);
+      const asset = Math.floor(Number(getProfile(ch.id).asset || 0));
+      const row = document.createElement('div');
+      row.className = 'bank-box weekly-pay-row';
+      row.dataset.child = ch.id;
+
+      const top = document.createElement('div');
+      top.className = 'weekly-pay-top';
+      const nm = document.createElement('h4');
+      nm.textContent = `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
+      const badge = document.createElement('span');
+      badge.className = 'weekly-pay-state' + (info.paidThisWeek ? ' paid' : '');
+      badge.textContent = info.paidThisWeek
+        ? `✅ 이번 주 지급 완료 (${String(info.paidOn).slice(5)} · ${won(info.paidAmount)})`
+        : (info.amount > 0 ? '이번 주 미지급' : '금액 미설정');
+      top.appendChild(nm);
+      top.appendChild(badge);
+      row.appendChild(top);
+
+      const meta = document.createElement('div');
+      meta.className = 'weekly-pay-meta';
+      meta.textContent = `🪙 거상 자산 ${won(asset)} · 예정 기본급 ${info.amount > 0 ? won(info.amount) : '0원'}`;
+      row.appendChild(meta);
+
+      const inRow = document.createElement('div');
+      inRow.className = 'weekly-pay-input-row';
+      const amtIn = document.createElement('input');
+      amtIn.type = 'number';
+      amtIn.inputMode = 'numeric';
+      amtIn.min = '0';
+      amtIn.step = '100';
+      amtIn.placeholder = '주간 기본급 (원)';
+      amtIn.className = 'weekly-pay-input';
+      amtIn.value = info.amount > 0 ? String(info.amount) : '';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn btn-soft btn-sm weekly-pay-save';
+      saveBtn.textContent = '금액 저장';
+      saveBtn.onclick = () => {
+        if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 설정할 수 있어요'); return; }
+        const r = saveWeeklyPayAmount(ch.id, amtIn.value);
+        if (!r.ok) {
+          showToast(r.reason === 'too_much' ? `주간 기본급은 최대 ${won(r.max)}까지 정할 수 있어요` : '0원 이상 숫자로 입력해 주세요');
+          return;
+        }
+        render();
+        showToast(r.amount > 0
+          ? `💵 ${ch.name} 주간 기본급을 ${won(r.amount)}으로 저장했어요`
+          : `💵 ${ch.name} 주간 기본급을 해제했어요 (0원)`);
+      };
+      inRow.appendChild(amtIn);
+      inRow.appendChild(saveBtn);
+      row.appendChild(inRow);
+
+      const quick = document.createElement('div');
+      quick.className = 'bank-quick';
+      [1000, 2000, 5000, 10000].forEach(a => {
+        const qb = document.createElement('button');
+        qb.type = 'button';
+        qb.className = 'btn btn-sm btn-soft weekly-pay-quick';
+        qb.textContent = won(a);
+        qb.onclick = () => { amtIn.value = String(a); };
+        quick.appendChild(qb);
+      });
+      row.appendChild(quick);
+
+      const btns = document.createElement('div');
+      btns.className = 'weekly-pay-btns';
+      if (info.paidThisWeek) {
+        const doneB = document.createElement('button');
+        doneB.type = 'button';
+        doneB.className = 'btn btn-soft btn-sm weekly-pay-done';
+        doneB.disabled = true;
+        doneB.textContent = '✅ 이번 주 지급 완료';
+        btns.appendChild(doneB);
+        if (info.amount > 0) {
+          const againB = document.createElement('button');
+          againB.type = 'button';
+          againB.className = 'btn btn-soft btn-sm weekly-pay-exception';
+          againB.textContent = `🔁 예외 재지급 (${won(info.amount)})`;
+          againB.onclick = () => {
+            if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
+            const cur = weeklyPayInfo(ch.id);
+            if (!(cur.amount > 0)) { showToast('기본급 금액을 먼저 저장해 주세요'); return; }
+            openConfirm(
+              '🔁 주간 기본급 예외 재지급',
+              `${ch.name}에게 이번 주 기본급을 이미 지급했어요 (${cur.paidOn} · ${won(cur.paidAmount)}).\n그래도 ${won(cur.amount)}을 한 번 더 넣을까요?`,
+              () => {
+                openConfirm(
+                  '정말 한 번 더 지급할까요?',
+                  `보통은 주 1회만 지급해요. 이대로 지급하면 이번 주 기본급이 두 번 들어가요.\n지급 금액: ${won(weeklyPayAmountFor(ch.id))}`,
+                  () => {
+                    const res = payWeeklyBase(ch.id, { exception: true });
+                    if (!res.ok) { showToast(res.reason === 'unset' ? '기본급 금액을 먼저 저장해 주세요' : '지급하지 못했어요'); render(); return; }
+                    render();
+                    showToast(`🔁 ${ch.name} 주간 기본급 ${won(res.amount)} 예외 재지급! 거상 자산 ${won(res.asset)}`);
+                  }
+                );
+              }
+            );
+          };
+          btns.appendChild(againB);
+        }
+      } else if (info.amount > 0) {
+        const payB = document.createElement('button');
+        payB.type = 'button';
+        payB.className = 'btn btn-primary btn-sm weekly-pay-now';
+        payB.textContent = `💸 주간 기본급 ${won(info.amount)} 지급`;
+        payB.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
+          const cur = weeklyPayInfo(ch.id);
+          if (!(cur.amount > 0)) { showToast('기본급 금액을 먼저 저장해 주세요'); render(); return; }
+          if (cur.paidThisWeek) { showToast('이번 주에는 이미 지급했어요'); render(); return; }
+          openConfirm(
+            '💵 주간 기본급 지급',
+            `${ch.name}에게 이번 주(${weekRangeText(cur.week)}) 기본급 ${won(cur.amount)}을 거상 자산에 넣어 줄까요?\n같은 주에는 한 번만 지급돼요.`,
+            () => {
+              const res = payWeeklyBase(ch.id, {});
+              if (!res.ok) {
+                showToast(res.reason === 'paid' ? '이번 주에는 이미 지급했어요' : res.reason === 'unset' ? '기본급 금액을 먼저 저장해 주세요' : '지급하지 못했어요');
+                render();
+                return;
+              }
+              render();
+              burstCelebration(false);
+              showToast(`💵 ${ch.name} 주간 기본급 ${won(res.amount)} 지급! 거상 자산 ${won(res.asset)}`);
+            }
+          );
+        };
+        btns.appendChild(payB);
+      } else {
+        const hint = document.createElement('div');
+        hint.className = 'bank-desc';
+        hint.style.margin = '0';
+        hint.textContent = '금액을 입력하고 [금액 저장]을 누르면 지급 버튼이 열려요.';
+        btns.appendChild(hint);
+      }
+      row.appendChild(btns);
+      card.appendChild(row);
+    });
+    return card;
+  }
+
   function renderParentConsole(container, settings, children, activeChild, profile, missions, rank) {
     const whoName = ch => `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
     const money = n => won(Math.floor(Number(n) || 0));
@@ -8120,12 +8858,13 @@ zoo:동물원`;
     head.appendChild(lockB);
     container.appendChild(head);
 
-    // ── 모으기: 승인 대기 (미션 · 칭찬 · 현금)
+    // ── 모으기: 승인 대기 (미션 · 칭찬 · 현금 · 현금 환전)
     const items = [];
     children.forEach(ch => {
       getClaims(ch.id).filter(c => c.status === 'pending').forEach(c => items.push({ ch, kind: 'mission', c }));
       readKey(`gs_bonus_req_${ch.id}`, []).filter(r => r && r.status === 'pending').forEach(r => items.push({ ch, kind: 'bonus', r }));
       getCashReqs(ch.id).filter(r => r.status === 'pending').forEach(r => items.push({ ch, kind: 'cash', r }));
+      getExchangeReqs(ch.id).filter(r => r.status === 'pending').forEach(r => items.push({ ch, kind: 'exchange', r }));
     });
 
     // ── 1. 🔔 승인 대기함
@@ -8295,7 +9034,7 @@ zoo:동물원`;
         ctrl.appendChild(ok);
         ctrl.appendChild(hold);
         acts.appendChild(ctrl);
-      } else {
+      } else if (it.kind === 'cash') {
         const r = it.r;
         const isOut = r.type === 'out';
         title.textContent = `${isOut ? '💵 현금 꺼내기' : '💰 현금 맡기기'} · ${ch.name}`;
@@ -8328,6 +9067,51 @@ zoo:동물원`;
         };
         acts.appendChild(ok);
         acts.appendChild(no);
+      } else {
+        // 💵 현금 환전 요청 — 승인하면 거상 자산이 바로 차감되고 실제 현금을 지급한 것으로 기록한다
+        const r = it.r;
+        const chAsset = Math.floor(Number(getProfile(ch.id).asset || 0));
+        row.classList.add('col');
+        title.textContent = `💵 현금 환전 요청 · ${ch.name}`;
+        meta.textContent = `요청 ${won(r.amount)} · 보유 거상 자산 ${won(chAsset)}`
+          + (r.memo ? ` · 메모: ${r.memo}` : '')
+          + ` · ${noticeDateText(r.ts) || r.date}`;
+        acts.style.width = '100%';
+        const ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'btn btn-primary btn-sm exchange-approve-btn';
+        ok.style.flex = '1';
+        ok.textContent = '승인(현금 지급 완료)';
+        ok.onclick = () => {
+          if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 승인할 수 있어요'); return; }
+          const res = approveExchangeRequest(ch.id, r.id);
+          if (!res.ok) {
+            if (res.reason === 'insufficient') {
+              render();
+              showToast(`${ch.name} 거상 자산이 부족해 승인할 수 없어요 (현재 ${won(res.asset)} · 요청 ${won(res.amount)})`);
+            } else {
+              showToast('승인하지 못했어요');
+            }
+            return;
+          }
+          render();
+          burstCelebration(false);
+          showToast(`💵 ${ch.name} 현금 환전 승인! 거상 자산 -${won(res.amount)} · 실제 현금 ${won(res.amount)} 지급 완료`);
+        };
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'btn btn-soft btn-sm exchange-reject-btn';
+        no.style.flex = '1';
+        no.textContent = '거절';
+        no.onclick = () => {
+          if (!isParentMode) return;
+          const res = rejectExchangeRequest(ch.id, r.id);
+          if (!res.ok) return;
+          render();
+          showToast('현금 환전 요청을 거절했어요 (자산 변동 없음)');
+        };
+        acts.appendChild(ok);
+        acts.appendChild(no);
       }
 
       row.appendChild(info);
@@ -8335,6 +9119,9 @@ zoo:동물원`;
       inbox.appendChild(row);
     });
     container.appendChild(inbox);
+
+    // ── 1-A. 💵 주간 기본급 (부모가 정해 주 1회 자녀 거상 자산에 지급)
+    container.appendChild(buildParentWeeklyPayCard(children));
 
     // ── 1-B. 📢 공지 관리 (자녀 화면 배너·팝업·공지 목록에 바로 반영)
     container.appendChild(buildParentNoticeCard());
@@ -8360,7 +9147,8 @@ zoo:동물원`;
       const vault = getVault(ch.id);
       const cr = getRankForExp(cp.exp, ch.gender);
       const waitCount = getClaims(ch.id).filter(c => c.status === 'pending').length
-        + getCashReqs(ch.id).filter(r => r.status === 'pending').length;
+        + getCashReqs(ch.id).filter(r => r.status === 'pending').length
+        + getExchangeReqs(ch.id).filter(r => r.status === 'pending').length;
 
       const row = document.createElement('div');
       row.className = 'p-child' + (open.child === ch.id ? ' open' : '') + (ch.id === activeChild.id ? ' selected' : '');
