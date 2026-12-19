@@ -1864,13 +1864,14 @@
 
   /* ===== 📱 1·2·3번 개편: 한 손 엄지 UI · 저장 배지 · 목표 저금통 · 이번 주 정산 ===== */
   .save-badge {
-    position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: auto; bottom: calc(134px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
     z-index: 220; max-width: 86vw;
-    padding: 6px 12px; border-radius: 999px;
+    padding: 5px 10px; border-radius: 999px;
     background: var(--bg-elevated); border: 1.5px solid var(--border);
-    color: var(--text-muted); font-size: 12px; font-weight: 800;
+    color: var(--text-muted); font-size: 11.5px; font-weight: 800;
     box-shadow: 0 6px 18px rgba(58, 42, 20, 0.18);
     white-space: nowrap;
+    pointer-events: none;
   }
   .save-badge[hidden] { display: none; }
   .save-badge.saving { color: var(--gold-ink); border-color: rgba(201, 138, 30, 0.45); background: var(--gold-soft); }
@@ -2085,6 +2086,86 @@
   .chat-input-row input { flex: 1; min-width: 0; }
   .chat-who-toggle { display: flex; gap: 6px; }
   .chat-who-toggle .btn { flex: 1; }
+
+  /* ===== 🎓 첫 사용자 개편: 온보딩 코치 · 목표 칩 · 용어 도움 · 설치 안내 · 정산 아코디언 ===== */
+  .stat-help {
+    margin: -2px 2px 4px; font-size: 11px; line-height: 1.45; font-weight: 600; color: var(--text-muted);
+  }
+  .exp-help { margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--text-muted); line-height: 1.35; }
+
+  /* 🎓 첫 방문 3단계 코치 */
+  .intro-coach {
+    margin: 0 0 6px; padding: 6px 11px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--gold-soft), var(--bg-elevated));
+    border: 1.5px solid rgba(201, 138, 30, 0.45);
+  }
+  .intro-coach-head { font-size: 12.5px; font-weight: 800; color: var(--gold-ink); margin-bottom: 3px; }
+  .intro-coach-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .intro-coach-steps li { display: flex; gap: 5px; align-items: flex-start; font-size: 11.8px; line-height: 1.35; color: var(--text); font-weight: 600; }
+  .intro-coach-steps .n {
+    flex: 0 0 auto; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+    background: var(--gold); color: #3a2408; font-size: 10.5px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .intro-coach-steps b { font-weight: 800; }
+  .intro-coach-actions { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+  .intro-coach-actions .btn-primary { flex: 1 1 auto; }
+  .intro-coach-actions .btn-soft { flex: 0 0 auto; }
+
+  /* 🎯 목표 저금통 한 줄 칩 + 펼침 */
+  .goal-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+  .goal-chip-row:empty { display: none; }
+  .today-chip.goal-chip { border-style: dashed; border-color: rgba(201, 138, 30, 0.55); color: var(--gold-ink); background: var(--bg); position: relative; z-index: 1; }
+  .today-chip.goal-chip.done { background: var(--jade-soft); border-color: rgba(31, 111, 91, 0.4); color: var(--jade); }
+  .goal-collapse-btn { width: 100%; margin-top: -2px; margin-bottom: 10px; }
+  .goal-expanded .goal-card { margin-bottom: 6px; }
+
+  /* 📲 홈 화면에 추가 안내 (접이식·1회성) */
+  .install-hint { margin-top: 10px; border: 1.5px dashed var(--border); border-radius: 12px; background: var(--bg-subtle); }
+  .install-hint > summary {
+    list-style: none; cursor: pointer; min-height: 42px; padding: 9px 11px;
+    display: flex; align-items: center; font-size: 12.5px; font-weight: 800; color: var(--text-muted);
+  }
+  .install-hint > summary::-webkit-details-marker { display: none; }
+  .install-hint > summary::after { content: '▾'; margin-left: auto; color: var(--gold-ink); }
+  .install-hint[open] > summary::after { content: '▴'; }
+  .install-hint-body { padding: 0 11px 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+  /* 🧭 자녀 선택: 첫 pull 전 로딩 상태 */
+  .child-picker-loading {
+    text-align: center; font-size: 12.5px; font-weight: 700; color: #f3c86b;
+    margin: 0 0 2px; padding: 6px 10px; border-radius: 999px;
+    background: rgba(243, 200, 107, 0.12); border: 1px dashed rgba(243, 200, 107, 0.4);
+  }
+  .child-pick-loading-avatar {
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(243, 200, 107, 0.14); border-radius: 14px; font-size: 22px;
+  }
+  .child-pick-card.loading { opacity: 0.85; }
+
+  /* 🔑 PIN 모달 도움말(구명줄) */
+  .modal-help {
+    margin-top: 8px; font-size: 12px; line-height: 1.45; font-weight: 600; color: var(--text-muted);
+    background: var(--bg-subtle); border-radius: 10px; padding: 8px 10px;
+  }
+
+  /* 💰 부모 정산 아코디언 + 설정 바로가기 */
+  .p-head-acts { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .p-head-acts .btn { min-height: 42px; }
+  .settle-acc { padding: 0; overflow: hidden; }
+  .settle-acc > summary.settle-top { list-style: none; cursor: pointer; padding: 10px 11px; min-height: 44px; gap: 6px; }
+  .settle-acc > summary.settle-top::-webkit-details-marker { display: none; }
+  .settle-acc > summary.settle-top::after { content: '▾'; color: var(--gold-ink); font-size: 12px; flex-shrink: 0; }
+  .settle-acc[open] > summary.settle-top::after { content: '▴'; }
+  .settle-acc > summary.settle-top h4 { flex-shrink: 0; }
+  .settle-sum { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 11.5px; font-weight: 700; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .settle-acc > .settle-lines { padding: 0 11px; margin: 0 0 8px; }
+  .settle-acc > .settle-btns { padding: 0 11px 10px; }
+
+  /* 🖼️ 스플래시: LQIP 배경 위로 이미지가 준비되면 부드럽게 */
+  .splash-video-box { background-size: cover; background-position: center; background-repeat: no-repeat; }
+  .splash-video { opacity: 0; transition: opacity 0.35s ease; }
+  .splash-video.loaded { opacity: 1; }
 </style>
 </head>
 <body>
@@ -2094,10 +2175,10 @@
   <div class="splash-badge">조선시대 신분 성장 용돈 게임</div>
   <h1 class="splash-title">거상</h1>
   <p class="splash-sub">미션을 해결하고 신분을 높여 큰 부자가 되어 보자!</p>
-  <div class="splash-video-box">
-    <img id="splashVideo" class="splash-video" src="assets/splash.webp" alt="거상 인사" decoding="async">
+  <div class="splash-video-box" id="splashVideoBox" style="background-image:url(data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAADQBgCdASoYACsAPwFkqk+rJSOiNVQMAWAgCWIAnTMJxaUTd3U1l2ITAWad5Rq1yoaiBfjSf5rXsmUnSrAp9JAA/vKk3hidLeC+jTPBdvlLuK134qc7ToQQCw1DfKBOxjtTns+nLkF/AP51c3lRsFXotvVe0Pfh5agtaT5sFex7fi/TniJUTTR0HErw7hJxIxLCe3wNY15/GNuLVG6+d4yQR4F0eRwKRUI/f6mpzpFDIAoyQHixp+TTKKM9+RenVA9L5SHdqK+GrIanbyc8wDvS6gAAAA==);">
+    <img id="splashVideo" class="splash-video" src="assets/splash.webp" alt="거상 인사" decoding="async" width="320" height="569">
   </div>
-  <audio id="bgmAudio" src="assets/geosang-bgm.mp3" loop preload="auto"></audio>
+  <audio id="bgmAudio" src="assets/geosang-bgm.mp3" loop preload="none"></audio>
   <button id="splashSoundBtn" type="button" style="margin:-2px 0 12px; padding:7px 14px; border-radius:999px; border:1px solid rgba(255,214,120,0.45); background:rgba(255,248,232,0.12); color:#ffe5a3; font-size:13px; font-weight:700; cursor:pointer; backdrop-filter:blur(4px);">🎵 웅장한 배경음 듣기</button>
   <div class="splash-entry-btns" style="display:flex; flex-direction:column; gap:10px; width:min(290px, 82vw);">
     <button id="enterChildBtn" class="splash-enter-btn" type="button">👧👦 자녀 입장하기</button>
@@ -2179,29 +2260,33 @@
               <div class="progress-track">
                 <div id="expBar" class="progress-fill" style="width: 0%"></div>
               </div>
+              <div class="exp-help" id="expHelp">EXP = 신분을 올리는 경험치</div>
             </div>
           </div>
         </div>
 
         <div class="stat-grid me-stats">
-          <div class="stat-box">
+          <div class="stat-box" id="assetBox" title="내 거상 자산 = 앱 안에서 쓰는 돈 (주식·환전)">
             <div class="stat-k">내 거상 자산 🪙</div>
             <div id="assetAmount" class="stat-v gold">0원</div>
           </div>
-          <div class="stat-box jump" id="cashBox" title="눌러서 가계부 열기">
+          <div class="stat-box jump" id="cashBox" title="부모님께 맡긴 현금 = 부모님이 보관하신 실제 돈 · 눌러서 가계부 열기">
             <div class="stat-k">부모님께 맡긴 현금 💵</div>
             <div id="cashAmount" class="stat-v jade">0원</div>
           </div>
-          <div class="stat-box jump" id="vaultBox" title="눌러서 가계부 열기">
+          <div class="stat-box jump" id="vaultBox" title="내 저축 금고 = 세금이 붙지 않는 저금 · 눌러서 가계부 열기">
             <div class="stat-k">내 저축 금고 🏦</div>
             <div id="vaultAmount" class="stat-v sky">0원</div>
           </div>
-          <div class="stat-box">
-            <div class="stat-k">이번 주 녹봉</div>
+          <div class="stat-box" id="salaryBox" title="이번 주 받을 용돈 = 이번 주 신분 녹봉 + 주간 기본급">
+            <div class="stat-k">이번 주 받을 용돈 💰</div>
             <div id="salaryAmount" class="stat-v jade">1,000원</div>
             <div id="salaryStatus" class="stat-sub">이번 주 예정</div>
           </div>
         </div>
+        <div id="walletHelp" class="stat-help">🪙 거상 자산 = 앱 안에서 쓰는 돈 · 💵 맡긴 현금 = 부모님이 보관한 실제 돈 · 🏦 금고 = 세금이 붙지 않는 저금</div>
+        <div id="goalChipRow" class="goal-chip-row"></div>
+        <div id="introCoachSlot"></div>
         <div id="todayStrip" class="today-strip"></div>
 
         <details id="financeDetails" class="finance-details">
@@ -2228,6 +2313,7 @@
     <p>미션 승인과 녹봉·세금 관리를 위해 관리자 비밀번호를 입력해 주세요.</p>
     <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="관리자 비밀번호 입력">
     <div id="pinErr" style="color:var(--accent); font-size:12.5px; margin-top:6px; display:none;">비밀번호가 맞지 않아요.</div>
+    <div id="pinHelp" class="modal-help">처음 관리자 비밀번호는 앱을 만든 아빠가 정한 값이에요. 관리자 화면 → ⚙️ 설정에서 비밀번호를 확인하거나 바꿀 수 있어요.</div>
     <div class="modal-actions">
       <button id="pinCancelBtn" class="btn btn-soft" type="button">취소</button>
       <button id="pinConfirmBtn" class="btn btn-accent" type="button">확인</button>
@@ -2264,6 +2350,7 @@
     <p id="childPinDesc">4자리 비밀번호를 입력해 주세요.</p>
     <input id="childPinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 비밀번호">
     <div id="childPinErr" class="pin-err" style="display:none;">비밀번호가 맞지 않아요.</div>
+    <div id="childPinHelp" class="modal-help">비밀번호를 잊었다면 엄마·아빠 관리자 화면에서 확인하거나 1234로 초기화할 수 있어요.</div>
     <div class="modal-actions">
       <button id="childPinCancelBtn" class="btn btn-soft" type="button">취소</button>
       <button id="childPinOkBtn" class="btn btn-accent" type="button">열기</button>
@@ -2922,8 +3009,8 @@
     return isValidChildPin(v) ? v : DEFAULT_CHILD_PIN;
   }
   function isChildPinDefault(id) {
-    const v = String((getChildPins() || {})[id] || '').trim();
-    return !isValidChildPin(v);
+    // 실제 저장된 PIN 이 1234여도 '기본 비밀번호' 상태로 본다(처음 비밀번호 1234 힌트가 정상 노출되게).
+    return childPinOf(id) === DEFAULT_CHILD_PIN;
   }
   function setChildPin(id, pin) {
     const v = String(pin == null ? '' : pin).trim();
@@ -2972,6 +3059,10 @@
   // ⏱️ 폴링 다이어트: 평소 12초, 대결장·가족방 화면에서만 1.5초, 화면이 숨겨지면 멈춤
   const SYNC_SLOW_MS = 12000;
   const SYNC_FAST_MS = 1500;
+  const SYNC_REPORT_MS = 3000;          // 🎉 해결 보고 직후 20초 동안만 3초 폴링(빠른 승인 체감)
+  const SYNC_REPORT_WINDOW_MS = 20000;
+  let reportFastUntil = 0;
+  let hasPulledOnce = false;           // 첫 서버 데이터(pull) 전에는 시드·마이그레이션이 서버로 POST 하지 않는다
   const SYNC_RETRY_BASE_MS = 1000;
   const SYNC_RETRY_MAX_MS = 15000;
   const SYNC_DATED_KEEP_DAYS = 14;     // 지난 날짜별 일회성 키(대결 손익·영어단어·대결 EXP) 보관 일수
@@ -3107,9 +3198,56 @@
       }).then(r => r.ok ? r.json() : null).then(res => done(res)).catch(fail);
     } catch (_) { fail(); }
   }
+  // 🎉 부모 승인 감지 — 원격 데이터 반영 전/후의 '승인된 미션 보고'를 비교해 새 승인만 축하한다
+  function approvedClaimMapOf(id) {
+    const m = {};
+    try {
+      const list = (typeof getClaims === 'function') ? getClaims(id) : [];
+      (Array.isArray(list) ? list : []).forEach(c => {
+        if (c && c.status === 'approved') m[String(c.claimId || c.ts || '')] = true;
+      });
+    } catch (_) {}
+    return m;
+  }
+  function celebrateNewApprovals(prevApproved) {
+    try {
+      if (!prevApproved) return;
+      if (typeof isParentMode !== 'undefined' && isParentMode) return;
+      if (typeof selectedChildId === 'undefined' || !selectedChildId) return;
+      if (typeof childNeedsPin === 'function' && childNeedsPin(selectedChildId, false)) return;
+      if (typeof getClaims !== 'function' || typeof getChildren !== 'function') return;
+      const before = prevApproved[selectedChildId] || {};
+      let reward = 0, exp = 0, count = 0;
+      getClaims(selectedChildId).forEach(c => {
+        if (!c || c.status !== 'approved') return;
+        const key = String(c.claimId || c.ts || '');
+        if (!key || before[key]) return;
+        count++;
+        reward += Math.max(0, Math.floor(Number(c.reward != null ? c.reward : 100) || 0));
+        exp += Math.max(0, Math.floor(Number(c.exp) || 0));
+      });
+      if (!count) return;
+      reportFastUntil = 0;   // 승인을 받았으니 당겨 둔 폴링은 원래대로
+      try { if (typeof schedulePoll === 'function') schedulePoll(); } catch (_) {}
+      const parts = [];
+      if (reward > 0) parts.push(`+${reward}원`);
+      if (exp > 0) parts.push(`+${exp} EXP`);
+      const msg = '🎉 엄마·아빠가 승인했어요!' + (parts.length ? ' ' + parts.join(' · ') : '');
+      if (typeof showToast === 'function') showToast(msg);
+      if (typeof burstCelebration === 'function') burstCelebration(false);
+    } catch (_) {}
+  }
   function applyRemoteData(data, shouldRender) {
     if (!data || typeof data !== 'object') return;
     let changed = false;
+    // 승인 축하 판정용: 덮어쓰기 전의 승인 목록을 기억해 둔다
+    let prevApproved = null;
+    try {
+      if (typeof getChildren === 'function' && typeof getClaims === 'function') {
+        prevApproved = {};
+        getChildren().forEach(ch => { prevApproved[ch.id] = approvedClaimMapOf(ch.id); });
+      }
+    } catch (_) { prevApproved = null; }
     Object.keys(data).forEach(k => {
       if (Object.prototype.hasOwnProperty.call(syncPending, k)) return;  // 서버 echo 확인까지 내 값을 지킨다
       if (Object.prototype.hasOwnProperty.call(syncDeletes, k)) return; // 삭제 대기 중인 키는 되살리지 않는다
@@ -3119,6 +3257,13 @@
         changed = true;
       }
     });
+    const firstServerData = !hasPulledOnce;
+    hasPulledOnce = true;
+    // 첫 서버 데이터를 받은 뒤에야 기본 미션 세트 마이그레이션(서버 쓰기)을 허용한다
+    let migrated = false;
+    if (firstServerData && typeof migrateMissionSet === 'function') {
+      try { migrateMissionSet(); migrated = true; } catch (_) {}
+    }
     if (changed && shouldRender && typeof render === 'function') {
       const ae = document.activeElement;
       if (!ae || (ae.tagName !== 'INPUT' && ae.tagName !== 'TEXTAREA')) {
@@ -3134,7 +3279,19 @@
           }
         });
       }
+    } else if (migrated && shouldRender && typeof render === 'function') {
+      try { render(); } catch (_) {}
     }
+    // 🎉 부모 승인으로 내 자산·EXP·승인 완료 미션이 늘었으면 토스트 + 코인 버스트 + 효과음
+    //    (첫 서버 데이터는 그냥 기준선으로만 삼킨다 — 새 기기 첫 입장에서 예전 승인 이력이 축하로 뜨지 않게)
+    if (!firstServerData) { try { celebrateNewApprovals(prevApproved); } catch (_) {} }
+    // 🧭 자녀 선택 화면이 열려 있으면 최신 신분·EXP 로 자동 갱신
+    try {
+      if (typeof document !== 'undefined' && document.getElementById) {
+        const cp = document.getElementById('childPickerScreen');
+        if (cp && cp.classList && cp.classList.contains('open') && typeof renderChildPicker === 'function') renderChildPicker();
+      }
+    } catch (_) {}
   }
   // 🧹 묵은 일회성 키 정리 — 14일 지난 날짜별 키(대결 손익·영어단어·대결 EXP)와 끝난 대결 방 기록을 지운다
   function cleanupStaleKeys(remote) {
@@ -3185,6 +3342,7 @@
   }
   let lastCleanupAt = 0;
   function maybeCleanupStale(remote) {
+    if (!hasPulledOnce) return 0;   // 첫 pull 전에는 서버 삭제(POST)를 보내지 않는다
     const now = Date.now();
     if (now - lastCleanupAt < 60000) return 0;
     lastCleanupAt = now;
@@ -3218,7 +3376,15 @@
     } catch (_) {}
     return false;
   }
-  function pollIntervalMs() { return pollIsFast() ? SYNC_FAST_MS : SYNC_SLOW_MS; }
+  function pollIntervalMs() {
+    if (pollIsFast()) return SYNC_FAST_MS;
+    if (reportFastUntil && Date.now() < reportFastUntil) return SYNC_REPORT_MS;
+    return SYNC_SLOW_MS;
+  }
+  function beginReportFastPoll() {
+    reportFastUntil = Date.now() + SYNC_REPORT_WINDOW_MS;
+    return reportFastUntil;
+  }
   let syncPollTimer = null;
   let syncPollFast = false;
   function schedulePoll(delay) {
@@ -3293,6 +3459,11 @@
   function saveProfile(id, p) { writeKey(`gs_profile_${id}`, p); }
   // 미션이 아직 예전 기본 세트 그대로면 새 6가지 세트로 한 번만 바꿔 준다(완료 기록·장부는 건드리지 않음)
   function migrateMissionSet() {
+    // ☁️ 첫 GAS pull 전에는 시드/마이그레이션이 서버로 POST 하지 않는다(새 기기가 부모가 바꾼 미션을 기본 6개로 덮어쓰지 않게)
+    try {
+      if (typeof hasPulledOnce !== 'undefined' && !hasPulledOnce
+        && typeof syncHasBackend === 'function' && syncHasBackend()) return;
+    } catch (_) {}
     let ver = '';
     try { ver = localStorage.getItem(MISSIONS_VER_KEY) || ''; } catch (_) {}
     if (ver === MISSIONS_VER) return;
@@ -4501,11 +4672,17 @@
     }
     const focusNotice = list.find(n => n.id === noticeModalOpts.focusId) || null;
     const focusUnread = !!(focusNotice && !isNoticeSeen(childId, focusNotice.id));
+    const popupMode = !!noticeModalOpts.popup;
+    const anyUnread = list.some(n => !isNoticeSeen(childId, n.id));
     const primary = document.getElementById('noticeModalCloseBtn');
     if (primary) {
-      primary.textContent = focusUnread ? '확인 (다시 보지 않기)' : '닫기';
+      primary.textContent = (focusUnread || (popupMode && anyUnread)) ? '확인 (다시 보지 않기)' : '닫기';
       primary.onclick = () => {
-        if (focusUnread) {
+        const popupNow = !!noticeModalOpts.popup;
+        if (popupNow) {
+          // 팝업은 버튼 하나만: 보여 준 공지를 한 번에 확인 처리하고, 닫은 뒤 같은 공지 토스트를 겹쳐 띄우지 않는다
+          markAllNoticesSeen(childId);
+        } else if (focusUnread) {
           markNoticeSeen(childId, focusNotice.id);
           showToast('📢 공지를 확인했어요');
         }
@@ -4516,7 +4693,7 @@
     const allBtn = document.getElementById('noticeModalReadAllBtn');
     if (allBtn) {
       const unread = list.filter(n => !isNoticeSeen(childId, n.id)).length;
-      allBtn.style.display = unread ? '' : 'none';
+      allBtn.style.display = (unread && !popupMode) ? '' : 'none';
       allBtn.textContent = `모두 확인 (${unread})`;
       allBtn.onclick = () => {
         markAllNoticesSeen(childId);
@@ -4561,7 +4738,7 @@
       body.textContent = n.body;
       item.appendChild(body);
     }
-    if (!seen) {
+    if (!seen && !noticeModalOpts.popup) {
       const acts = document.createElement('div');
       acts.className = 'notice-item-acts';
       const okBtn = document.createElement('button');
@@ -4952,9 +5129,22 @@
     }
     return { icon: '🔓 열림', hint: '누르면 바로 입장', unlocked: true };
   }
+  // 첫 GAS pull 전인가? (그동안 자녀 카드는 틀린 기본값 대신 '불러오는 중' 상태로 보여 준다)
+  function pickerPullPending() {
+    try { return !hasPulledOnce && syncHasBackend(); } catch (_) { return false; }
+  }
   function renderChildPicker() {
     const list = document.getElementById('childPickerList');
     list.innerHTML = '';
+    const loading = pickerPullPending();
+    if (loading) {
+      const ld = document.createElement('div');
+      ld.className = 'child-picker-loading';
+      ld.id = 'childPickerLoading';
+      ld.setAttribute('role', 'status');
+      ld.textContent = '⏳ 최신 정보를 불러오는 중…';
+      list.appendChild(ld);
+    }
     getChildren().forEach(ch => {
       const profile = getProfile(ch.id);
       const exp = Number(profile.exp || 0);
@@ -4962,13 +5152,21 @@
       const status = childPickerStatus(ch);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'child-pick-card' + (status.unlocked ? ' unlocked' : '');
+      btn.className = 'child-pick-card' + (status.unlocked ? ' unlocked' : '') + (loading ? ' loading' : '');
       btn.setAttribute('data-child-id', ch.id);
       btn.setAttribute('aria-label', `${ch.name} 화면으로 입장 (${status.unlocked ? '열림' : '비밀번호 필요'})`);
-      const img = document.createElement('img');
-      img.className = 'child-pick-avatar';
-      img.src = rank.info.img;
-      img.alt = `${rank.info.name} ${ch.name}`;
+      if (loading) {
+        const ph = document.createElement('span');
+        ph.className = 'child-pick-avatar child-pick-loading-avatar';
+        ph.textContent = '⏳';
+        btn.appendChild(ph);
+      } else {
+        const img = document.createElement('img');
+        img.className = 'child-pick-avatar';
+        img.src = rank.info.img;
+        img.alt = `${rank.info.name} ${ch.name}`;
+        btn.appendChild(img);
+      }
       const main = document.createElement('span');
       main.className = 'child-pick-main';
       const nm = document.createElement('span');
@@ -4976,7 +5174,7 @@
       nm.textContent = `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
       const rk = document.createElement('span');
       rk.className = 'child-pick-rank';
-      rk.textContent = `${rank.level}단계 · ${rank.info.name} · ${exp} EXP`;
+      rk.textContent = loading ? '신분·EXP 불러오는 중…' : `${rank.level}단계 · ${rank.info.name} · ${exp} EXP`;
       const hint = document.createElement('span');
       hint.className = 'child-pick-hint';
       hint.textContent = status.hint;
@@ -4986,7 +5184,6 @@
       const st = document.createElement('span');
       st.className = 'child-pick-status';
       st.textContent = status.icon;
-      btn.appendChild(img);
       btn.appendChild(main);
       btn.appendChild(st);
       btn.onclick = () => chooseChildFromPicker(ch);
@@ -4999,6 +5196,8 @@
     renderChildPicker();
     childPickerEl.classList.add('open');
     try { window.scrollTo(0, 0); } catch (_) {}
+    // 빨리 눌렀을 때는 바로 최신 데이터를 한 번 당겨 온다
+    try { if (!hasPulledOnce && syncHasBackend() && typeof pollNow === 'function') pollNow(); } catch (_) {}
   }
   function closeChildPicker() { childPickerEl.classList.remove('open'); }
   function chooseChildFromPicker(ch) {
@@ -5163,6 +5362,14 @@
   function openParentPinModal() {
     pinInput.value = '';
     pinErr.style.display = 'none';
+    const help = document.getElementById('pinHelp');
+    if (help) {
+      const saved = String(readKey('gs_parent_pin', '') || '').trim();
+      help.textContent = (saved
+        ? '비밀번호를 잊었다면 앱을 만든 아빠에게 물어보세요.'
+        : '처음 사용이에요: 처음 관리자 비밀번호는 앱을 만든 아빠가 정한 값이에요. 모르면 만든 아빠에게 물어보세요.')
+        + ' 관리자 화면 → ⚙️ 설정에서 비밀번호를 확인하거나 바꿀 수 있어요.';
+    }
     pinModal.classList.add('open');
     setTimeout(() => pinInput.focus(), 80);
   }
@@ -5192,6 +5399,7 @@
   document.getElementById('pinConfirmBtn').onclick = submitPin;
   pinInput.onkeydown = (e) => { if (e.key === 'Enter') submitPin(); };
 
+  let goalCardExpanded = false;   // 🎯 홈 첫 화면 목표 칩 → 펼친 상태(세션 동안만)
   function render() {
     const settings = getSettings();
     const children = getChildren();
@@ -5393,15 +5601,16 @@
       const el = document.getElementById(id);
       if (el) el.onclick = openLedger;
     });
-    document.getElementById('salaryAmount').textContent = won(totalExpected);
+    const settleNow = weeklySettleInfo(activeChild.id);
+    document.getElementById('salaryAmount').textContent = won(settleNow.total);
     const wpInfo = weeklyPayInfo(activeChild.id);
     const wsInfo = weeklySalaryInfo(activeChild.id);
     const salStatusEl = document.getElementById('salaryStatus');
     if (salStatusEl) {
-      salStatusEl.textContent = wsInfo.paidThisWeek
-        ? `✅ 수령 완료 (${String(wsInfo.paidOn).slice(5)})`
-        : '💵 이번 주 예정';
-      salStatusEl.className = 'stat-sub' + (wsInfo.paidThisWeek ? ' paid' : ' wait');
+      salStatusEl.textContent = settleNow.done
+        ? '✅ 이번 주 수령 완료'
+        : (settleNow.salaryPaid || settleNow.basePaid ? '💵 이번 주 예정 (일부 수령)' : '💵 이번 주 예정');
+      salStatusEl.className = 'stat-sub' + (settleNow.done ? ' paid' : ' wait');
     }
     document.getElementById('financeNote').textContent =
       `신분 녹봉 ${won(wsInfo.salary)} ${wsInfo.paidThisWeek ? '수령 완료' : '예정'}`
@@ -5449,6 +5658,30 @@
         if (stk.active && stk.count > 0) mkChip('todayStreakChip', `🔥 ${stk.count}일 연속`, 'streak', () => switchTab('missions'));
       }
     }
+
+    // 🎯 목표 저금통은 첫 화면에서 한 줄 요약 칩으로: 누르면 아래 홈 카드에서 전체 카드로 펼쳐진다
+    const goalChipRowEl = document.getElementById('goalChipRow');
+    if (goalChipRowEl) {
+      goalChipRowEl.innerHTML = '';
+      if (!isParentMode && !needsPin) {
+        const goalChipProg = goalProgress(activeChild.id);
+        const openGoalCard = () => {
+          goalCardExpanded = true;
+          render();
+          try { const gc = document.getElementById('goalCard'); if (gc && gc.scrollIntoView) gc.scrollIntoView({ block: 'center' }); } catch (_) {}
+        };
+        const goalChipB = document.createElement('button');
+        goalChipB.type = 'button';
+        goalChipB.id = 'goalSummaryChip';
+        goalChipB.className = 'today-chip goal-chip' + (goalChipProg && goalChipProg.reached ? ' done' : '');
+        goalChipB.textContent = goalChipProg ? `🎯 ${goalChipProg.title} ${goalChipProg.pct}%` : '🎯 목표 저금통 정하기';
+        goalChipB.onclick = openGoalCard;
+        goalChipRowEl.appendChild(goalChipB);
+      }
+    }
+
+    // 🎓 첫 방문 3단계 코치 (자녀·기기별 1회만 · 다시 안 보기 처리)
+    renderIntroCoach(activeChild, needsPin);
 
     // Right column
     const rightCol = document.getElementById('rightCol');
@@ -6700,6 +6933,79 @@
     });
   }
 
+  // 🎓 첫 방문 3단계 코치 (기기·자녀별 1회) & 📲 PWA 설치 안내
+  const INTRO_DONE_PREFIX = 'gsv_intro_done_';
+  const INSTALL_HINT_SEEN_KEY = 'gsv_install_hint_seen';
+  function introDoneOnDevice(id) { return !!id && deviceGet(INTRO_DONE_PREFIX + id) === '1'; }
+  function setIntroDoneOnDevice(id) { if (id) deviceSet(INTRO_DONE_PREFIX + id, '1'); }
+  function isIosDevice() {
+    try { return /iPhone|iPad|iPod/.test(String(navigator.userAgent || '')); } catch (_) { return false; }
+  }
+  function isStandalonePwa() {
+    try {
+      if (window.navigator && window.navigator.standalone) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (_) {}
+    return false;
+  }
+  function buildIntroCoach(activeChild) {
+    const box = document.createElement('section');
+    box.className = 'intro-coach';
+    box.id = 'introCoach';
+    box.setAttribute('aria-label', '거상 처음 사용 안내');
+    const head = document.createElement('div');
+    head.className = 'intro-coach-head';
+    head.textContent = `🎉 ${activeChild.name}, 거상에 처음 왔어요! 3단계면 돼요`;
+    box.appendChild(head);
+    const ol = document.createElement('ol');
+    ol.className = 'intro-coach-steps';
+    [
+      ['오늘 미션 확인', ' — 💰 자산늘리기 탭에서'],
+      ['해결 보고!', ' — 다 하면 버튼 한 번!'],
+      ['부모님 승인', ' → 자산 +100원 & EXP 적립!']
+    ].forEach((t, i) => {
+      const li = document.createElement('li');
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = String(i + 1);
+      const tx = document.createElement('span');
+      const b = document.createElement('b');
+      b.textContent = t[0];
+      tx.appendChild(b);
+      tx.appendChild(document.createTextNode(t[1] || ''));
+      li.appendChild(n);
+      li.appendChild(tx);
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    const acts = document.createElement('div');
+    acts.className = 'intro-coach-actions';
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.id = 'introGoMissionBtn';
+    go.className = 'btn btn-primary';
+    go.textContent = '첫 미션 하러 가기 →';
+    go.onclick = () => { setIntroDoneOnDevice(activeChild.id); switchTab('missions'); };
+    const dis = document.createElement('button');
+    dis.type = 'button';
+    dis.id = 'introDismissBtn';
+    dis.className = 'btn btn-soft btn-sm';
+    dis.textContent = '다시 안 보기';
+    dis.onclick = () => { setIntroDoneOnDevice(activeChild.id); render(); };
+    acts.appendChild(go);
+    acts.appendChild(dis);
+    box.appendChild(acts);
+    return box;
+  }
+  function renderIntroCoach(activeChild, needsPin) {
+    const slot = document.getElementById('introCoachSlot');
+    if (!slot) return;
+    slot.innerHTML = '';
+    if (isParentMode || needsPin || !activeChild) return;
+    if (introDoneOnDevice(activeChild.id)) return;
+    slot.appendChild(buildIntroCoach(activeChild));
+  }
+
   function renderChildPanel(container, activeChild, missions, claims, ledger) {
 
     const today = todayStr();
@@ -6709,10 +7015,22 @@
     const waitToday = dailyMissions.filter(m => todayClaims.some(c => c.missionId === m.id && c.status === 'pending')).length;
 
     if (activeTab === 'home' || !CHILD_MENU.some(m => m.id === activeTab)) {
-      // 🏠 첫 화면: 목표 저금통 + 이번 주 녹봉/기본급 수령 상태 + 가계부·환전 입구
+      // 🏠 첫 화면: 목표 저금통은 한 줄 칩으로 접고(누르면 펼침) · 이번 주 받을 용돈 한 줄 · 가계부·환전 입구
       const strip = document.createElement('section');
       strip.className = 'card home-card';
-      strip.appendChild(buildGoalCard(activeChild));
+      if (goalCardExpanded) {
+        const gwrap = document.createElement('div');
+        gwrap.className = 'goal-expanded';
+        gwrap.appendChild(buildGoalCard(activeChild));
+        const collapseB = document.createElement('button');
+        collapseB.type = 'button';
+        collapseB.id = 'goalCollapseBtn';
+        collapseB.className = 'btn btn-soft btn-sm goal-collapse-btn';
+        collapseB.textContent = '▴ 목표 접기';
+        collapseB.onclick = () => { goalCardExpanded = false; render(); };
+        gwrap.appendChild(collapseB);
+        strip.appendChild(gwrap);
+      }
 
       const chips = document.createElement('div');
       chips.className = 'home-chips';
@@ -6723,22 +7041,16 @@
         s.textContent = txt;
         chips.appendChild(s);
       };
-      const vaultNow = getVault(activeChild.id);
-      const cashNow = getCash(activeChild.id);
       const waitDep = getCashReqs(activeChild.id).filter(r => r.status === 'pending').length;
       const waitEx = getExchangeReqs(activeChild.id).filter(r => r.status === 'pending').length;
-      const wpHome = weeklyPayInfo(activeChild.id);
-      const wsHome = weeklySalaryInfo(activeChild.id);
-      addChip(wsHome.paidThisWeek ? `✅ 이번 주 녹봉 ${won(wsHome.paidAmount)} 수령 완료` : `💵 이번 주 녹봉 ${won(wsHome.salary)} 예정`,
-        wsHome.paidThisWeek ? 'done' : '', 'homeSalaryChip');
-      if (wpHome.amount > 0) {
-        addChip(wpHome.paidThisWeek ? `✅ 주간 기본급 ${won(wpHome.paidAmount)} 수령 완료` : `💵 주간 기본급 ${won(wpHome.amount)} 예정`,
-          wpHome.paidThisWeek ? 'done' : '', 'homeBasePayChip');
-      } else {
-        addChip('💵 주간 기본급 미설정', '', 'homeBasePayChip');
-      }
-      addChip(`💵 맡긴 현금 ${won(cashNow)}`);
-      addChip(`🏦 금고 ${won(vaultNow)}`);
+      // 부모 정산 카드와 같은 용어로: 녹봉 + 기본급을 '이번 주 받을 용돈' 하나로 합쳐 보여 준다
+      const settleHome = weeklySettleInfo(activeChild.id);
+      const allowStatus = settleHome.done ? '수령 완료' : '이번 주 예정';
+      const allowChip = document.createElement('span');
+      allowChip.id = 'weeklyAllowanceChip';
+      allowChip.className = 'home-chip' + (settleHome.done ? ' done' : '');
+      allowChip.textContent = `💵 이번 주 받을 용돈 ${won(settleHome.total)} (녹봉 ${won(settleHome.salary)} + 기본급 ${settleHome.basePay > 0 ? won(settleHome.basePay) : '미설정'}) · ${allowStatus}`;
+      chips.appendChild(allowChip);
       if (waitDep > 0) addChip(`💵 부모님 확인 중 ${waitDep}건`);
       if (waitEx > 0) addChip(`💵 환전 확인 중 ${waitEx}건`);
       strip.appendChild(chips);
@@ -6772,10 +7084,33 @@
 
       strip.appendChild(links);
 
-      const tip = document.createElement('div');
-      tip.className = 'home-tip';
-      tip.textContent = '💰 아래 자산늘리기 탭을 누르면 오늘의 미션이 열려요.';
-      strip.appendChild(tip);
+      // 📲 홈 화면에 추가 안내 (미설치 환경 · 기기당 1회 접이식)
+      if (!isStandalonePwa() && deviceGet(INSTALL_HINT_SEEN_KEY) !== '1') {
+        const detI = document.createElement('details');
+        detI.className = 'install-hint';
+        detI.id = 'installHint';
+        const sumI = document.createElement('summary');
+        sumI.textContent = '📲 홈 화면에 추가하면 앱처럼 쓸 수 있어요';
+        detI.appendChild(sumI);
+        const bodyI = document.createElement('div');
+        bodyI.className = 'install-hint-body';
+        const tipsI = document.createElement('div');
+        tipsI.className = 'bank-desc';
+        tipsI.style.margin = '0';
+        tipsI.textContent = isIosDevice()
+          ? '아이폰 사파리: 아래 공유(⬆️) → 「홈 화면에 추가」 → 거상 아이콘을 누르면 앱처럼 열려요.'
+          : '아이폰 사파리: 공유(⬆️) → 「홈 화면에 추가」 · 안드로이드 크롬: 오른쪽 위 ⋮ → 「홈 화면에 추가」';
+        const disI = document.createElement('button');
+        disI.type = 'button';
+        disI.id = 'installHintDismissBtn';
+        disI.className = 'btn btn-soft btn-sm';
+        disI.textContent = '다시 보지 않기';
+        disI.onclick = () => { deviceSet(INSTALL_HINT_SEEN_KEY, '1'); render(); };
+        bodyI.appendChild(tipsI);
+        bodyI.appendChild(disI);
+        detI.appendChild(bodyI);
+        strip.appendChild(detI);
+      }
       container.appendChild(strip);
       return;
     }
@@ -6878,9 +7213,12 @@
               ts: Date.now()
             });
             saveClaims(activeChild.id, listNow);
+            // 🎉 해결 보고 직후 20초 동안만 3초 폴링으로 부모 승인을 빨리 받는다
+            try { if (typeof beginReportFastPoll === 'function') beginReportFastPoll(); } catch (_) {}
             render();
             burstCelebration(false);
             showToast('엄마·아빠께 미션 해결을 보고했어요!');
+            try { if (typeof pollNow === 'function') pollNow(); } catch (_) {}
           };
         }
 
@@ -9774,7 +10112,7 @@ zoo:동물원`;
     const note = document.createElement('div');
     note.className = 'finance-note';
     note.style.marginBottom = '10px';
-    note.textContent = `이번 주(${weekRangeText(weekNow)}) 신분 녹봉 + 주간 기본급을 한 번에 정산해요. 같은 주에는 한 번만 지급되고, 예외 재지급은 확인 2번을 거쳐요. 세금은 거상 자산의 ${settings.taxRate}% 예상액이에요.`;
+    note.textContent = `이번 주(${weekRangeText(weekNow)}) 신분 녹봉 + 주간 기본급을 한 번에 정산해요. 같은 주에는 한 번만 지급되고, 예외 재지급은 확인 2번을 거쳐요. 세금(거상 자산의 ${settings.taxRate}% 예상)은 자동으로 빠지지 않아요 — 아래 자녀별 🏛️ 세금 차감 버튼으로 따로 차감해요.`;
     card.appendChild(note);
 
     const infos = {};
@@ -9801,7 +10139,7 @@ zoo:동물원`;
         const sum = fresh.reduce((s, ch) => s + weeklySettleInfo(ch.id).remaining, 0);
         openConfirm(
           '💰 이번 주 용돈 정산 일괄 지급',
-          `${fresh.length}명에게 이번 주(${weekRangeText(weekNow)}) 정산을 한꺼번에 넣을까요?\n${lines}\n합계 ${won(sum)} · 이미 받은 몫은 건너뛰어요.`,
+          `${fresh.length}명에게 이번 주(${weekRangeText(weekNow)}) 정산을 한꺼번에 넣을까요?\n${lines}\n합계 ${won(sum)} · 이미 받은 몫은 건너뛰어요.\n※ 세금은 자동 차감이 아니에요 — 🏛️ 세금 차감 버튼으로 별도 차감해요.`,
           () => {
             const r = payWeeklySettlementAll();
             render();
@@ -9821,18 +10159,26 @@ zoo:동물원`;
     children.forEach(ch => {
       const info = infos[ch.id];
       const asset = Math.floor(Number(getProfile(ch.id).asset || 0));
-      const row = document.createElement('div');
-      row.className = 'settle-row weekly-pay-row';
+      // 자녀별 접이식 아코디언: 미정산 자녀는 기본 펼침, 정산 완료 자녀는 한 줄로 접힘
+      const row = document.createElement('details');
+      row.className = 'settle-row weekly-pay-row settle-acc' + (info.done ? ' done' : '');
       row.dataset.child = ch.id;
+      row.open = !info.done;
 
-      const top = document.createElement('div');
+      const top = document.createElement('summary');
       top.className = 'settle-top';
       const nm = document.createElement('h4');
       nm.textContent = `${ch.gender === 'F' ? '👧' : '👦'} ${ch.name}`;
+      const sumTxt = document.createElement('span');
+      sumTxt.className = 'settle-sum';
+      sumTxt.textContent = info.done
+        ? `합계 ${won(info.total)} · 세금 별도`
+        : `남은 ${won(info.remaining)} / ${won(info.total)}`;
       const badge = document.createElement('span');
       badge.className = 'weekly-pay-state settle-state' + (info.done ? ' paid' : '');
       badge.textContent = info.done ? '✅ 이번 주 정산 완료' : '이번 주 미정산';
       top.appendChild(nm);
+      top.appendChild(sumTxt);
       top.appendChild(badge);
       row.appendChild(top);
 
@@ -9866,6 +10212,7 @@ zoo:동물원`;
         payB.type = 'button';
         payB.className = 'btn btn-primary btn-sm weekly-pay-now settle-pay-btn';
         payB.textContent = `💸 이번 주 정산 지급 (${won(info.remaining)})`;
+        payB.title = '세금은 자동 차감되지 않아요 · 세금 차감은 별도 버튼';
         payB.onclick = () => {
           if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 지급할 수 있어요'); return; }
           const cur = weeklySettleInfo(ch.id);
@@ -9875,7 +10222,7 @@ zoo:동물원`;
           if (!cur.basePaid && cur.basePay > 0) parts.push(`· 주간 기본급 ${won(cur.basePay)}`);
           openConfirm(
             '💰 이번 주 용돈 정산 지급',
-            `${ch.name}에게 이번 주(${weekRangeText(cur.week)}) 정산 ${won(cur.remaining)}을 거상 자산에 넣을까요?\n${parts.join('\n')}\n같은 주에는 한 번만 지급돼요.`,
+            `${ch.name}에게 이번 주(${weekRangeText(cur.week)}) 정산 ${won(cur.remaining)}을 거상 자산에 넣을까요?\n${parts.join('\n')}\n같은 주에는 한 번만 지급돼요.\n※ 세금(${won(cur.estTax)})은 자동으로 빠지지 않아요 — 별도 차감이에요.`,
             () => {
               const res = payWeeklySettlement(ch.id, {});
               if (!res.ok) {
@@ -9930,7 +10277,7 @@ zoo:동물원`;
       const taxBtn = document.createElement('button');
       taxBtn.type = 'button';
       taxBtn.className = 'btn btn-soft btn-sm settle-tax-btn';
-      taxBtn.textContent = `🏛️ 세금 차감 (${won(info.estTax)})`;
+      taxBtn.textContent = `🏛️ 세금 차감 (별도 · ${won(info.estTax)})`;
       taxBtn.onclick = () => {
         if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 세금을 차감할 수 있어요'); return; }
         const pNow = getProfile(ch.id);
@@ -9966,6 +10313,12 @@ zoo:동물원`;
     taxHint.style.margin = '8px 2px 0';
     taxHint.textContent = '세금은 거상 자산에만 매겨져요. 금고·맡긴 현금은 빠져요.';
     card.appendChild(taxHint);
+    const taxHint2 = document.createElement('div');
+    taxHint2.className = 'bank-desc';
+    taxHint2.id = 'settleTaxSeparateHint';
+    taxHint2.style.margin = '4px 2px 0';
+    taxHint2.textContent = '정산 지급 금액에는 세금이 포함되지 않아요 — 세금 차감은 별도 버튼(🏛️ 세금 차감)으로 따로 해요.';
+    card.appendChild(taxHint2);
 
     // ⚙️ 주간 기본급 금액 설정(자녀별) — 정산 카드 안 접이식
     const cfgDet = document.createElement('details');
@@ -10228,8 +10581,29 @@ zoo:동물원`;
         }
       );
     };
+    const headActs = document.createElement('div');
+    headActs.className = 'p-head-acts';
+    const setShortcutB = document.createElement('button');
+    setShortcutB.type = 'button';
+    setShortcutB.id = 'parentSettingsShortcut';
+    setShortcutB.className = 'btn btn-soft btn-sm p-settings-btn';
+    setShortcutB.textContent = '⚙️ 설정';
+    setShortcutB.title = '녹봉 기준·세율·미션·자녀 PIN 설정으로 바로가기';
+    setShortcutB.onclick = () => {
+      if (!isParentMode) return;
+      sessionStorage.setItem('gs_p_settings_open', '1');
+      render();
+      setTimeout(() => {
+        const el = document.querySelector('.p-settings');
+        if (!el) return;
+        try { el.scrollIntoView({ block: 'start' }); } catch (_) {}
+        try { const sm = el.querySelector('summary'); if (sm) sm.focus({ preventScroll: true }); } catch (_) {}
+      }, 50);
+    };
+    headActs.appendChild(setShortcutB);
+    headActs.appendChild(lockB);
     head.appendChild(headText);
-    head.appendChild(lockB);
+    head.appendChild(headActs);
     container.appendChild(head);
 
     // ── 모으기: 승인 대기 (미션 · 칭찬 · 현금 · 현금 환전)
@@ -10839,6 +11213,11 @@ zoo:동물원`;
     addChildRow.appendChild(cBtn);
     fSub.appendChild(addChildRow);
 
+    const pinNowHint = document.createElement('div');
+    pinNowHint.className = 'bank-desc';
+    pinNowHint.id = 'parentPinNow';
+    pinNowHint.textContent = `지금 관리자 비밀번호: ${getParentPin()} (${String(readKey('gs_parent_pin', '') || '').trim() ? '설정됨' : '처음 기본값'}) · 아래에서 새 비밀번호로 바꿀 수 있어요.`;
+    fSub.appendChild(pinNowHint);
     const pinRow = document.createElement('div');
     pinRow.style.display = 'flex';
     pinRow.style.gap = '8px';
@@ -11090,6 +11469,14 @@ zoo:동물원`;
   }
 
   // === 🎵 웅장한 배경음 & 효과음 (iOS Audio + WebAudio SFX) ===
+  // 🖼️ 스플래시: LQIP 배경 위에 원본(애니메이션)이 준비되면 부드럽게 나타난다
+  const splashVideoEl = document.getElementById('splashVideo');
+  if (splashVideoEl) {
+    const markSplashLoaded = () => { try { splashVideoEl.classList.add('loaded'); } catch (_) {} };
+    if (splashVideoEl.complete && splashVideoEl.naturalWidth > 0) markSplashLoaded();
+    else splashVideoEl.addEventListener('load', markSplashLoaded);
+    splashVideoEl.addEventListener('error', markSplashLoaded);
+  }
   let soundMuted = sessionStorage.getItem('gs_sound_muted') === '1';
   const bgmEl = document.getElementById('bgmAudio');
   const splashSoundBtn = document.getElementById('splashSoundBtn');
@@ -11112,6 +11499,8 @@ zoo:동물원`;
   function tryStartBgm() {
     if (!bgmEl || soundMuted) { syncSoundUi(); return; }
     if (bgmEl.paused) {
+      // preload="none" 이라 재생을 누를 때 그제야 BGM 을 불러온다(첫 로드 578KB 절약)
+      try { if (bgmEl.preload === 'none') bgmEl.preload = 'auto'; } catch (_) {}
       const p = bgmEl.play();
       if (p && typeof p.then === 'function') {
         p.then(syncSoundUi).catch(syncSoundUi);

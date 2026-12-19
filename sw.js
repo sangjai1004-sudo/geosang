@@ -1,5 +1,5 @@
 /* 거상 Service Worker — 정적 에셋/오프라인 shell 캐싱, GAS API는 network-only */
-const CACHE_NAME = 'geosang-shell-v1';
+const CACHE_NAME = 'geosang-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,8 @@ const SHELL_ASSETS = [
   './assets/splash.webp',
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/geosang-bgm.mp3'
+  './assets/icon-512.png'
+  // geosang-bgm.mp3 은 첫 로드에 미리 받지 않는다(preload=none). 재생할 때 fetch 되어 런타임 캐시에 담긴다.
 ];
 
 self.addEventListener('install', (event) => {
