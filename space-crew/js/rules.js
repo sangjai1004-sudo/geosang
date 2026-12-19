@@ -29,8 +29,27 @@
     };
   }
 
+  // 균등 난수 [0,1) — 브라우저에서는 crypto.getRandomValues(암호학적 균등 난수)를 쓰고, 없으면 Math.random.
+  // (역할 추첨이 특정 난수 흐름에 치우치지 않게 항상 이 난수만 사용한다.)
+  function makeRng() {
+    const c = global.crypto || (typeof crypto !== 'undefined' ? crypto : null);
+    if (c && typeof c.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      return function () {
+        c.getRandomValues(buf);
+        return buf[0] / 4294967296;   // 2^32 로 나눠 [0,1) 균등
+      };
+    }
+    return function () { return Math.random(); };
+  }
+  let _defaultRng = null;
+  function defaultRng() {
+    if (!_defaultRng) _defaultRng = makeRng();
+    return _defaultRng();
+  }
+
   function shuffle(arr, rng) {
-    const r = rng || Math.random;
+    const r = rng || defaultRng;
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1));
@@ -46,22 +65,30 @@
     return s;
   }
 
-  function assignRoles(ids, impostorCount, rng) {
-    const shuffled = shuffle(ids, rng);
+  // 역할 추첨 — 참가자 전원(사람·게스트·AI 구분 없이) 같은 후보 풀에서 균등 추첨(Fisher-Yates).
+  // opts.avoid = 직전 판 임포스터 id 목록. 그 사람들을 뺀 후보가 임포스터 수 이상이면 이번 판은 한 번 쉬게 한다
+  // (특정 한 명이 연속으로 임포스터가 되는 반복 편향 방지 — 모든 참가자에게 똑같이 적용).
+  function assignRoles(ids, impostorCount, rng, opts) {
+    const r = rng || defaultRng;
     const imp = {};
     ids.forEach((id) => { imp[id] = 'crew'; });
     const n = Math.max(0, Math.min(Math.round(impostorCount) || 0, ids.length - 1));
-    shuffled.slice(0, n).forEach((id) => { imp[id] = 'imp'; });
+    if (n <= 0) return imp;
+    const avoid = new Set(((opts && opts.avoid) || []).filter((id) => ids.indexOf(id) >= 0));
+    const pool = ids.filter((id) => !avoid.has(id));
+    const base = pool.length >= n ? pool : ids.slice();
+    shuffle(base, r).slice(0, n).forEach((id) => { imp[id] = 'imp'; });
     return imp;
   }
 
   // 새 판 시작
-  function newGame(players, settings, now, rng) {
+  function newGame(players, settings, now, rng, avoidImps) {
     const roster = players.slice(0, MAX_PLAYERS);
     const ids = roster.map((p) => p.id);
     const st = resolveSettings(ids.length, settings);
     if (ids.length < 2) st.impostors = 0;
-    const roles = assignRoles(ids, st.impostors, rng);
+    const roles = assignRoles(ids, st.impostors, rng, { avoid: avoidImps || [] });
+    const impIds = ids.filter((id) => roles[id] === 'imp');
     const spawn = global.MapData ? global.MapData.SPAWN : { x: 720, y: 552 };
     const gs = {
       v: 1,
@@ -72,6 +99,7 @@
       now,
       players: {},
       settings: st,
+      impIds,
       killReady: {},
       sabReady: {},
       tasksDone: 0,
@@ -298,7 +326,7 @@
 
   const api = {
     TASK_IDS, MIN_PLAYERS, MAX_PLAYERS, BOT_FILL_TO, maxImpostors, botFill,
-    defaultSettings, resolveSettings, assignRoles, shuffle,
+    defaultSettings, resolveSettings, assignRoles, shuffle, makeRng,
     newGame, canKill, applyKill, canSabotage, startSabotage, fixSabotage,
     completeTask, startMeeting, castVote, tally, finishMeeting, checkWin, tick,
     alivePlayers, aliveImps, aliveCrew

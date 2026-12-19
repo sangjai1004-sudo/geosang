@@ -30,6 +30,8 @@
     botIds: [],
     soloOffline: false,
     roleRng: null,
+    lastImpIds: [],
+    spectateWait: false,
 
     /* ---------------- 시작 ---------------- */
     init() {
@@ -384,7 +386,7 @@
       const p = Object.assign({
         id: this.me.id, name: this.me.name, color: this.me.color, hat: this.me.hat,
         // 입장 시각(ts)은 바뀌지 않게 유지 — 색 변경·하트비트가 순서를 바꾸면 안 된다
-        ts: (prev && prev.ts) || Date.now(), lobby: 1, ready: this.ready ? 1 : 0
+        ts: (prev && prev.ts) || Date.now(), hb: Date.now(), lobby: 1, ready: this.ready ? 1 : 0
       }, extra || {});
       // 내 화면의 명단도 바로 갱신
       this.presences.set(this.me.id, Object.assign({
@@ -405,6 +407,8 @@
         return;
       }
       if (d.id === this.me.id) return;
+      // 예전에 앱을 그냥 닫아 브로커에 남은 유령 프레즌스(오래된 하트비트)는 무시한다
+      if (typeof d.hb === 'number' && Date.now() - d.hb > 15000) return;
       const now = performance.now();
       const prev = this.presences.get(d.id);
       this.presences.set(d.id, Object.assign({}, d, {
@@ -425,10 +429,12 @@
 
     roster() {
       // 입장 시각(ts) 기준 — 기기 간에도 같은 순서가 나오도록 id를 2차 기준으로 쓴다
+      const nowMs = Date.now();
       const list = [...this.presences.values()]
         .filter((p) => !p.lobby || p.lobby !== 2)
+        .filter((p) => p.id === this.me.id || typeof p.hb !== 'number' || nowMs - p.hb <= 15000)
         .sort((a, b) => ((a.ts || a.first) - (b.ts || b.first)) || String(a.id).localeCompare(String(b.id)))
-        .map((p) => ({ id: p.id, name: p.name || '크루', color: p.color || 'red', hat: p.hat || 'none', ready: !!p.ready }));
+        .map((p) => ({ id: p.id, name: p.name || '크루', color: p.color || 'red', hat: p.hat || 'none', ready: !!p.ready, ts: p.ts || 0, hb: p.hb || 0 }));
       if (!this.isHost) return list;
       // 방장이 색을 최종 배정 — 먼저 들어온 크루가 고른 색을 지키고, 겹치면 빈 색으로 바꿔 준다
       const used = new Set();
@@ -653,10 +659,12 @@
 
       const others = list.filter((p) => p.id !== this.hostId);
       const allReady = others.length > 0 && others.every((p) => p.ready);
-      $('lobby-hint').textContent = fill
-        ? `혼자서도 바로 시작할 수 있어요 · 부족한 ${fill}명은 AI 크루가 채워 줘요`
-        : (allReady ? `모두 준비 완료! 방장이 시작하세요 🚀`
-          : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (1~${Rules.MAX_PLAYERS}명)`));
+      $('lobby-hint').textContent = (this.spectateWait && !this.isHost)
+        ? '게임이 진행 중이에요 · 이번 판이 끝나면 다음 판부터 함께해요'
+        : (fill
+          ? `혼자서도 바로 시작할 수 있어요 · 부족한 ${fill}명은 AI 크루가 채워 줘요`
+          : (allReady ? `모두 준비 완료! 방장이 시작하세요 🚀`
+            : (list.length >= Rules.MAX_PLAYERS ? '최대 10명이 모두 모였어요!' : `준비되면 방장이 시작하세요! (1~${Rules.MAX_PLAYERS}명)`)));
       $('btn-start').disabled = list.length < Rules.MIN_PLAYERS;
       $('btn-start').textContent = '게임 시작';
       // 설정 세그먼트 반영
@@ -671,6 +679,8 @@
     },
 
     /* ---------------- 게임 시작 ---------------- */
+    // 직전 판 임포스터는 다음 판 추첨에서 한 번 쉬게 한다(연속 임포스터 반복 편향 방지).
+    // 사람·게스트·AI 모두 똑같은 규칙을 적용하고, 한 판은 전원 같은 후보 풀에서 균등 추첨한다.
     startGame() {
       if (!this.isHost) return;
       const humans = this.roster().slice(0, Rules.MAX_PLAYERS);
@@ -684,9 +694,11 @@
       this.botIds = bots.map((b) => b.id);
       BotEngine.register(this.botIds);
       const players = humans.concat(bots);
-      const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now, this.roleRng || undefined);
+      const avoid = (this.gs && this.gs.impIds) || this.lastImpIds || [];
+      const gs = Rules.newGame(players, Object.assign({}, this.settings, { round: (this.gs && this.gs.round ? this.gs.round + 1 : 1) }), now, this.roleRng || Rules.makeRng(), avoid);
       gs.hostId = this.me.id;
       gs.phase = 'play';
+      this.lastImpIds = (gs.impIds || []).slice();
       this.publishGame(gs, true);
       this.onGame(gs);
       if (bots.length) this.toast(`AI 크루 ${bots.length}명과 함께 시작!`);
@@ -722,6 +734,20 @@
         this.renderLobby();
         return;
       }
+      // 진행 중인 판에 내가 없으면(게임 도중 합류한 게스트) 끼어들지 않고 대기실에서 다음 판을 기다린다
+      if (!gs.players || !gs.players[this.me.id]) {
+        this.spectateWait = true;
+        this.gs = null;
+        if (this.screen !== 'lobby') {
+          this.showScreen('lobby');
+          this.renderLobby();
+        } else {
+          const h = $('lobby-hint');
+          if (h) h.textContent = '게임이 진행 중이에요 · 이번 판이 끝나면 다음 판부터 함께해요';
+        }
+        return;
+      }
+      this.spectateWait = false;
       const prev = this.gs;
       this.clockOffset = (gs.now || Date.now()) - Date.now();
       this.gs = gs;
@@ -766,8 +792,9 @@
       // 접속 로그 (타자 연출)
       const logEl = $('cs-log');
       logEl.innerHTML = '';
+      const crewN = Object.values(gs.players).filter((p) => p.role === 'crew').length;
       const lines = isImp
-        ? ['> 아르테미스-7 기지 접속… 성공', '> 위장 신분 유지 중 · 크루 8명', '> 임무 : 기지를 장악하라']
+        ? ['> 아르테미스-7 기지 접속… 성공', `> 위장 신분 유지 중 · 크루 ${crewN}명`, '> 임무 : 기지를 장악하라']
         : ['> 아르테미스-7 기지 접속… 성공', '> 동력 0% · 산소 12% · 통신 두절', '> 임무 : 5개 계통을 복구하라'];
       let li = 0;
       clearTimeout(this._logT);
@@ -863,9 +890,10 @@
 
     /* ---------------- 게임 이벤트 ---------------- */
     sendEvent(ev) {
-      if (!this.net) return;
       ev.by = this.me.id;
       ev.ts = Date.now();
+      // 혼자(오프라인) 플레이: 방장이 서버 역할을 겸하므로 통신 없이도 내 조작이 반영돼야 한다
+      if (!this.net) { if (this.isHost) this.handleEvent(ev); return; }
       if (this.isHost) this.handleEvent(ev);
       else this.net.publish('ev', ev, { qos: 1 });
     },
@@ -938,9 +966,10 @@
           return;
         }
         case 'tolobby': {
-          this.net.publish('g', { phase: 'lobby', ts: now }, { qos: 1, retain: true });
+          if (this.net) this.net.publish('g', { phase: 'lobby', ts: now }, { qos: 1, retain: true });
           this.gs = null;
           this.showScreen('lobby');
+          this.renderLobby();
           return;
         }
         default: break;
@@ -1111,6 +1140,20 @@
       const reason = gs.result && gs.result.reason;
       const card = ov.querySelector('.result-card');
       card.classList.toggle('lose', !iWon);
+      // 승리 시 색종이 한 줌
+      card.querySelectorAll('.confetti-piece').forEach((e) => e.remove());
+      if (iWon) {
+        for (let i = 0; i < 26; i++) {
+          const s = document.createElement('i');
+          s.className = 'confetti-piece';
+          s.style.left = (Math.random() * 100) + '%';
+          s.style.background = ['#ff6fae', '#ffd84d', '#6ff0c6', '#54c8ff', '#a983ff'][i % 5];
+          s.style.animationDelay = (Math.random() * 0.9) + 's';
+          s.style.animationDuration = (1.5 + Math.random() * 1.4) + 's';
+          s.style.setProperty('--rx', (Math.random() * 720 - 360) + 'deg');
+          card.appendChild(s);
+        }
+      }
       $('result-badge').textContent = iWon ? '승리' : '패배';
       $('result-emoji').textContent = iWon ? '🎉' : '💫';
       $('result-title').textContent = winnerCrew ? '크루원 승리!' : '임포스터 승리!';
@@ -1157,7 +1200,7 @@
       $('btn-tolobby').onclick = () => {
         $('ov-result').classList.add('hidden');
         if (this.isHost) {
-          this.net.publish('g', { phase: 'lobby', ts: Date.now() }, { qos: 1, retain: true });
+          if (this.net) this.net.publish('g', { phase: 'lobby', ts: Date.now() }, { qos: 1, retain: true });
           this.gs = null;
           this.showScreen('lobby');
           this.renderLobby();

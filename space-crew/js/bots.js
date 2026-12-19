@@ -16,6 +16,10 @@
     '조명 꺼지니까 무서웠어',
     '같이 다닐래?'
   ];
+  const ACCUSE = ['가 수상해', '가 방금 이상했어', '부터 설명해 봐'];
+  const ALIBI = ['난 미션하고 있었어', '난 방금 그 자리에 없었어', '나 말고 다른 애가 이상해'];
+  const LUNGE_RANGE = 280;     // 이 거리 안의 '사람' 크루를 쫓을 때는 살짝 빨라진다(쫓기는 긴장감)
+  const LUNGE_MULT = 1.12;
   const FORCE_TASKS_AFTER = 5 * 60 * 1000;   // 5분이 지나도 안 끝나면 AI가 미션을 끝까지 밀어 준다
   const EMERGENCY_AFTER = 110 * 1000;
 
@@ -269,17 +273,18 @@
       if (!gs.sabotage && now - (st.sabAt || 0) > 30000 && this.rng() < 0.3) {
         if (!Rules.startSabotage(gs, p.id, now)) { st.sabAt = now; res.changed = true; res.events.push({ type: 'sabotage', by: p.name }); }
       }
-      // 가장 가까운 크루 추격
+      // 가장 가까운 크루 추격 — 사람 크루가 조금 더 가까우면 사람을 노린다(1인 플레이에서도 쫓기는 긴장감)
       let best = null, bd = Infinity;
       Object.values(gs.players).forEach((q) => {
         if (!q.alive || q.role !== 'crew') return;
         const pos = api.posOf ? api.posOf(q.id) : q;
         if (!pos) return;
-        const d = Math.hypot(pos.x - p.x, pos.y - p.y);
+        const d = Math.hypot(pos.x - p.x, pos.y - p.y) * (q.bot ? 1 : 0.82);
         if (d < bd) { bd = d; best = { q, pos }; }
       });
       if (best) {
-        if (bd < 42 && now - (st.killAt || 0) > gs.settings.killCd * 1000 + 5000 && !Rules.canKill(gs, p.id, best.q.id, now)) {
+        const realD = Math.hypot(best.pos.x - p.x, best.pos.y - p.y);
+        if (realD < 42 && now - (st.killAt || 0) > gs.settings.killCd * 1000 + 5000 && !Rules.canKill(gs, p.id, best.q.id, now)) {
           if (api.posOf) { const pos = api.posOf(best.q.id); if (pos) { best.q.x = pos.x; best.q.y = pos.y; } }
           const r = Rules.applyKill(gs, p.id, best.q.id, now);
           if (r === null || r === 'end') {
@@ -290,11 +295,15 @@
             return;
           }
         }
-        if (bd < 340) { st.goal = { kind: 'chase', x: best.pos.x, y: best.pos.y }; }
+        if (realD < 340) { st.goal = { kind: 'chase', x: best.pos.x, y: best.pos.y }; }
         else { this.fakeTask(gs, p, st, now); }
+        // 사람 크루를 바짝 쫓을 때는 순간적으로 발이 빨라진다 — 단, 처치가 가능한 상태일 때만
+        // (처치 쿨다운 동안은 같은 속도라 크루가 도망쳐 숨 쉴 틈이 생긴다)
+        const killReadyNow = Rules.canKill(gs, p.id, best.q.id, now) === null;
+        var sp = (!best.q.bot && realD < LUNGE_RANGE && killReadyNow) ? speed * LUNGE_MULT : speed;
       } else this.fakeTask(gs, p, st, now);
 
-      if (st.goal) this.moveTo(p, st, st.goal.x, st.goal.y, speed, dt);
+      if (st.goal) this.moveTo(p, st, st.goal.x, st.goal.y, sp || speed, dt);
 
       // 시체를 스스로 신고해 회의를 연다(회의·투표 흐름이 멈추지 않게)
       if (st.reportAt && now > st.reportAt) {
@@ -392,7 +401,7 @@
       if (st.chatAt && now >= st.chatAt) {
         st.chatAt = 0;
         if (this.rng() < 0.7 && api.chat && (m.chat || []).length < 6) {
-          api.chat(p, LINES[Math.floor(this.rng() * LINES.length)]);
+          api.chat(p, this.meetingLine(gs, p));
         }
       }
       if (now < st.voteAt) return;
@@ -414,6 +423,21 @@
         res.changed = true;
         res.events.push({ type: 'vote', by: p.name, target });
       }
+    },
+
+    meetingLine(gs, p) {
+      const r = this.rng();
+      const sus = this.suspect && gs.players[this.suspect] && gs.players[this.suspect].alive && this.suspect !== p.id
+        ? gs.players[this.suspect] : null;
+      if (p.role === 'crew') {
+        if (sus && r < 0.55) return sus.name + ACCUSE[Math.floor(this.rng() * ACCUSE.length)];
+        if (r < 0.75) return ALIBI[Math.floor(this.rng() * ALIBI.length)];
+      } else {
+        // 임포스터 AI: 의심을 남에게 돌린다
+        if (sus && r < 0.6) return sus.name + ACCUSE[Math.floor(this.rng() * ACCUSE.length)];
+        if (r < 0.8) return ALIBI[Math.floor(this.rng() * ALIBI.length)];
+      }
+      return LINES[Math.floor(this.rng() * LINES.length)];
     },
 
     /* ---------------- 유틸 ---------------- */

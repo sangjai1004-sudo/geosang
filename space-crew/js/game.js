@@ -100,9 +100,25 @@
       if (!prev || prev.phase !== gs.phase) {
         this.onPhaseChange(prev, gs);
       }
-      if (prev && prev.phase === 'play' && gs.phase === 'play' && prev.bodies.length < gs.bodies.length) {
+      if (prev && (prev.bodies || []).length < (gs.bodies || []).length) {
+        // 마지막 처치로 판이 끝나는 경우(parity)에도 처치 순간 피드백은 보여 준다
         Sfx.kill();
-        this.shake(12);
+        this.shake(18);
+        this.flashScreen('255,61,94', 0.5, 0.34);
+        const nb = gs.bodies[gs.bodies.length - 1];
+        if (nb) this.addBurst(nb.x, nb.y, '#ff5470');
+        // 내가 방금 처치한 경우에만 성공 피드백
+        let lastKill = null;
+        for (let i = (gs.log || []).length - 1; i >= 0; i--) { if (gs.log[i].e === 'kill') { lastKill = gs.log[i]; break; } }
+        if (me && me.role === 'imp' && lastKill && lastKill.by === this.meId) {
+          global.App.toast('처치 성공! 들키지 마세요 🔪');
+        }
+      }
+      if (prev && !prev.sabotage && gs.sabotage) {
+        Sfx.sab();
+        global.App.toast(me && me.role === 'imp'
+          ? '💡 조명 방해 성공! 크루들이 복구하러 움직여요'
+          : '⚠ 조명이 꺼졌어요! 전기실 배전반으로 복구!');
       }
       if (me && !me.alive && (!prev || prev.players[this.meId] && prev.players[this.meId].alive)) {
         // 내가 죽음
@@ -222,10 +238,19 @@
     updateEffects(dt) {
       if (this.shakeAmt) this.shakeAmt = Math.max(0, this.shakeAmt - dt * 40);
       this.effects = this.effects.filter((e) => (e.t += dt) < e.life);
+      if (this.flash) { this.flash.t += dt; if (this.flash.t >= this.flash.life) this.flash = null; }
     },
 
     addEffect(type, x, y, extra) {
       this.effects.push(Object.assign({ type, x, y, t: 0, life: 0.9 }, extra || {}));
+    },
+
+    addBurst(x, y, color) {
+      this.effects.push({ type: 'burst', x, y, t: 0, life: 0.8, color: color || '#ff5470' });
+    },
+
+    flashScreen(rgb, life, alpha) {
+      this.flash = { rgb: rgb || '255,61,94', life: life || 0.45, a: alpha || 0.3, t: 0 };
     },
 
     /* ---------------- 위치 동기화 수신 ---------------- */
@@ -354,7 +379,7 @@
       const bSab = document.getElementById('btn-sab');
       const bVent = document.getElementById('btn-vent');
       const bFix = document.getElementById('btn-fix');
-      bTask.classList.toggle('hidden', !play || !me);
+      bTask.classList.toggle('hidden', !play || !me || me.role === 'imp');
       bReport.classList.toggle('hidden', !(play && alive && this.nearBody()));
       bEmerg.classList.toggle('hidden', !(play && alive && this.nearEmergency()));
       bKill.classList.toggle('hidden', !(play && me && me.role === 'imp' && alive));
@@ -500,6 +525,8 @@
     tryMission() {
       const gs = this.gs;
       if (!gs || gs.phase !== 'play' || this.modal) return;
+      const meP = gs.players[this.meId];
+      if (meP && meP.role === 'imp') return;   // 임포스터에게는 미션이 없다
       const t = this.nearTask();
       if (!t) {
         const left = MD.TASKS.filter((x) => !gs.tasks[x.id]);
@@ -512,6 +539,9 @@
           this.modal = false;
           global.App.sendEvent({ type: 'task', task: t.id });
           this.addEffect('ring', t.tx * TS + 12, t.ty * TS + 12, { life: 1.2, color: '#6ff0c6' });
+          this.addBurst(t.tx * TS + 12, t.ty * TS + 12, '#6ff0c6');
+          const tb = document.querySelector('.taskbar');
+          if (tb) { tb.classList.remove('flash'); void tb.offsetWidth; tb.classList.add('flash'); }
           global.App.toast('미션 완료!');
         }
       });
@@ -651,6 +681,19 @@
       this.effects.forEach((e) => {
         const k = e.t / e.life;
         ctx.save();
+        if (e.type === 'burst') {
+          ctx.globalAlpha = Math.max(0, 1 - k);
+          ctx.fillStyle = e.color || '#ff5470';
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2 + 0.26;
+            const r = 8 + k * (28 + (i % 3) * 9);
+            ctx.beginPath();
+            ctx.arc(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, 3.2 * (1 - k) + 0.5, 0, 7);
+            ctx.fill();
+          }
+          ctx.restore();
+          return;
+        }
         ctx.globalAlpha = 1 - k;
         ctx.strokeStyle = e.color || '#6ff0c6'; ctx.lineWidth = 3.5 * (1 - k) + 1;
         ctx.beginPath(); ctx.arc(e.x, e.y, 10 + k * 46, 0, 7); ctx.stroke();
@@ -664,6 +707,15 @@
 
       // 사보타주 분위기
       if (gs.sabotage) this.drawSabotageFx(ctx, w, h, me, now);
+
+      // 처치·피격 순간 플래시
+      if (this.flash) {
+        const k = Math.min(1, this.flash.t / this.flash.life);
+        ctx.save();
+        ctx.fillStyle = `rgba(${this.flash.rgb},${(1 - k) * this.flash.a})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
 
       // 아주 옅은 스캔라인 (화면 질감)
       ctx.save();
@@ -1008,6 +1060,7 @@
       this._zoneId = null;
       this._tasksDone = null;
       this._taskReady = false;
+      this.flash = null;
       const alarm = document.getElementById('alarm-banner');
       if (alarm) alarm.classList.add('hidden');
       this.me = { x: MD.SPAWN.x, y: MD.SPAWN.y, dir: Math.PI / 2, moving: false, anim: 0 };
