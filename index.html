@@ -5111,13 +5111,16 @@
 
   // Splash handling (separated entry gate: Child vs Parent Admin)
   const splashEl = document.getElementById('splashScreen');
-  // 이미 본 첫 화면이거나, 이 기기에 부모 인증이 남아 있으면 바로 앱 화면으로 들어간다.
-  //  · 단, 🚪 처음 으로 첫 화면을 다시 연 뒤에는(gs_force_intro) 인증이 남아 있어도 첫 화면을 유지한다.
-  const introForced = sessionStorage.getItem('gs_force_intro') === '1';
-  if (introForced) sessionStorage.setItem('gs_intro_seen', '0');
-  if (!introForced && (sessionStorage.getItem('gs_intro_seen') === '1' || parentAuthed())) {
-    splashEl.classList.add('hidden');
-  }
+  // 첫 화면(모드 선택)은 앱을 새로 열 때 언제나 먼저 보여 준다.
+  //  · 저장된 관리자 인증(gsv_parent_authed)·자녀 인증(gsv_child_authed_*)·이전 탭 세션 기록만으로
+  //    첫 화면을 건너뛰거나 부모/자녀 화면으로 자동 진입하지 않는다(특히 자녀 폰에서 부모 콘솔이 열리는 사고 방지).
+  //  · 저장된 인증은 ① 첫 화면의 '👑 엄마·아빠 관리자 입장'을 누를 때 PIN 생략,
+  //    ② 자녀 선택 화면의 🔓 열림 표시에만 쓴다.
+  //  · 첫 화면을 거쳐 입장한 뒤 같은 탭에서 🚪 처음·🏯 로고를 누르면 showIntroScreen() 이 다시 첫 화면을 연다.
+  sessionStorage.setItem('gs_intro_seen', '0');
+  sessionStorage.removeItem('gs_force_intro');
+  sessionStorage.setItem('gs_parent_mode', '0');
+  splashEl.classList.remove('hidden');
   // 👧👦 자녀 선택 화면: '자녀 입장하기'를 누르면 기본 자녀 PIN 이 아니라 누구로 들어갈지 먼저 고른다.
   //  · 이 기기에서 이미 인증된 자녀는 🔓 로 표시되고, 누르면 바로 입장한다.
   //  · 아직 인증하지 않은 자녀는 🔒 로 표시되고, 누르면 그 자녀의 4자리 PIN 모달이 뜬다.
@@ -5257,12 +5260,16 @@
     brandEl.title = '처음 화면(모드 선택)으로 돌아가기';
     brandEl.onclick = () => showIntroScreen();
   }
+  // ↙️ 뒤로가기 등으로 브라우저 캐시(bfcache)에서 페이지가 되살아나도 첫 화면부터 다시 시작한다.
+  //  · 앱을 잠깐 나갔다 돌아오는 것(백그라운드 복귀)은 페이지가 그대로라 상태가 유지된다.
+  window.addEventListener('pageshow', (e) => { if (e && e.persisted) { try { showIntroScreen(); } catch (_) {} } });
 
   let selectedChildId = sessionStorage.getItem('gs_selected_child') || getChildren()[0]?.id || 'yongseong';
   let activeTab = sessionStorage.getItem('gs_active_tab') || 'home';
   // 👑 부모 인증은 이 기기에 한 번 저장하면 유지된다(상단 🔒 잠금으로 해제). 자녀 화면은 자녀별 4자리 PIN 으로 보호한다.
-  //  · 🚪 처음 으로 첫 화면을 연 상태(gs_force_intro)에서는 모드 없이(자녀·부모 모두 아닌) 시작한다.
-  let isParentMode = introForced ? false : parentAuthed();
+  //  · 첫 화면(모드 선택)에서는 모드 없이(자녀·부모 모두 아닌) 시작한다.
+  //  · 저장된 부모 인증만으로 부모 화면을 자동으로 열지 않는다 — 첫 화면에서 '👑 엄마·아빠 관리자 입장'을 눌렀을 때만 들어간다.
+  let isParentMode = false;
 
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
