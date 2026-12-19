@@ -1950,22 +1950,25 @@
     display: inline-flex; align-items: center; gap: 4px;
     border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
     border-radius: 999px; padding: 6px 11px; min-height: 42px;
-    font-family: 'Pretendard', sans-serif; font-size: 12px; font-weight: 800; cursor: pointer;
+    font-family: 'Pretendard', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer;
   }
   .today-chip.done { background: var(--jade-soft); border-color: rgba(31, 111, 91, 0.35); color: var(--jade); }
   .today-chip.wait { background: var(--gold-soft); border-color: rgba(201, 138, 30, 0.4); color: var(--gold-ink); }
   .today-chip.streak { background: var(--accent-soft); border-color: rgba(184, 59, 43, 0.32); color: var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    .today-chip.streak { color: #ffb4a6; border-color: rgba(255, 180, 166, 0.35); }
+  }
 
   /* 재무 각주는 기본 접힘 */
   .finance-details { margin: 0 0 6px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-subtle); }
   .finance-details > summary {
     list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; padding: 8px 10px; min-height: 38px; font-size: 12px; font-weight: 700; color: var(--text-muted);
+    gap: 8px; padding: 8px 10px; min-height: 40px; font-size: 12.5px; font-weight: 700; color: var(--text-muted);
   }
   .finance-details > summary::-webkit-details-marker { display: none; }
   .finance-details > summary::after { content: '▾'; color: var(--gold-ink); font-size: 11px; }
   .finance-details[open] > summary::after { content: '▴'; }
-  .finance-details .finance-note { margin: 0; font-size: 12px; border-radius: 0 0 10px 10px; }
+  .finance-details .finance-note { margin: 0; font-size: 12.5px; border-radius: 0 0 10px 10px; }
   .rank-details { margin-top: 4px; padding-top: 8px; }
   .rank-details summary { min-height: 34px; font-size: 12.5px; }
 
@@ -1997,7 +2000,8 @@
   .p-settings > summary { min-height: 46px; }
   .icon-btn { min-width: 44px; min-height: 44px; }
   input, select { min-height: 44px; }
-  .home-chip { min-height: 34px; display: inline-flex; align-items: center; font-size: 12.5px; }
+  .home-chip { min-height: 36px; display: inline-flex; align-items: center; font-size: 13px; }
+  .home-tip { font-size: 12.5px; }
 
   /* 게임판: 손가락 오조작 줄이기 — 오목판을 넓히고 가장 가까운 교차점으로 보정, 고누 말 터치 영역 확대 */
   .omok-board { max-width: min(390px, calc(100% + 22px)); margin-left: -11px; margin-right: -11px; padding: 8px; }
