@@ -1,10 +1,15 @@
 /* 거상 Service Worker — 정적 에셋/오프라인 shell 캐싱, GAS API는 network-only */
-const CACHE_NAME = 'geosang-shell-v4';
+const CACHE_NAME = 'geosang-shell-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/splash.webp',
+  './assets/splash-loop.mp4',
+  './assets/fonts/Pretendard-Regular.subset.woff2',
+  './assets/fonts/Pretendard-SemiBold.subset.woff2',
+  './assets/fonts/Pretendard-Bold.subset.woff2',
+  './assets/fonts/Pretendard-ExtraBold.subset.woff2',
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -50,7 +55,7 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  // 정적 에셋(이미지·음악·manifest·우주 기지 크루)은 캐시 우선.
+  // 정적 에셋(이미지·음악·폰트·영상·manifest·우주 기지 크루)은 캐시 우선.
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
