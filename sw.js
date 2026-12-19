@@ -1,5 +1,5 @@
 /* 거상 Service Worker — 정적 에셋/오프라인 shell 캐싱, GAS API는 network-only */
-const CACHE_NAME = 'geosang-shell-v5';
+const CACHE_NAME = 'geosang-shell-v6';
 const SHELL_ASSETS = [
   './',
   './index.html',
