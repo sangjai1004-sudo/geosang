@@ -3,7 +3,7 @@
    오프라인 캐싱 (사진·CSS·JS·아이콘 모두 프리캐시)
    파일을 수정하면 CACHE_VERSION 을 올려 주세요.
    ========================================================================== */
-const CACHE_VERSION = 'osaka-2027-v1.1.3';
+const CACHE_VERSION = 'osaka-2027-v1.1.4';
 
 const PRECACHE_URLS = [
   './',
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
 
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
-  if (url.origin !== self.location.origin) return; // 외부(폰트 CDN·구글 지도·GAS API·Open-Meteo 날씨 API)는 캐시 가로채기 없이 그대로 네트워크로 패스스루
+  if (url.origin !== self.location.origin) return; // 외부(폰트 CDN·구글 지도·GAS API·Open-Meteo/wttr.in/MET Norway 날씨 API)는 캐시 가로채기 없이 그대로 네트워크로 패스스루
 
   // 페이지 이동: 네트워크 우선, 오프라인이면 캐시된 index.html
   if (req.mode === 'navigate') {

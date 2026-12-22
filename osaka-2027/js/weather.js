@@ -1,19 +1,28 @@
 /* ==========================================================================
-   오사카 2027 — weather.js
+   오사카 2027 — weather.js  (v1.1.4)
    히어로 "오사카 현재" 실시간 날씨 글래스 카드
-   · 데이터: Open-Meteo (무료 · API 키 없음 · CORS 허용)
-   · 15분 자동 갱신 · 수동 새로고침 1분 쿨다운(과도한 요청 방지)
+   · 다중 무료 소스 자동 폴백 (각 소스 6초 타임아웃, 순차 시도)
+       1순위 Open-Meteo   https://api.open-meteo.com  (키 없음 · CORS 허용)
+       2순위 wttr.in      https://wttr.in/Osaka?format=j1 (CORS *)
+       3순위 MET Norway   https://api.met.no/weatherapi/locationforecast/2.0/compact (CORS *)
+     → 모두 동일한 내부 스키마({ current, days, provider })로 정규화
+   · 15분 자동 갱신 · 수동 새로고침 1분 쿨다운(과도한 요청 방지 · 실패 후 재시도는 쿨다운 없음)
    · localStorage 캐시(osaka2027_weather_cache) → 재방문 즉시 표시
-     오프라인/네트워크 오류 시 "마지막 저장 날씨" 표시 (콘솔 에러 스팸 없음)
-   · 3일 미니 예보(오늘·내일·모레) 펼침 + 새로고침 버튼
+     오프라인/전 소스 실패 시 "마지막 저장 날씨" 표시 (콘솔 에러 스팸 없음)
+   · 캐시가 없고 모든 소스가 실패하면 안내 박스 안의 "다시 시도" 버튼으로 즉시 재시도
+   · 3일 미니 예보(오늘·내일·모레) 펼침 + 새로고침 버튼 + 응답한 소스 출처 표기
    ========================================================================== */
 (function () {
   'use strict';
 
   var API_URL = 'https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=3';
+  var WTTR_URL = 'https://wttr.in/Osaka?format=j1';
+  var METNO_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=34.6937&lon=135.5023';
+  var SOURCE_TIMEOUT_MS = 6000;
   var CACHE_KEY = 'osaka2027_weather_cache';
   var AUTO_REFRESH_MS = 15 * 60 * 1000;
   var MANUAL_COOLDOWN_MS = 60 * 1000;
+  var TOKYO_TZ = 'Asia/Tokyo';
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var ICON_KINDS = ['clear', 'partly', 'cloud', 'fog', 'drizzle', 'rain', 'shower', 'snow', 'thunder'];
   var DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
@@ -35,7 +44,12 @@
   var humEl = document.getElementById('hw-hum');
   var updatedEl = document.getElementById('hw-updated');
   var noteEl = document.getElementById('hw-note');
+  var noteTextEl = document.getElementById('hw-note-text');
+  var retryBtn = document.getElementById('hw-retry');
+  var sourceEl = document.getElementById('hw-source');
   var refreshBtn = document.getElementById('hw-refresh');
+
+  var DEFAULT_PROVIDER = { id: 'open-meteo', name: 'Open-Meteo', url: 'https://open-meteo.com/' };
 
   /* ---------------------------------------------------------------------
      WMO weather_code → 한국어 상태 + 아이콘 종류
@@ -66,10 +80,10 @@
     return { kind: 'cloud', label: '흐림' };
   }
 
-  /* 일일 예보 API에는 weather_code가 없으므로 강수확률로 아이콘을 고른다 */
+  /* 일일 예보에 아이콘 종류가 없으면 강수확률로 아이콘을 고른다 */
   function popKind(pop) {
     var p = Number(pop);
-    if (!isFinite(p)) return 'partly';
+    if (!isFinite(p) || pop === null || pop === undefined || pop === '') return 'partly';
     if (p >= 60) return 'rain';
     if (p >= 30) return 'shower';
     if (p >= 10) return 'partly';
@@ -133,15 +147,37 @@
     if (!m) return null;
     return { y: +m[1], m: +m[2], d: +m[3] };
   }
-  function todayKeyTokyo() {
+  function tokyoDateKey(date) {
     try {
       return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).format(new Date());
+        timeZone: TOKYO_TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(date);
     } catch (e) {
-      var d = new Date();
-      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      var t = new Date(date.getTime() + 9 * 3600 * 1000);
+      return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
     }
+  }
+  function tokyoStamp(date) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TOKYO_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(date);
+      var o = {};
+      for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+      var hh = o.hour === '24' ? '00' : o.hour;
+      return o.year + '-' + o.month + '-' + o.day + 'T' + hh + ':' + o.minute;
+    } catch (e) {
+      var t = new Date(date.getTime() + 9 * 3600 * 1000);
+      return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate()) +
+        'T' + pad2(t.getUTCHours()) + ':' + pad2(t.getUTCMinutes());
+    }
+  }
+  function tokyoNowStamp() { return tokyoStamp(new Date()); }
+  function todayKeyTokyo() { return tokyoDateKey(new Date()); }
+  function tokyoHour(ms) {
+    var d = new Date(ms + 9 * 3600 * 1000);
+    return d.getUTCHours();
   }
   function ymdUtc(p) { return Date.UTC(p.y, p.m - 1, p.d); }
   function dayLabel(dateStr, idx) {
@@ -155,7 +191,7 @@
   }
 
   /* ---------------------------------------------------------------------
-     API 응답 정규화 — 필요한 값만 추려 캐시에도 이 형태로 저장
+     1순위 — Open-Meteo 응답 정규화
      --------------------------------------------------------------------- */
   function normalize(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -190,6 +226,241 @@
     };
   }
 
+  /* ---------------------------------------------------------------------
+     2순위 — wttr.in (WorldWeatherOnline 코드) → 내부 WMO 코드로 변환
+     --------------------------------------------------------------------- */
+  var WWO_TO_WMO = {
+    113: 0, 116: 2, 119: 3, 122: 3, 143: 45, 149: 3, 248: 45, 260: 48,
+    176: 80, 179: 71, 182: 56, 185: 56,
+    200: 95, 227: 75, 230: 75,
+    263: 51, 266: 53, 281: 56, 284: 57,
+    293: 61, 296: 61, 299: 63, 302: 63, 305: 65, 308: 65,
+    311: 66, 314: 67, 317: 66, 320: 67,
+    323: 71, 326: 71, 329: 73, 332: 73, 335: 75, 338: 75, 350: 77,
+    353: 80, 356: 81, 359: 82, 362: 85, 365: 86, 368: 85, 371: 86, 374: 77, 377: 77,
+    386: 95, 389: 95, 392: 95, 395: 95
+  };
+  function wmoFromWwo(code) {
+    var c = num(code);
+    if (c === null) return null;
+    return WWO_TO_WMO[c] !== undefined ? WWO_TO_WMO[c] : 3;
+  }
+
+  function normalizeWttr(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var cc = Array.isArray(raw.current_condition) ? raw.current_condition[0] : null;
+    if (!cc || typeof cc !== 'object') return null;
+    var temp = num(cc.temp_C);
+    if (temp === null) return null;
+    var w = Array.isArray(raw.weather) ? raw.weather : [];
+    var days = [];
+    for (var i = 0; i < Math.min(3, w.length); i++) {
+      var d = w[i] || {};
+      var hourly = Array.isArray(d.hourly) ? d.hourly : [];
+      var pop = null;
+      var mid = null;
+      for (var j = 0; j < hourly.length; j++) {
+        var h = hourly[j] || {};
+        var cr = num(h.chanceofrain);
+        if (cr !== null && (pop === null || cr > pop)) pop = cr;
+        if (String(h.time) === '1200') mid = h;
+      }
+      if (!mid) mid = hourly[Math.floor(hourly.length / 2)] || null;
+      days.push({
+        date: String(d.date || ''),
+        tmax: num(d.maxtempC),
+        tmin: num(d.mintempC),
+        pop: pop,
+        kind: mid ? codeInfo(wmoFromWwo(mid.weatherCode)).kind : null
+      });
+    }
+    return {
+      current: {
+        time: tokyoNowStamp(),
+        temp: temp,
+        feels: num(cc.FeelsLikeC),
+        humidity: num(cc.humidity),
+        precip: num(cc.precipMM),
+        code: wmoFromWwo(cc.weatherCode),
+        wind: num(cc.windspeedKmph)
+      },
+      days: days
+    };
+  }
+
+  /* ---------------------------------------------------------------------
+     3순위 — MET Norway (symbol_code) → 내부 WMO 코드로 변환
+     --------------------------------------------------------------------- */
+  var MET_SYMBOL_TO_WMO = {
+    clearsky: 0, fair: 1, partlycloudy: 2, cloudy: 3, fog: 45,
+    lightrainshowers: 80, rainshowers: 81, heavyrainshowers: 82,
+    lightrainshowersandthunder: 95, rainshowersandthunder: 95, heavyrainshowersandthunder: 95,
+    lightsleetandthunder: 95, sleetandthunder: 95, heavysleetandthunder: 95,
+    lightsnowandthunder: 95, snowandthunder: 95, heavysnowandthunder: 95,
+    lightrainandthunder: 95, rainandthunder: 95, heavyrainandthunder: 95,
+    lightsleet: 66, sleet: 67, heavysleet: 67,
+    lightsnow: 71, snow: 73, heavysnow: 75,
+    lightrain: 61, rain: 63, heavyrain: 65,
+    lightsnowshowers: 85, snowshowers: 85, heavysnowshowers: 86,
+    lightsleetshowers: 85, sleetshowers: 86, heavysleetshowers: 86
+  };
+  function wmoFromMetSymbol(sym) {
+    var s = String(sym || '').toLowerCase().replace(/_(day|night|polartwilight)$/, '');
+    if (!s) return null;
+    return MET_SYMBOL_TO_WMO[s] !== undefined ? MET_SYMBOL_TO_WMO[s] : 3;
+  }
+  function metSymbolOf(entry) {
+    var d = entry && entry.data ? entry.data : {};
+    var groups = [d.next_1_hours, d.next_6_hours, d.next_12_hours];
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (g && g.summary && g.summary.symbol_code) return g.summary.symbol_code;
+    }
+    return '';
+  }
+
+  function normalizeMetNo(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.properties) return null;
+    var ts = raw.properties.timeseries;
+    if (!Array.isArray(ts) || !ts.length) return null;
+    var nowMs = Date.now();
+    var rows = [];
+    var best = null, bestDiff = Infinity;
+    for (var i = 0; i < ts.length; i++) {
+      var t = ts[i];
+      if (!t || !t.time || !t.data || !t.data.instant || !t.data.instant.details) continue;
+      var ms = Date.parse(t.time);
+      if (!isFinite(ms)) continue;
+      var det = t.data.instant.details;
+      if (num(det.air_temperature) === null) continue;
+      var row = { t: t, ms: ms, det: det };
+      rows.push(row);
+      var diff = Math.abs(ms - nowMs);
+      if (diff < bestDiff) { bestDiff = diff; best = row; }
+    }
+    if (!best) return null;
+
+    /* 오늘·내일·모레(Asia/Tokyo) 3일 — 시간대별 기온에서 최고/최저, 낮 시간 심볼로 아이콘 */
+    var today = parseYmd(todayKeyTokyo());
+    if (!today) return null;
+    var want = {};
+    var order = [];
+    for (var k = 0; k < 3; k++) {
+      var dt = new Date(ymdUtc(today) + k * 86400000);
+      var key = dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+      want[key] = { date: key, tmax: null, tmin: null, pop: null, kind: null, noonDiff: Infinity, noonSym: '' };
+      order.push(key);
+    }
+    for (var r = 0; r < rows.length; r++) {
+      var rk = tokyoDateKey(new Date(rows[r].ms));
+      var bucket = want[rk];
+      if (!bucket) continue;
+      var temp = num(rows[r].det.air_temperature);
+      if (bucket.tmax === null || temp > bucket.tmax) bucket.tmax = temp;
+      if (bucket.tmin === null || temp < bucket.tmin) bucket.tmin = temp;
+      var sym = metSymbolOf(rows[r].t);
+      if (sym) {
+        var hd = Math.abs(tokyoHour(rows[r].ms) - 12);
+        if (hd < bucket.noonDiff) { bucket.noonDiff = hd; bucket.noonSym = sym; }
+      }
+    }
+    var days = [];
+    for (var o = 0; o < order.length; o++) {
+      var b = want[order[o]];
+      if (!b || b.tmax === null) continue;
+      days.push({
+        date: b.date,
+        tmax: b.tmax,
+        tmin: b.tmin,
+        pop: b.pop,
+        kind: b.noonSym ? codeInfo(wmoFromMetSymbol(b.noonSym)).kind : null
+      });
+    }
+    if (!days.length) return null;
+
+    var next1 = best.t.data.next_1_hours;
+    var precip = next1 && next1.details ? num(next1.details.precipitation_amount) : null;
+    var windMs = num(best.det.wind_speed);
+    return {
+      current: {
+        time: tokyoStamp(new Date(best.ms)),
+        temp: num(best.det.air_temperature),
+        feels: null,
+        humidity: num(best.det.relative_humidity),
+        precip: precip,
+        code: wmoFromMetSymbol(metSymbolOf(best.t)),
+        wind: windMs === null ? null : Math.round(windMs * 3.6 * 10) / 10
+      },
+      days: days
+    };
+  }
+
+  /* ---------------------------------------------------------------------
+     소스 목록 (우선순위 순) — 각 6초 타임아웃, 실패하면 다음 소스로 폴백
+     --------------------------------------------------------------------- */
+  var SOURCES = [
+    { id: 'open-meteo', name: 'Open-Meteo', url: 'https://open-meteo.com/', link: API_URL, normalize: normalize },
+    { id: 'wttr', name: 'wttr.in', url: 'https://wttr.in/', link: WTTR_URL, normalize: normalizeWttr },
+    { id: 'metno', name: 'MET Norway', url: 'https://www.met.no/', link: METNO_URL, normalize: normalizeMetNo }
+  ];
+
+  function fetchJsonWithTimeout(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error('timeout'));
+      }, timeoutMs);
+      function ok(v) { if (settled) return; settled = true; clearTimeout(timer); resolve(v); }
+      function fail(e) { if (settled) return; settled = true; clearTimeout(timer); reject(e || new Error('fetch')); }
+      var init = { cache: 'no-store' };
+      if (ctrl) init.signal = ctrl.signal;
+      try {
+        fetch(url, init).then(function (res) {
+          if (!res || !res.ok) { fail(new Error('http ' + (res ? res.status : '?'))); return; }
+          return res.json().then(ok, fail);
+        }, fail);
+      } catch (e) { fail(e); }
+    });
+  }
+
+  function fetchWithFallback() {
+    var trace = [];
+    state.trace = trace;
+    var idx = 0;
+    function next() {
+      if (idx >= SOURCES.length) return Promise.reject(new Error('all-failed'));
+      var src = SOURCES[idx++];
+      var started = Date.now();
+      return fetchJsonWithTimeout(src.link, SOURCE_TIMEOUT_MS).then(function (raw) {
+        var data = src.normalize(raw);
+        if (!data) throw new Error('data');
+        data.provider = src.id;
+        data.providerName = src.name;
+        data.providerUrl = src.url;
+        trace.push({ source: src.id, ok: true, ms: Date.now() - started });
+        return data;
+      }).catch(function (err) {
+        trace.push({ source: src.id, ok: false, ms: Date.now() - started, error: String((err && err.message) || err) });
+        return next();
+      });
+    }
+    return next();
+  }
+
+  function providerOf(data) {
+    if (data && data.provider && data.providerName) {
+      return { id: data.provider, name: data.providerName, url: data.providerUrl || DEFAULT_PROVIDER.url };
+    }
+    return DEFAULT_PROVIDER;
+  }
+
+  /* ---------------------------------------------------------------------
+     캐시
+     --------------------------------------------------------------------- */
   function readCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
@@ -204,7 +475,7 @@
   }
   function writeCache(data) {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), data: data }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ v: 2, savedAt: Date.now(), data: data }));
     } catch (e) { /* 저장 공간 부족 등은 조용히 무시 */ }
   }
 
@@ -216,31 +487,45 @@
     savedAt: 0,
     lastSuccess: 0,
     lastAttempt: 0,
+    lastOkAttempt: 0,
     fetching: false,
     expanded: false,
     note: '',
+    noteRetry: false,
+    trace: [],
     timer: null,
     flashTimer: null
   };
 
-  function setNote(msg) {
+  function setNote(msg, opts) {
+    opts = opts || {};
     state.note = msg || '';
-    if (noteEl) {
-      noteEl.textContent = state.note;
-      noteEl.hidden = !state.note;
-    }
+    state.noteRetry = !!(state.note && opts.retry);
+    if (noteEl) noteEl.hidden = !state.note;
+    setText(noteTextEl || noteEl, state.note);
+    if (retryBtn) retryBtn.hidden = !state.noteRetry;
   }
   function flashNote(msg) {
     if (!noteEl) return;
-    noteEl.textContent = msg;
     noteEl.hidden = false;
+    setText(noteTextEl || noteEl, msg);
+    if (retryBtn) retryBtn.hidden = true;
     if (state.flashTimer) clearTimeout(state.flashTimer);
     state.flashTimer = setTimeout(function () {
       if (noteEl) {
-        noteEl.textContent = state.note;
         noteEl.hidden = !state.note;
+        setText(noteTextEl || noteEl, state.note);
       }
+      if (retryBtn) retryBtn.hidden = !state.noteRetry;
     }, 3500);
+  }
+
+  function setSource(provider) {
+    if (!sourceEl) return;
+    var p = provider || DEFAULT_PROVIDER;
+    sourceEl.textContent = p.name + ' 제공';
+    sourceEl.href = p.url;
+    sourceEl.title = '날씨 데이터 출처: ' + p.name;
   }
 
   function renderDays(days, todayKind) {
@@ -256,7 +541,7 @@
 
       var ico = el('span', 'hw-day-ico');
       ico.setAttribute('aria-hidden', 'true');
-      var kind = (i === 0 && todayKind) ? todayKind : popKind(d.pop);
+      var kind = (i === 0 && todayKind) ? todayKind : (d.kind || popKind(d.pop));
       ico.appendChild(iconSvg(kind));
 
       var temps = el('span', 'hw-day-temp');
@@ -283,11 +568,14 @@
     var days = Array.isArray(data.days) ? data.days : [];
     var info = codeInfo(cur.code);
     var today = days[0] || {};
+    var provider = providerOf(data);
 
     card.dataset.state = st;
     card.dataset.kind = info.kind;
+    card.dataset.provider = provider.id;
 
     setIcon(iconEl, info.kind);
+    setSource(provider);
 
     if (tempEl) {
       clearNode(tempEl);
@@ -316,6 +604,7 @@
   function renderNoData(msg) {
     card.dataset.state = 'error';
     card.dataset.kind = 'cloud';
+    card.dataset.provider = '';
     setIcon(iconEl, 'cloud');
     if (tempEl) {
       clearNode(tempEl);
@@ -333,7 +622,7 @@
     setText(updatedEl, '불러오기 실패');
     if (daysEl) clearNode(daysEl);
     if (emptyEl) emptyEl.hidden = false;
-    setNote(msg || '');
+    setNote(msg || '', { retry: true });
   }
 
   function setLoading(on) {
@@ -342,16 +631,20 @@
       refreshBtn.disabled = !!on;
       refreshBtn.setAttribute('aria-busy', on ? 'true' : 'false');
     }
+    if (retryBtn) {
+      retryBtn.disabled = !!on;
+      retryBtn.setAttribute('aria-busy', on ? 'true' : 'false');
+    }
   }
 
   /* ---------------------------------------------------------------------
-     네트워크 — 실패는 조용히 캐시/안내로 폴백 (에러 콘솔 스팸 없음)
+     네트워크 — 1순위 실패 시 2·3순위 자동 폴백, 전부 실패는 조용히 캐시/안내로
      --------------------------------------------------------------------- */
-  function loadWeather(manual) {
+  function loadWeather(manual, force) {
     if (state.fetching) return;
     var now = Date.now();
 
-    if (manual && state.lastAttempt && now - state.lastAttempt < MANUAL_COOLDOWN_MS) {
+    if (manual && !force && state.lastOkAttempt && now - state.lastOkAttempt < MANUAL_COOLDOWN_MS) {
       flashNote('방금 새로고침했어요. 잠시 후 다시 시도해 주세요.');
       return;
     }
@@ -368,41 +661,27 @@
     state.lastAttempt = now;
     setLoading(true);
 
-    /* 응답이 영영 오지 않을 때를 대비해 12초 뒤 중단 → 캐시/안내로 폴백 */
-    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
-    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
-
     function done() {
       state.fetching = false;
       setLoading(false);
     }
 
-    fetch(API_URL, ctrl ? { cache: 'no-store', signal: ctrl.signal } : { cache: 'no-store' })
-      .then(function (res) {
-        if (!res || !res.ok) throw new Error('http');
-        return res.json();
-      })
-      .then(function (raw) {
-        var data = normalize(raw);
-        if (!data) throw new Error('data');
-        clearTimer();
-        state.data = data;
-        state.savedAt = Date.now();
-        state.lastSuccess = Date.now();
-        writeCache(data);
-        render(data, { state: 'ready' });
-        done();
-      })
-      .catch(function () {
-        clearTimer();
-        if (state.data) {
-          render(state.data, { state: 'cache', note: '지금은 최신 날씨를 불러오지 못해 마지막 저장 날씨를 보여줘요.' });
-        } else {
-          renderNoData('날씨 정보를 불러오지 못했어요. 새로고침을 눌러 다시 시도해 주세요.');
-        }
-        done();
-      });
+    fetchWithFallback().then(function (data) {
+      state.data = data;
+      state.savedAt = Date.now();
+      state.lastSuccess = Date.now();
+      state.lastOkAttempt = now;
+      writeCache(data);
+      render(data, { state: 'ready' });
+      done();
+    }, function () {
+      if (state.data) {
+        render(state.data, { state: 'cache', note: '지금은 최신 날씨를 불러오지 못해 마지막 저장 날씨를 보여줘요.' });
+      } else {
+        renderNoData('날씨 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      done();
+    });
   }
 
   /* ---------------------------------------------------------------------
@@ -418,6 +697,9 @@
   }
   if (refreshBtn) {
     refreshBtn.addEventListener('click', function () { loadWeather(true); });
+  }
+  if (retryBtn) {
+    retryBtn.addEventListener('click', function () { loadWeather(true, true); });
   }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && Date.now() - state.lastSuccess >= AUTO_REFRESH_MS) {
@@ -464,9 +746,17 @@
   /* 테스트/디버그용 읽기 전용 핸들 (동작에는 쓰지 않음) */
   window.OsakaWeather = {
     API_URL: API_URL,
+    WTTR_URL: WTTR_URL,
+    METNO_URL: METNO_URL,
+    SOURCES: SOURCES,
+    SOURCE_TIMEOUT_MS: SOURCE_TIMEOUT_MS,
     CACHE_KEY: CACHE_KEY,
     codeInfo: codeInfo,
     normalize: normalize,
-    refresh: function () { loadWeather(true); }
+    normalizeWttr: normalizeWttr,
+    normalizeMetNo: normalizeMetNo,
+    lastTrace: function () { return state.trace; },
+    refresh: function () { loadWeather(true); },
+    retry: function () { loadWeather(true, true); }
   };
 })();

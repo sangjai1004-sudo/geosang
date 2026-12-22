@@ -439,7 +439,22 @@ h1, h2, h3, p { margin-top: 0; }
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 42%);
 }
 .hero-weather > * { position: relative; }
-.hero-weather button:focus-visible, .hero-weather a:focus-visible { outline-offset: -2px; }
+/* 키보드 포커스: 전역 분홍 외곽선 대신 글래스 테마와 어울리는 은은한 시안 링 (접근성 유지) */
+.hero-weather .hw-main:focus-visible,
+.hero-weather .hw-refresh:focus-visible,
+.hero-weather .hw-retry:focus-visible,
+.hero-weather .hw-source:focus-visible {
+  outline: 2px solid rgba(186, 230, 253, 0.78);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.hero-weather .hw-main:focus-visible { box-shadow: 0 0 0 5px rgba(125, 211, 252, 0.16); }
+.hero-weather .hw-refresh:focus-visible, .hero-weather .hw-retry:focus-visible { border-radius: 999px; }
+.hero-weather .hw-source:focus-visible { border-radius: 6px; }
+.hero-weather .hw-main:focus:not(:focus-visible),
+.hero-weather .hw-refresh:focus:not(:focus-visible),
+.hero-weather .hw-retry:focus:not(:focus-visible),
+.hero-weather .hw-source:focus:not(:focus-visible) { outline: none; }
 
 .hw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hw-place {
@@ -524,8 +539,26 @@ h1, h2, h3, p { margin-top: 0; }
 .hw-source { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 0.7rem; font-weight: 600; color: rgba(255, 255, 255, 0.86); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .hw-source:hover { color: #fff; }
 .hw-empty { margin: 4px 0 0; font-size: 0.8rem; color: #ffe4a3; line-height: 1.45; }
-.hw-note { margin: 8px 0 0; padding: 6px 9px; border-radius: 10px; background: rgba(255, 211, 130, 0.14); border: 1px solid rgba(255, 211, 130, 0.30); font-size: 0.72rem; font-weight: 600; color: #ffe7b0; line-height: 1.4; }
-.hw-note[hidden] { display: none !important; }
+.hw-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin: 8px 0 0; padding: 6px 9px; border-radius: 10px;
+  background: rgba(255, 211, 130, 0.14); border: 1px solid rgba(255, 211, 130, 0.30);
+  font-size: 0.72rem; font-weight: 600; color: #ffe7b0; line-height: 1.4;
+}
+.hw-note-text { flex: 1 1 150px; min-width: 0; }
+.hw-retry {
+  flex: none; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.40); background: rgba(255, 255, 255, 0.18);
+  color: #fff; font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+.hw-retry:hover { background: rgba(255, 255, 255, 0.28); }
+.hw-retry:disabled { opacity: 0.6; cursor: default; }
+.hw-retry svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hero-weather.is-loading .hw-retry svg { animation: hwSpin 0.9s linear infinite; }
+.hw-note[hidden], .hw-retry[hidden] { display: none !important; }
 
 /* ---------- D-Day card ---------- */
 .dday-card {

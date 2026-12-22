@@ -187,7 +187,7 @@
       </div>
     </div>
 
-    <!-- 실시간 오사카 현재 날씨 (Open-Meteo · 15분 자동 갱신 · 오프라인 캐시) -->
+    <!-- 실시간 오사카 현재 날씨 (Open-Meteo → wttr.in → MET Norway 자동 폴백 · 15분 자동 갱신 · 오프라인 캐시) -->
     <!-- 데스크톱: 히어로 오른쪽 아래 글래스 카드 / 모바일: D-Day 카드 바로 아래 -->
     <aside class="hero-weather" id="hero-weather" data-state="loading" data-kind="cloud" aria-label="오사카 현재 실시간 날씨">
       <div class="hw-head">
@@ -227,11 +227,17 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
             새로고침
           </button>
-          <a class="hw-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" title="날씨 데이터 출처: Open-Meteo">Open-Meteo 제공</a>
+          <a class="hw-source" id="hw-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" title="날씨 데이터 출처: Open-Meteo">Open-Meteo 제공</a>
         </div>
       </div>
 
-      <p class="hw-note" id="hw-note" role="status" hidden></p>
+      <div class="hw-note" id="hw-note" role="status" hidden>
+        <span class="hw-note-text" id="hw-note-text"></span>
+        <button type="button" class="hw-retry" id="hw-retry" hidden aria-label="오사카 날씨 다시 시도">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
+          다시 시도
+        </button>
+      </div>
     </aside>
 
     <div class="summary-card" aria-label="여행 요약">
