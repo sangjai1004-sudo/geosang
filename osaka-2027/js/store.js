@@ -303,13 +303,28 @@
       return 'd_anon';
     }
   }
+  // v1.1.0에서 실수로 저장된 리다이렉트 결과 주소(script.googleusercontent.com/macros/echo?…)인지 판별
+  function isRedirectResultUrl(u) {
+    var s = String(u || '').toLowerCase();
+    return s.indexOf('googleusercontent.com') >= 0 || s.indexOf('/macros/echo') >= 0;
+  }
   function getSyncConfig() {
     try {
       var c = JSON.parse(global.localStorage.getItem(SYNC_KEY) || 'null');
       if (isObj(c)) {
         // 사용자가 직접 ‘연결 해제’를 누른 기기는 해제 상태를 유지 (기본 주소로 재연결하지 않음)
         if (c.disabled === true) return { url: '', disabled: true };
-        if (typeof c.url === 'string') return { url: c.url.trim() };
+        if (typeof c.url === 'string') {
+          var url = c.url.trim();
+          // 리다이렉트 결과 주소가 저장돼 있으면 기본 /exec 주소로 자동 교정한다.
+          // (SYNC_KEY만 고치고 글·체크리스트·가이드북 편집 내용 등 다른 키는 건드리지 않음)
+          if (url && isRedirectResultUrl(url)) {
+            var fixed = { url: DEFAULT_SYNC_URL };
+            try { global.localStorage.setItem(SYNC_KEY, JSON.stringify(fixed)); } catch (e) {}
+            return fixed;
+          }
+          return { url: url };
+        }
       }
     } catch (e) {}
     // 저장된 설정이 없으면(처음 접속 포함) 가족 동기화 기본 주소로 자동 연결

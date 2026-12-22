@@ -3,7 +3,7 @@
    오프라인 캐싱 (사진·CSS·JS·아이콘 모두 프리캐시)
    파일을 수정하면 CACHE_VERSION 을 올려 주세요.
    ========================================================================== */
-const CACHE_VERSION = 'osaka-2027-v1.1.1';
+const CACHE_VERSION = 'osaka-2027-v1.1.2';
 
 const PRECACHE_URLS = [
   './',
