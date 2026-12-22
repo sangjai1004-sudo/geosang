@@ -12,6 +12,10 @@
   var RATE_KEY = 'osaka2027_jpy_rate';
   var THEME_KEY = 'osaka2027_theme';
 
+  // 가족 실시간 동기화 기본 주소 (Google Apps Script 웹 앱 /exec)
+  // 처음 접속하거나 localStorage가 비어 있으면 이 주소로 자동 연결됩니다.
+  var DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwruj5arIMbXvxybHeHx21aX16ORz07VJhWwLR9QQA6Sbglr4c8VhxlTGGoXtT5gq7cYw/exec';
+
   var COLLECTIONS = ['posts', 'comments', 'questions', 'answers', 'checks', 'guide'];
   var TEAMS = ['파주팀', '서울팀', '부산팀'];
 
@@ -302,12 +306,18 @@
   function getSyncConfig() {
     try {
       var c = JSON.parse(global.localStorage.getItem(SYNC_KEY) || 'null');
-      if (isObj(c) && typeof c.url === 'string') return { url: c.url.trim() };
+      if (isObj(c)) {
+        // 사용자가 직접 ‘연결 해제’를 누른 기기는 해제 상태를 유지 (기본 주소로 재연결하지 않음)
+        if (c.disabled === true) return { url: '', disabled: true };
+        if (typeof c.url === 'string') return { url: c.url.trim() };
+      }
     } catch (e) {}
-    return { url: '' };
+    // 저장된 설정이 없으면(처음 접속 포함) 가족 동기화 기본 주소로 자동 연결
+    return { url: DEFAULT_SYNC_URL };
   }
   function setSyncConfig(c) {
-    var out = { url: trimStr(c && c.url, 500).trim() };
+    var url = trimStr(c && c.url, 500).trim();
+    var out = url ? { url: url } : { url: '', disabled: true };
     try { global.localStorage.setItem(SYNC_KEY, JSON.stringify(out)); } catch (e) {}
     emit('sync-config', out);
     return out;
@@ -338,6 +348,7 @@
 
   global.OsakaStore = {
     STORAGE_KEY: STORAGE_KEY,
+    DEFAULT_SYNC_URL: DEFAULT_SYNC_URL,
     COLLECTIONS: COLLECTIONS,
     TEAMS: TEAMS,
     DEFAULT_CHECKS: DEFAULT_CHECKS,

@@ -2430,6 +2430,7 @@
   var syncTitle = $('#sync-status-title'), syncDesc = $('#sync-status-desc'), syncLast = $('#sync-last');
   var syncUrl = $('#sync-url'), syncError = $('#sync-error');
   var syncConnectBtn = $('#sync-connect'), syncDisconnectBtn = $('#sync-disconnect'), syncNowBtn = $('#sync-now');
+  var syncDefaultBtn = $('#sync-default');
   var modalOpen = false, modalReturnFocus = null;
   var sheetAdminBtn = $('#sheet-admin-btn');
 
@@ -2464,6 +2465,7 @@
     var isCloud = !!Store.getSyncConfig().url;
     syncNowBtn.hidden = !isCloud;
     syncDisconnectBtn.hidden = !isCloud;
+    if (syncDefaultBtn) syncDefaultBtn.hidden = isCloud || !Store.DEFAULT_SYNC_URL;
     if (document.activeElement !== syncUrl) syncUrl.value = Store.getSyncConfig().url;
     syncConnectBtn.textContent = isCloud ? '주소 변경' : '연결하기';
   }
@@ -2482,6 +2484,7 @@
     document.documentElement.classList.add('no-scroll');
     syncError.hidden = true;
     syncUrl.value = Store.getSyncConfig().url;
+    if (Store.DEFAULT_SYNC_URL) syncUrl.placeholder = Store.DEFAULT_SYNC_URL;
     onSyncStatus(Sync.getStatus());
     syncSheetAdminBtn.textContent = adminOn ? '🔓 관리자 모드 켜짐 · PIN 변경' : '🔐 관리자 모드 진입';
     setTimeout(function () { $('#sync-close').focus(); }, 30);
@@ -2522,6 +2525,12 @@
     Sync.disconnect();
     syncError.hidden = true;
     toast('동기화 연결을 해제했어요. 이제부터는 이 기기에만 저장돼요.');
+  });
+
+  if (syncDefaultBtn) syncDefaultBtn.addEventListener('click', function () {
+    if (!Store.DEFAULT_SYNC_URL) return;
+    syncUrl.value = Store.DEFAULT_SYNC_URL;
+    syncConnectBtn.click();
   });
 
   syncNowBtn.addEventListener('click', function () {

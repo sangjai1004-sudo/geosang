@@ -48,7 +48,41 @@
     if (!u) throw new Error('주소를 입력해 주세요.');
     if (!/^https?:\/\//i.test(u)) throw new Error('주소는 https:// 로 시작해야 해요.');
     if (!/^https?:\/\/[^\s/]+/i.test(u)) throw new Error('올바른 주소 형식이 아니에요.');
+    var parsed;
+    try { parsed = new URL(u); } catch (e) { throw new Error('올바른 주소 형식이 아니에요.'); }
+    var host = parsed.hostname.toLowerCase();
+    var path = parsed.pathname.toLowerCase();
+    // 구글 웹 앱 호출 뒤에 돌려받는 리다이렉트 결과 주소(script.googleusercontent.com/macros/echo?...)
+    if (host.indexOf('googleusercontent.com') >= 0 || path.indexOf('/macros/echo') >= 0) {
+      throw new Error('리다이렉트 결과 주소입니다. 끝이 /exec 로 끝나는 웹 앱 주소를 넣어 주세요.');
+    }
+    if (host === 'script.google.com' && !/\/exec\/?$/i.test(path)) {
+      throw new Error('웹 앱 주소가 아니에요. 끝이 /exec 로 끝나는 웹 앱 주소를 넣어 주세요.');
+    }
     return u;
+  }
+
+  // 서버에 아직 올릴 내용이 있는지 (기본 체크리스트 시드만 있는 빈 상태는 올리지 않음)
+  function hasLocalContent() {
+    try {
+      var s = Store.getState();
+      if (!s) return false;
+      if (Number(s.rev) > 0) return true;
+      var cols = ['posts', 'comments', 'questions', 'answers', 'checks', 'guide'];
+      for (var i = 0; i < cols.length; i++) {
+        var col = s[cols[i]] || {};
+        var keys = Object.keys(col);
+        for (var j = 0; j < keys.length; j++) {
+          var it = col[keys[j]];
+          if (it && Number(it.updatedAt) > 0) return true;
+        }
+      }
+      var tombstones = s.tombstones || {};
+      if (Object.keys(tombstones).length > 0) return true;
+      return false;
+    } catch (e) {
+      return true;
+    }
   }
 
   function friendlyError(err) {
@@ -171,15 +205,17 @@
     var url;
     try { url = normalizeUrl(rawUrl); } catch (e) { return Promise.reject(e); }
     Store.setSyncConfig({ url: url });
-    dirty = true;
+    dirty = false;
     setStatus({ mode: 'cloud', state: 'connecting', lastError: '' });
     startPolling();
     return enqueue(function () {
       setStatus({ state: 'connecting' });
-      return pullOnce().catch(function (err) {
-        setStatus({ state: 'error', lastError: err.message || String(err) });
-        throw err;
-      }).then(function () {
+      return pullOnce().then(function () {
+        if (!hasLocalContent()) {
+          // 서버가 비어 있고 올릴 내용도 없으면 불필요하게 덮어쓰지 않고 연결만 맺는다
+          setStatus({ state: 'connected', lastSyncAt: Date.now(), lastError: '' });
+          return;
+        }
         setStatus({ state: 'syncing' });
         return pushOnce();
       });
@@ -202,6 +238,8 @@
     setStatus({ state: 'syncing', lastError: '' });
     return enqueue(function () {
       return pullOnce().catch(function () { return false; }).then(function () {
+        if (status.state === 'error') return;
+        if (!hasLocalContent()) return;
         return pushOnce().catch(function () {});
       });
     }).then(function () {
@@ -230,6 +268,8 @@
     enqueue(function () {
       return pullOnce().catch(function () {}).then(function () {
         if (!getUrl()) return;
+        if (status.state === 'error') return; // 연결 실패 → 다음 폴링에서 다시 시도
+        if (!hasLocalContent()) return;       // 서버 state:null 을 빈 상태로 덮어쓰지 않음
         setStatus({ state: 'syncing' });
         return pushOnce().catch(function () {});
       });
@@ -251,6 +291,7 @@
 
   global.OsakaSync = {
     POLL_MS: POLL_MS,
+    DEFAULT_SYNC_URL: Store.DEFAULT_SYNC_URL,
     onStatus: onStatus,
     getStatus: getStatus,
     isConfigured: function () { return !!getUrl(); },
