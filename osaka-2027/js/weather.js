@@ -368,12 +368,17 @@
     state.lastAttempt = now;
     setLoading(true);
 
+    /* 응답이 영영 오지 않을 때를 대비해 12초 뒤 중단 → 캐시/안내로 폴백 */
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+
     function done() {
       state.fetching = false;
       setLoading(false);
     }
 
-    fetch(API_URL, { cache: 'no-store' })
+    fetch(API_URL, ctrl ? { cache: 'no-store', signal: ctrl.signal } : { cache: 'no-store' })
       .then(function (res) {
         if (!res || !res.ok) throw new Error('http');
         return res.json();
@@ -381,6 +386,7 @@
       .then(function (raw) {
         var data = normalize(raw);
         if (!data) throw new Error('data');
+        clearTimer();
         state.data = data;
         state.savedAt = Date.now();
         state.lastSuccess = Date.now();
@@ -389,6 +395,7 @@
         done();
       })
       .catch(function () {
+        clearTimer();
         if (state.data) {
           render(state.data, { state: 'cache', note: '지금은 최신 날씨를 불러오지 못해 마지막 저장 날씨를 보여줘요.' });
         } else {
