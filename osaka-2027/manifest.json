@@ -1,0 +1,25 @@
+{
+  "name": "오사카 가족여행 2027 · 10인 가이드북",
+  "short_name": "오사카 2027",
+  "description": "2027.1.16(토)–1.20(수) 오사카 10인 가족여행 가이드북 — 일정·경비·지도·체크리스트·가족 게시판·Q&A",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3f9",
+  "theme_color": "#123a5f",
+  "categories": ["travel", "lifestyle"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "일정", "url": "./#schedule", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "경비 계산기", "url": "./#budget", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "가족 게시판", "url": "./#board", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "질문과 답변", "url": "./#qna", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

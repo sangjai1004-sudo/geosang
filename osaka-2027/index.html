@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b2744" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070f19" media="(prefers-color-scheme: dark)">
+<title>오사카 가족여행 2027 · 10인 가이드북</title>
+<meta name="description" content="2027년 1월 16일(토)–20일(수) 오사카 10인 가족여행 가이드북. 항공·숙소·일정·경비·지도·출발 전 체크리스트와 가족 게시판·Q&A.">
+<link rel="canonical" href="https://sangjai1004-sudo.github.io/geosang/osaka-2027/">
+
+<!-- Open Graph / 카톡·SNS 공유 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="오사카 가족여행 2027">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="오사카 가족여행 2027 · 10인 가이드북">
+<meta property="og:description" content="2027.1.16(토)–1.20(수) 오사카 4박 5일 — 항공·숙소·일정·경비·지도·체크리스트·가족 게시판·Q&amp;A">
+<meta property="og:url" content="https://sangjai1004-sudo.github.io/geosang/osaka-2027/">
+<meta property="og:image" content="https://sangjai1004-sudo.github.io/geosang/osaka-2027/images/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="밤의 도톤보리 운하와 네온 간판">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="오사카 가족여행 2027 · 10인 가이드북">
+<meta name="twitter:description" content="2027.1.16(토)–1.20(수) 오사카 4박 5일 가족여행 가이드북">
+<meta name="twitter:image" content="https://sangjai1004-sudo.github.io/geosang/osaka-2027/images/og-cover.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오사카 2027">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="manifest" href="./manifest.json">
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body data-view="schedule">
+
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="appbar" id="appbar">
+  <div class="appbar-inner">
+    <button class="brand" type="button" data-tab="schedule" aria-label="오사카 2027 홈">
+      <img src="./icons/icon-192.png" alt="" width="28" height="28">
+      <span>오사카 2027</span>
+    </button>
+
+    <nav class="desktop-tabs" aria-label="주요 메뉴 (데스크톱)">
+      <button class="tab-btn" type="button" data-tab="schedule">
+        <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+        <span>일정</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="budget">
+        <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
+        <span>경비</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="map">
+        <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+        <span>지도</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="board">
+        <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span>
+        <span>게시판</span>
+        <span class="tab-badge" data-badge="board" hidden>0</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="qna">
+        <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span>
+        <span>Q&amp;A</span>
+        <span class="tab-badge" data-badge="qna" hidden>0</span>
+      </button>
+    </nav>
+
+    <div class="appbar-actions">
+      <button type="button" class="sync-chip" id="sync-chip" data-state="local" aria-haspopup="dialog" aria-controls="sync-modal">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="sync-chip-text">로컬 저장</span>
+      </button>
+      <button type="button" class="icon-btn" id="admin-entry-btn" aria-label="관리자 모드" title="관리자 모드">🔐</button>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="화면 테마 바꾸기: 자동">
+        <span id="theme-icon" aria-hidden="true">◐</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="admin-bar" id="admin-bar" hidden>
+    <span class="admin-bar-label">🔐 관리자 편집 모드 · 변경 시 자동 저장</span>
+    <div class="admin-bar-actions">
+      <button type="button" class="btn btn-sm btn-soft" id="admin-pin-btn">PIN 변경</button>
+      <button type="button" class="btn btn-sm btn-danger" id="admin-reset-btn">기본값 복원</button>
+      <button type="button" class="btn btn-sm btn-primary" id="admin-exit-btn">나가기</button>
+    </div>
+    <div class="admin-reset-confirm" id="admin-reset-confirm" hidden>
+      <span>가이드북 내용을 기본값으로 되돌릴까요? 게시판·Q&amp;A·체크리스트는 그대로 남아요.</span>
+      <button type="button" class="btn btn-sm btn-danger-solid" id="admin-reset-yes">기본값으로 복원</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="admin-reset-no">취소</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================ -->
+<!-- VIEW: 일정 (홈)                                              -->
+<!-- ============================================================ -->
+<section class="view" id="view-schedule" data-view="schedule" aria-label="일정">
+
+  <div class="hero">
+    <img class="hero-img" src="./images/hero_dotonbori.jpg" alt="밤의 도톤보리 운하와 네온 간판" width="1536" height="1025" fetchpriority="high">
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-content">
+      <div class="wrap">
+        <span class="hero-badge" id="hero-badge">10인 가족 · 4박 5일</span>
+        <h1 id="hero-title">오사카 가족여행<br><span>가이드북</span></h1>
+        <p class="hero-dates" id="hero-dates">2027년 1월 16일(토) – 1월 20일(수)</p>
+        <p class="hero-route" id="hero-route">도톤보리 · 교토 프라이빗 투어 · 유니버셜 스튜디오</p>
+        <button type="button" class="hero-gallery-btn" data-photo="0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          사진 8장 모아보기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap hero-below">
+    <div class="dday-card" id="dday-card" aria-live="polite">
+      <div class="dday-main">
+        <span class="dday-label"><span class="live-dot" aria-hidden="true"></span><span id="dday-label">출발까지</span></span>
+        <strong id="dday-value">D-25</strong>
+      </div>
+      <div class="dday-side">
+        <span class="dday-sub" id="dday-sub">2027.1.16(토) 인천 출발</span>
+        <span class="dday-clock" id="dday-clock"></span>
+      </div>
+    </div>
+
+    <div class="summary-card" aria-label="여행 요약">
+      <div class="stats" id="summary-stats"></div>
+      <dl class="summary-facts" id="summary-facts"></dl>
+    </div>
+
+    <div class="family-glance" aria-label="가족 참여 현황">
+      <button type="button" class="glance-btn" data-tab="board">
+        <span class="glance-icon gi-board" aria-hidden="true">💬</span>
+        <span class="glance-text"><b>가족 게시판</b><small id="qb-post-text">글·후기·제안 나누기</small></span>
+        <span class="glance-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="glance-btn" data-tab="qna">
+        <span class="glance-icon gi-qna" aria-hidden="true">❓</span>
+        <span class="glance-text"><b>질문과 답변</b><small id="qb-q-text">궁금한 점 물어보기</small></span>
+        <span class="glance-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+
+    <div id="admin-toolbar"></div>
+
+    <div class="day-chips-wrap">
+      <div class="day-chips" id="day-chips" role="group" aria-label="날짜별 일정 보기">
+        <button type="button" class="chip-btn on" data-day="all" aria-pressed="true">전체</button>
+        <button type="button" class="chip-btn" data-day="overview" aria-pressed="false">요약</button>
+        <button type="button" class="chip-btn" data-day="d16" aria-pressed="false">1.16 <small>토</small></button>
+        <button type="button" class="chip-btn" data-day="d17" aria-pressed="false">1.17 <small>일</small></button>
+        <button type="button" class="chip-btn" data-day="d18" aria-pressed="false">1.18 <small>교토</small></button>
+        <button type="button" class="chip-btn" data-day="d19" aria-pressed="false">1.19 <small>팀별</small></button>
+        <button type="button" class="chip-btn" data-day="d20" aria-pressed="false">1.20 <small>귀국</small></button>
+      </div>
+    </div>
+
+    <div id="guide-days" class="guide-days"></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- VIEW: 경비                                                   -->
+<!-- ============================================================ -->
+<section class="view" id="view-budget" data-view="budget" aria-label="경비">
+  <div class="wrap view-pad">
+    <div id="budget-guide"></div>
+
+    <div class="card converter" aria-labelledby="conv-title">
+      <h3 id="conv-title">💱 엔화 ↔ 원화 계산기</h3>
+      <p class="muted small">여행 중 빠르게 환산해 보세요. 기준 환율은 이 기기에만 저장돼요.</p>
+
+      <div class="rate-row">
+        <label for="rate-input" class="rate-label">100엔 =</label>
+        <input id="rate-input" class="field rate-field" type="text" inputmode="decimal" autocomplete="off" aria-label="100엔당 원화 환율">
+        <span class="rate-unit">원</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="rate-reset">기본값</button>
+      </div>
+
+      <div class="conv-grid">
+        <label class="conv-box">
+          <span class="conv-label">엔화 (JPY)</span>
+          <span class="conv-input-wrap"><span class="conv-cur">¥</span>
+            <input id="jpy-input" class="field conv-field" type="text" inputmode="decimal" autocomplete="off" value="10000" aria-label="엔화 금액">
+          </span>
+        </label>
+        <button type="button" class="conv-swap" id="conv-swap" aria-label="반대 방향으로 입력하기" title="반대 방향으로 입력">⇄</button>
+        <label class="conv-box">
+          <span class="conv-label">원화 (KRW)</span>
+          <span class="conv-input-wrap"><span class="conv-cur">₩</span>
+            <input id="krw-input" class="field conv-field" type="text" inputmode="decimal" autocomplete="off" aria-label="원화 금액">
+          </span>
+        </label>
+      </div>
+
+      <p class="conv-result" id="conv-result" aria-live="polite"></p>
+
+      <div class="chips" aria-label="빠른 금액">
+        <button type="button" class="chip-btn" data-jpy="1000">¥1,000</button>
+        <button type="button" class="chip-btn" data-jpy="5000">¥5,000</button>
+        <button type="button" class="chip-btn" data-jpy="10000">¥10,000</button>
+        <button type="button" class="chip-btn" data-jpy="50000">¥50,000</button>
+      </div>
+      <p class="muted small" style="margin-bottom:0">참고용 계산이에요. 실제 카드 결제 금액은 수수료와 당일 환율에 따라 조금 달라질 수 있어요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- VIEW: 지도                                                   -->
+<!-- ============================================================ -->
+<section class="view" id="view-map" data-view="map" aria-label="지도와 체크리스트">
+  <div class="wrap view-pad">
+    <div id="maps-guide"></div>
+
+    <h2 style="margin-top:30px">출발 전 남은 확인</h2>
+    <p class="lede" id="chk-lede">눌러서 체크하면 진행률이 올라가요. 우리 가족만의 준비 항목도 추가해 보세요.</p>
+    <div class="card checklist-card">
+      <div class="chk-head">
+        <span class="chk-title">예약·준비 진행률</span>
+        <span class="chk-summary" id="chk-summary">0 / 5 완료</span>
+      </div>
+      <div class="chk-bar" id="chk-bar" role="progressbar" aria-label="체크리스트 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="chk-bar-fill" id="chk-bar-fill"></span>
+      </div>
+      <ul class="check" id="checklist"></ul>
+      <form class="chk-add" id="chk-add-form" novalidate>
+        <label class="sr-only" for="chk-input">새 준비 항목 추가</label>
+        <input id="chk-input" class="field" type="text" placeholder="새 준비 항목 추가 (예: 유니버셜 익스프레스 예매)" maxlength="80" autocomplete="off">
+        <button type="submit" class="btn btn-teal">추가</button>
+      </form>
+      <p class="form-error" id="chk-error" hidden></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- VIEW: 게시판                                                 -->
+<!-- ============================================================ -->
+<section class="view" id="view-board" data-view="board" aria-label="가족 게시판">
+  <div class="wrap view-pad">
+    <span class="day-tag pill tag-teal">FAMILY BOARD</span>
+    <h2>가족 게시판</h2>
+    <p class="lede">가고 싶은 곳, 맛집 링크, 일정 제안이나 공지를 편하게 올려 주세요.</p>
+
+    <div class="profile-bar" aria-label="내 작성자 정보">
+      <span class="profile-label">내 이름</span>
+      <input class="field me-name" type="text" placeholder="예: 상재" maxlength="20" autocomplete="off" aria-label="작성자 이름">
+      <select class="field me-team" aria-label="소속 팀 선택">
+        <option value="파주팀">파주팀</option>
+        <option value="서울팀">서울팀</option>
+        <option value="부산팀">부산팀</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">✏️ 새 글 올리기</h3>
+      <form id="post-form" class="composer" novalidate>
+        <div class="composer-row">
+          <select id="post-cat" class="field" aria-label="글 분류">
+            <option value="자유글">자유글</option>
+            <option value="일정 제안">일정 제안</option>
+            <option value="맛집·쇼핑">맛집·쇼핑</option>
+            <option value="공지">공지</option>
+          </select>
+          <input id="post-title" class="field grow" type="text" placeholder="제목 (예: 1.19 저녁 라멘집 어떨까요?)" maxlength="80" autocomplete="off">
+        </div>
+        <textarea id="post-body" class="field" placeholder="가족들과 나누고 싶은 내용을 적어 주세요." maxlength="2000"></textarea>
+        <p class="form-error" id="post-error" hidden></p>
+        <div class="composer-actions">
+          <button type="submit" class="btn btn-teal">글 올리기</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="list-tools">
+      <div class="search-wrap">
+        <span class="search-ico" aria-hidden="true">🔍</span>
+        <label class="sr-only" for="post-search">게시판 검색</label>
+        <input id="post-search" class="field search-input" type="search" placeholder="제목·내용·작성자 검색" autocomplete="off">
+      </div>
+      <div class="chips" id="post-filters" role="group" aria-label="게시판 분류 필터">
+        <button type="button" class="chip-btn on" data-cat="전체" aria-pressed="true">전체</button>
+        <button type="button" class="chip-btn" data-cat="공지" aria-pressed="false">공지</button>
+        <button type="button" class="chip-btn" data-cat="일정 제안" aria-pressed="false">일정 제안</button>
+        <button type="button" class="chip-btn" data-cat="맛집·쇼핑" aria-pressed="false">맛집·쇼핑</button>
+        <button type="button" class="chip-btn" data-cat="자유글" aria-pressed="false">자유글</button>
+      </div>
+    </div>
+    <p class="list-count" id="post-count" aria-live="polite"></p>
+
+    <div id="post-list"></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- VIEW: Q&A                                                    -->
+<!-- ============================================================ -->
+<section class="view" id="view-qna" data-view="qna" aria-label="질문과 답변">
+  <div class="wrap view-pad">
+    <span class="day-tag pill tag-coral">FAMILY Q&amp;A</span>
+    <h2>질문과 답변</h2>
+    <p class="lede">준비물, 예약, 일정 등 궁금한 점을 올리면 가족들이 바로 답변을 달 수 있어요.</p>
+
+    <div class="profile-bar" aria-label="내 작성자 정보">
+      <span class="profile-label">내 이름</span>
+      <input class="field me-name" type="text" placeholder="예: 상재" maxlength="20" autocomplete="off" aria-label="작성자 이름">
+      <select class="field me-team" aria-label="소속 팀 선택">
+        <option value="파주팀">파주팀</option>
+        <option value="서울팀">서울팀</option>
+        <option value="부산팀">부산팀</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">❓ 질문 남기기</h3>
+      <form id="q-form" class="composer" novalidate>
+        <div class="composer-row">
+          <select id="q-tag" class="field" aria-label="질문 주제">
+            <option value="숙소·이동">숙소·이동</option>
+            <option value="교토 투어">교토 투어</option>
+            <option value="유니버셜">유니버셜</option>
+            <option value="경비·예약">경비·예약</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <textarea id="q-body" class="field" placeholder="궁금한 점을 적어 주세요. (예: 온천 갈 때 수건 따로 챙겨야 하나요?)" maxlength="1000"></textarea>
+        <p class="form-error" id="q-error" hidden></p>
+        <div class="composer-actions">
+          <button type="submit" class="btn btn-coral">질문 올리기</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="list-tools">
+      <div class="search-wrap">
+        <span class="search-ico" aria-hidden="true">🔍</span>
+        <label class="sr-only" for="q-search">질문 검색</label>
+        <input id="q-search" class="field search-input" type="search" placeholder="질문·답변·작성자 검색" autocomplete="off">
+      </div>
+      <div class="chips" id="q-filters" role="group" aria-label="질문 상태 필터">
+        <button type="button" class="chip-btn on" data-status="전체" aria-pressed="true">전체</button>
+        <button type="button" class="chip-btn" data-status="답변 대기" aria-pressed="false">답변 대기</button>
+        <button type="button" class="chip-btn" data-status="해결됨" aria-pressed="false">해결됨</button>
+      </div>
+    </div>
+    <p class="list-count" id="q-count" aria-live="polite"></p>
+
+    <div id="q-list"></div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-emoji">즐거운 가족여행 되세요 🧳</p>
+    <p class="muted small">2027.1.16(토)–1.20(수) · 오사카 10인 가족여행 · 2026-12-22 확정 안내 기준</p>
+    <p class="footer-links"><button type="button" class="link-btn" id="footer-sync">동기화 · 설정</button> · <a href="./SYNC_SETUP.md" target="_blank" rel="noopener noreferrer">동기화 안내</a></p>
+  </div>
+</footer>
+
+</main>
+
+<!-- ============================================================ -->
+<!-- 모바일 하단 고정 탭바                                          -->
+<!-- ============================================================ -->
+<nav class="tabbar" aria-label="주요 메뉴">
+  <button class="tab-btn on" type="button" data-tab="schedule" aria-current="page">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+    <span>일정</span>
+  </button>
+  <button class="tab-btn" type="button" data-tab="budget">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
+    <span>경비</span>
+  </button>
+  <button class="tab-btn" type="button" data-tab="map">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+    <span>지도</span>
+  </button>
+  <button class="tab-btn" type="button" data-tab="board">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span>
+    <span>게시판</span>
+    <span class="tab-badge" data-badge="board" hidden>0</span>
+  </button>
+  <button class="tab-btn" type="button" data-tab="qna">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span>
+    <span>Q&amp;A</span>
+    <span class="tab-badge" data-badge="qna" hidden>0</span>
+  </button>
+</nav>
+
+<!-- 사진 라이트박스 -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <div class="lb-backdrop" data-lb-close></div>
+  <div class="lb-stage">
+    <button class="lb-btn lb-close" id="lb-close" type="button" aria-label="닫기">✕</button>
+    <button class="lb-btn lb-prev" id="lb-prev" type="button" aria-label="이전 사진">‹</button>
+    <figure class="lb-figure">
+      <img id="lb-img" alt="">
+      <figcaption class="lb-cap"><span id="lb-caption"></span><span id="lb-counter" class="lb-counter"></span></figcaption>
+    </figure>
+    <button class="lb-btn lb-next" id="lb-next" type="button" aria-label="다음 사진">›</button>
+  </div>
+</div>
+
+<!-- 동기화 · 설정 모달 -->
+<div class="modal" id="sync-modal" hidden>
+  <div class="modal-backdrop" data-close-sync></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sync-title">동기화 · 설정</h2>
+      <button type="button" class="icon-btn" id="sync-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sync-status-card" id="sync-status-card" data-state="local">
+        <div class="sync-status-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <strong id="sync-status-title">로컬 저장 모드</strong>
+        </div>
+        <p id="sync-status-desc">지금은 이 기기의 브라우저에만 저장돼요. 가족끼리 실시간으로 나누려면 아래에 가족 공유 주소를 연결하세요.</p>
+        <p class="sync-last" id="sync-last"></p>
+      </div>
+
+      <section class="sheet-sec">
+        <h3>가족 실시간 동기화</h3>
+        <label class="field-label" for="sync-url">Google Apps Script 웹 앱 주소</label>
+        <input id="sync-url" class="field" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+        <p class="form-error" id="sync-error" hidden></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="sync-connect">연결하기</button>
+          <button type="button" class="btn btn-soft" id="sync-now" hidden>지금 동기화</button>
+          <button type="button" class="btn btn-danger-solid" id="sync-disconnect" hidden>연결 해제</button>
+        </div>
+        <ol class="howto">
+          <li>Google <a href="https://script.google.com/" target="_blank" rel="noopener noreferrer">Apps Script</a>에서 새 프로젝트를 만들고 <code>gas-backend.gs</code> 내용을 붙여넣어 저장</li>
+          <li>배포 → 새 배포 → 유형 ‘웹 앱’ · 실행 계정 ‘나’ · 액세스 권한 ‘모든 사용자’ → 배포 후 <code>/exec</code> 주소 복사</li>
+          <li>그 주소를 위에 붙여넣고 <b>연결하기</b>를 누르면 끝. 가족 모두 같은 주소를 넣으면 함께 공유돼요.</li>
+        </ol>
+        <p class="muted small"><a href="./SYNC_SETUP.md" target="_blank" rel="noopener noreferrer">자세한 설치 안내 보기 (SYNC_SETUP.md)</a></p>
+      </section>
+
+      <section class="sheet-sec">
+        <h3>백업 · 복원</h3>
+        <p class="muted small">게시판·Q&amp;A·체크리스트·가이드북 편집 내용을 JSON 파일로 내보내거나 불러올 수 있어요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft" id="export-btn">⬇ JSON 내보내기</button>
+          <button type="button" class="btn btn-soft" id="import-btn">⬆ JSON 불러오기</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+        <div class="import-confirm" id="import-confirm" hidden>
+          <p id="import-summary" class="import-summary"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-teal" id="import-merge">병합해서 불러오기</button>
+            <button type="button" class="btn btn-danger-solid" id="import-replace">덮어쓰기</button>
+            <button type="button" class="btn btn-soft" id="import-cancel">취소</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sheet-sec">
+        <h3>관리자</h3>
+        <p class="muted small">가이드북 내용(일정·경비·지도 링크 등)을 편집하려면 관리자 모드가 필요해요. 이 기기에 저장되는 편의용 잠금이며, PIN은 화면에 표시되지 않고 해시로 보관돼요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft" id="sheet-admin-btn">🔐 관리자 모드</button>
+        </div>
+      </section>
+
+      <section class="sheet-sec">
+        <h3>기기 · 정보</h3>
+        <p class="muted small">작성자 이름과 소속 팀은 이 기기에만 저장되고, 글을 올리면 그 글에 함께 표시돼요. 누구나 열 수 있는 공개 웹 주소이므로 전화번호·예약번호 같은 개인 정보는 적지 마세요.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 PIN 모달 -->
+<div class="modal pin-modal" id="pin-modal" hidden>
+  <div class="modal-backdrop" data-close-pin></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="pin-title">🔐 관리자 모드</h2>
+      <button type="button" class="icon-btn" id="pin-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="pin-desc" id="pin-desc">관리자 PIN을 입력하면 가이드북을 직접 편집할 수 있어요.</p>
+      <form id="pin-form" novalidate>
+        <div id="pin-login-fields">
+          <label class="field-label" for="pin-input">관리자 PIN</label>
+          <input id="pin-input" class="field pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+        </div>
+        <div id="pin-change-fields" hidden>
+          <label class="field-label" for="pin-new1">새 PIN (4자리 이상)</label>
+          <input id="pin-new1" class="field pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12">
+          <label class="field-label" for="pin-new2" style="margin-top:8px">새 PIN 확인</label>
+          <input id="pin-new2" class="field pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12">
+        </div>
+        <p class="form-error" id="pin-error" hidden></p>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="pin-submit">확인</button>
+          <button type="button" class="btn btn-soft" id="pin-cancel">취소</button>
+        </div>
+      </form>
+      <p class="pin-note">이 잠금은 가족이 실수로 가이드북 내용을 바꾸지 않도록 막는 <b>편의용 잠금</b>이에요. 브라우저에서 동작하는 프런트엔드 잠금이라 보안 장치는 아니며, PIN은 이 기기에 해시로만 저장되고 화면에 표시되지 않아요.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./js/store.js"></script>
+<script src="./js/sync.js"></script>
+<script src="./js/guide-data.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
