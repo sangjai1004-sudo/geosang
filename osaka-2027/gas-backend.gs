@@ -41,8 +41,8 @@ var CHUNK_SIZE = 8000; // Properties 값 9KB 제한보다 여유 있게
 var TOMBSTONE_TTL = 60 * 24 * 60 * 60 * 1000; // 60일
 var COLLECTIONS = ['posts', 'comments', 'questions', 'answers', 'checks', 'guide'];
 var DEFAULT_CHECKS = [
-  { id: 'rapit', text: '난카이 라피트 예약 (1.16 공항 → 시타딘스)' },
-  { id: 'drop', text: '공항 드랍 서비스 예약 (1.20 07:00 출발)' },
+  { id: 'rapit', text: '공항 공유 픽업 예약 (1.16 간사이공항 → 시타딘스)' },
+  { id: 'drop', text: '공항 공유 샌딩 예약 (1.20 07:00 캐빈 호텔 출발)' },
   { id: 'kyoto', text: '교토 프라이빗 투어 예약 확정' },
   { id: 'usj', text: '유니버셜 스튜디오 티켓 (청소년팀 6명)' },
   { id: 'hotel', text: '프리미어호텔 74,436엔 결제와 최종 금액 확인' }
