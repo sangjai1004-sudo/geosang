@@ -5050,6 +5050,33 @@
     const rate = Number((settings && settings.taxRate) || 0);
     return Math.max(0, Math.round(taxBaseOf(profile) * rate / 100));
   }
+  // 🛡️ 세금 징수 연타 방지 — 처리 중 잠금(자녀별) + 마지막 차감 뒤 10초 쿨타임
+  //    · 2026-12-25 같은 자녀에게 세금이 1.3초 간격으로 두 번 차감된 적이 있어 더한 안전장치
+  const TAX_COOLDOWN_MS = 10000;
+  const taxBusy = {};        // childId -> true: 확인창이 열린 뒤 처리(차감·저장·렌더)가 끝나기 전까지
+  const taxDoneAt = {};      // childId -> ms: 이 기기에서 마지막으로 세금 차감을 마친 시각
+  function lastTaxCollectTs(id) {
+    let latest = 0;
+    getLedger(id).forEach(e => {
+      if (!e || String(e.title || '').indexOf('세금 징수') !== 0) return;
+      if (!(Number(e.delta) < 0)) return;
+      const ts = Number(e.ts || 0);
+      if (ts > latest) latest = ts;
+    });
+    return latest;
+  }
+  // 남은 쿨타임(ms) — 기기 메모리 잠금과 장부의 최근 '세금 징수' 기록을 모두 본다(새로고침해도 유지)
+  function taxCooldownLeftMs(id) {
+    const now = Date.now();
+    const last = Math.max(Number(taxDoneAt[id]) || 0, lastTaxCollectTs(id));
+    if (!last || last > now) return 0;          // 시계가 앞선 다른 기기 기록은 잠금으로 오해하지 않는다
+    const left = TAX_COOLDOWN_MS - (now - last);
+    return left > 0 ? left : 0;
+  }
+  function taxCooldownToast(id) {
+    const left = taxCooldownLeftMs(id);
+    showToast(`⏳ 방금 세금을 차감했어요 · ${Math.max(1, Math.ceil(left / 1000))}초 후에 다시 할 수 있어요`);
+  }
 
   // 🪙 가계부 분류 — 저장된 cat이 없던 예전 기록은 제목으로 판별한다
   function ledgerCat(entry) {
@@ -6455,17 +6482,26 @@
 
   const confirmModal = document.getElementById('confirmModal');
   let confirmCallback = null;
-  function openConfirm(title, body, onOk) {
+  let confirmCancelCallback = null;
+  function openConfirm(title, body, onOk, onCancel) {
     document.getElementById('confirmTitle').textContent = title;
     document.getElementById('confirmBody').textContent = body;
     confirmCallback = onOk;
+    confirmCancelCallback = onCancel || null;
     confirmModal.classList.add('open');
   }
-  document.getElementById('confirmCancelBtn').onclick = () => { confirmCallback = null; confirmModal.classList.remove('open'); };
+  document.getElementById('confirmCancelBtn').onclick = () => {
+    confirmCallback = null;
+    const cancelCb = confirmCancelCallback;
+    confirmCancelCallback = null;
+    confirmModal.classList.remove('open');
+    if (cancelCb) cancelCb();
+  };
   document.getElementById('confirmOkBtn').onclick = () => {
     // 콜백 안에서 다시 openConfirm 을 열 수 있도록(2중 확인) 먼저 비우고 실행한다
     const cb = confirmCallback;
     confirmCallback = null;
+    confirmCancelCallback = null;
     confirmModal.classList.remove('open');
     if (cb) cb();
   };
@@ -11437,27 +11473,47 @@ zoo:동물원`;
       taxBtn.textContent = `🏛️ 세금 차감 (별도 · ${won(info.estTax)})`;
       taxBtn.onclick = () => {
         if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 세금을 차감할 수 있어요'); return; }
+        if (taxBusy[ch.id]) { showToast('세금을 처리하고 있어요 · 잠시만 기다려 주세요'); return; }
+        if (taxCooldownLeftMs(ch.id) > 0) { taxCooldownToast(ch.id); return; }
         const pNow = getProfile(ch.id);
         const taxNow = estTaxOf(pNow, getSettings());
         if ((pNow.asset || 0) <= 0 || taxNow <= 0) { showToast('차감할 거상 자산 또는 세금이 없어요'); return; }
+        // 🛡️ 클릭 즉시 잠금 — 확인창이 열린 동안에도 연타·다른 경로로 다시 들어오지 못한다
+        taxBusy[ch.id] = true;
+        taxBtn.disabled = true;
+        taxBtn.setAttribute('aria-busy', 'true');
+        const releaseTaxLock = () => {
+          taxBusy[ch.id] = false;
+          try { taxBtn.disabled = false; taxBtn.removeAttribute('aria-busy'); } catch (_) {}
+        };
         openConfirm(
           '세금 징수 (거상 자산 기준)',
           `${ch.name}의 거상 자산 ${won(pNow.asset)}에서 세금 ${won(taxNow)}(${info.taxRate}%)을 차감할까요?\n금고 ${won(getVault(ch.id))} · 맡긴 현금 ${won(getCash(ch.id))}은 대상이 아니에요.`,
           () => {
-            const p = getProfile(ch.id);
-            const deducted = Math.min(Number(p.asset || 0), taxNow);
-            p.asset = Math.max(0, Number(p.asset || 0) - deducted);
-            saveProfile(ch.id, p);
-            const led = getLedger(ch.id);
-            led.unshift({
-              title: `세금 징수 (${info.taxRate}%)`,
-              note: `거상 자산에서 차감 · ${todayStr()}`,
-              delta: -deducted, cat: 'game', date: todayStr(), ts: Date.now()
-            });
-            saveLedger(ch.id, led);
-            render();
-            showToast(`세금 ${won(deducted)} 차감했어요`);
-          }
+            try {
+              // 확인하는 사이 다른 기기 동기화 등으로 방금 차감됐으면 한 번 더 막는다
+              if (taxCooldownLeftMs(ch.id) > 0) { taxCooldownToast(ch.id); render(); return; }
+              const p = getProfile(ch.id);
+              const deducted = Math.min(Number(p.asset || 0), taxNow);
+              if (deducted <= 0) { showToast('차감할 거상 자산 또는 세금이 없어요'); render(); return; }
+              const now = Date.now();
+              p.asset = Math.max(0, Number(p.asset || 0) - deducted);
+              saveProfile(ch.id, p);
+              const led = getLedger(ch.id);
+              led.unshift({
+                title: `세금 징수 (${info.taxRate}%)`,
+                note: `거상 자산에서 차감 · ${todayStr()}`,
+                delta: -deducted, cat: 'game', date: todayStr(), ts: now
+              });
+              saveLedger(ch.id, led);
+              taxDoneAt[ch.id] = now;   // 장부 ts 와 함께 기기 안에서도 즉시 쿨타임 시작
+              render();
+              showToast(`세금 ${won(deducted)} 차감했어요`);
+            } finally {
+              releaseTaxLock();   // 성공·실패와 상관없이 잠금은 반드시 푼다
+            }
+          },
+          releaseTaxLock   // 취소를 눌러도 잠금 해제
         );
       };
       btns.appendChild(taxBtn);
