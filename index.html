@@ -3177,6 +3177,15 @@
   .char-overlays { z-index: 4; }
   .char-part svg { filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.18)); }
 
+  /* ── 마이너스 거상 자산(현금 지급 차감) — 코랄 레드로 한눈에 ── */
+  #heroCard #assetMinusHint { order: 6; }   /* 히어로 카드는 flex order 로 순서를 정한다 — walletHelp 바로 다음 */
+  .stat-v.minus, .stat-v.gold.minus, .stat-v.jade.minus, .stat-v.sky.minus, .stat-v.accent.minus { color: var(--accent); }
+  .ledger-sum-box .lv.minus, .ledger-sum-box.game .lv.minus { color: var(--accent); }
+  .acc-sum span.minus { color: var(--accent); }
+  .p-chip.game.minus { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+  .p-child-total.minus { color: var(--accent); }
+  .ex-modal-row b.minus { color: var(--accent); }
+
 </style>
 </head>
 <body>
@@ -3295,6 +3304,7 @@
           </div>
         </div>
         <div id="walletHelp" class="stat-help">🪙 거상 자산 = 앱 안에서 쓰는 돈 · 💵 맡긴 현금 = 부모님이 보관한 실제 돈 · 🏦 금고 = 세금이 붙지 않는 저금</div>
+        <div id="assetMinusHint" class="stat-help" style="color:var(--accent);font-weight:700;" hidden></div>
         <div id="goalChipRow" class="goal-chip-row"></div>
         <div id="introCoachSlot"></div>
         <div id="todayStrip" class="today-strip"></div>
@@ -4746,8 +4756,9 @@
     return { ok: true, amount: Number(target.amount) || 0, type: target.type, memo: target.memo };
   }
 
-  // ===== 💵 주간 기본급 — 부모가 정해 한 주에 한 번 자녀 거상 자산에 넣어 주는 용돈 =====
+  // ===== 💵 주간 기본급 — 부모가 정해 한 주에 한 번 자녀에게 현금으로 주는 용돈(거상 자산에서 차감) =====
   //  · 신분 녹봉(rankSalary)과 별개다. 부모 관리자 화면에서 자녀별 금액을 정해 둔다.
+  //  · 실제 현금으로 지급했으므로 거상 자산에서는 뺀다(모자라면 마이너스 허용 — 0으로 자르지 않는다).
   //  · 주차는 한국 시간 기준 월요일~일요일. 같은 주에 이미 지급했으면 기본 지급을 잠그고,
   //    예외 재지급은 부모 확인을 두 번 거친다.
   const WEEKLY_PAY_MAX = 1000000;
@@ -4839,7 +4850,8 @@
     const already = st.week === week && st.amount > 0;
     if (already && !force) return { ok: false, reason: 'paid', paidOn: st.paidOn, paidAmount: st.amount };
     const p = getProfile(childId);
-    p.asset = Number(p.asset || 0) + amount;
+    // 💵 주간 기본급은 실제 현금으로 주는 용돈이므로 거상 자산에서는 뺀다(마이너스 허용)
+    p.asset = Number(p.asset || 0) - amount;
     saveProfile(childId, p);
     writeKey(WEEKLY_PAY_STATE_PREFIX + childId, already
       ? { week, paidOn: todayStr(), amount, count: (st.count || 1) + 1, total: (st.total || st.amount) + amount, ts: Date.now() }
@@ -4847,8 +4859,8 @@
     const led = getLedger(childId);
     led.unshift({
       title: '주간 기본급',
-      note: `부모님이 정한 주간 기본급${already ? ' · 예외 재지급' : ''} · ${todayStr()}`,
-      delta: amount,
+      note: `부모님이 정한 주간 기본급${already ? ' · 예외 재지급' : ''} · 현금 지급 완료 · 거상 자산 차감 · ${todayStr()}`,
+      delta: -amount,
       cat: 'game',
       date: todayStr(),
       ts: Date.now()
@@ -5408,7 +5420,9 @@
       done: salaryUnpaid <= 0 && baseUnpaid <= 0
     };
   }
-  // 이번 주 정산 지급 — 아직 안 준 몫(녹봉/기본급)만 넣는다. 예외 재지급(exception)이면 이미 준 몫도 다시 넣는다.
+  // 이번 주 정산 지급 — 아직 안 준 몫(녹봉/기본급)을 '실제 현금 지급 완료'로 기록하고 거상 자산에서 뺀다(마이너스 허용).
+  //  · 현금으로 받았으므로 거상 자산에 더하지 않는다. 모자라면 0으로 자르지 않고 그대로 마이너스가 된다.
+  //  · 예외 재지급(exception)이면 이미 준 몫도 한 번 더 뺀다.
   function payWeeklySettlement(childId, opts) {
     const exception = !!(opts && opts.exception);
     const child = getChildren().find(c => c.id === childId);
@@ -5432,7 +5446,8 @@
     }
     const p = getProfile(childId);
     const now = Date.now();
-    p.asset = Number(p.asset || 0) + oweSalary + oweBase;
+    // 💵 현금으로 지급했으므로 거상 자산 차감(마이너스 허용 — 0으로 자르지 않는다)
+    p.asset = Number(p.asset || 0) - (oweSalary + oweBase);
     if (oweSalary > 0) {
       p.monthBonus = 0;
       p.lastSalaryOn = todayStr();
@@ -5455,11 +5470,14 @@
     const notes = [];
     if (oweSalary > 0) notes.push(`녹봉 ${won(salAmt.base)}${salAmt.bonus > 0 ? ` + 보너스 ${won(salAmt.bonus)}` : ''}`);
     if (oweBase > 0) notes.push(`기본급 ${won(oweBase)}`);
+    // 장부 note 는 64자에서 잘린다 — 핵심 문구가 잘리지 않게, 날짜까지 넣어도 64자 안이면 날짜를 붙인다
+    const settleNoteBase = `${notes.join(' + ')} · 현금 지급 완료 · 거상 자산 차감${exception ? ' · 예외 재지급' : ''}`;
+    const settleNote = (settleNoteBase.length + 3 + todayStr().length <= 64) ? `${settleNoteBase} · ${todayStr()}` : settleNoteBase;
     const led = getLedger(childId);
     led.unshift({
       title: '주간 용돈 정산',
-      note: `${notes.join(' + ')} · ${todayStr()}` + (exception ? ' · 예외 재지급' : ''),
-      delta: oweSalary + oweBase, cat: 'game', date: todayStr(), ts: now
+      note: settleNote,
+      delta: -(oweSalary + oweBase), cat: 'game', date: todayStr(), ts: now
     });
     saveLedger(childId, led);
     return {
@@ -6740,6 +6758,13 @@
     // 마이너스 잔액은 한눈에 빨간색으로 (벌금·주식 손실로 자산이 깎인 경우)
     const assetEl = document.getElementById('assetAmount');
     if (assetEl) assetEl.classList.toggle('minus', Number(profile.asset || 0) < 0);
+    // 💵 현금으로 받은 용돈만큼 거상 자산이 차감돼 마이너스가 될 수 있다 — 한 줄로 알려 준다
+    const minusHintEl = document.getElementById('assetMinusHint');
+    if (minusHintEl) {
+      const minusAsset = Number(profile.asset || 0) < 0;
+      minusHintEl.hidden = !minusAsset;
+      minusHintEl.textContent = minusAsset ? '🪙 거상 자산이 마이너스예요 — 현금으로 받은 용돈만큼 차감된 금액이에요. 미션·다음 용돈으로 채워요.' : '';
+    }
     const cashEl = document.getElementById('cashAmount');
     if (cashEl) cashEl.textContent = won(cashNow);
     const vaultEl = document.getElementById('vaultAmount');
@@ -7238,7 +7263,7 @@
       k.className = 'lk';
       k.textContent = it.k;
       const v = document.createElement('div');
-      v.className = 'lv';
+      v.className = 'lv' + (it.v < 0 ? ' minus' : '');
       v.textContent = won(it.v);
       const n = document.createElement('div');
       n.className = 'ln';
@@ -7255,6 +7280,7 @@
     const tl = document.createElement('span');
     tl.textContent = '전체 합계';
     const tv = document.createElement('span');
+    if (asset + cash + vault < 0) tv.className = 'minus';
     tv.textContent = won(asset + cash + vault);
     tot.appendChild(tl);
     tot.appendChild(tv);
@@ -7262,7 +7288,8 @@
 
     const note = document.createElement('div');
     note.className = 'finance-note';
-    note.textContent = '거상 자산에만 주간 세금이 매겨져요. 부모님께 맡긴 현금과 금고는 게임 돈과 따로 관리돼요. 거상 자산은 실제 현금 환전을 신청할 수도 있어요.';
+    note.textContent = '거상 자산에만 주간 세금이 매겨져요. 부모님께 맡긴 현금과 금고는 게임 돈과 따로 관리돼요. 거상 자산은 실제 현금 환전을 신청할 수도 있어요.'
+      + (asset < 0 ? ' 지금 거상 자산이 마이너스예요 — 현금으로 받은 용돈만큼 차감된 금액이라, 미션·다음 용돈으로 채워요.' : '');
     sumCard.appendChild(note);
 
     const wpLedger = weeklyPayInfo(childId);
@@ -7562,7 +7589,7 @@
     allBtn.type = 'button';
     allBtn.className = 'btn btn-sm btn-soft';
     allBtn.textContent = '자산 전액';
-    allBtn.onclick = () => { vAmt.value = String(asset); };
+    allBtn.onclick = () => { vAmt.value = String(Math.max(0, asset)); };
     vQuick.appendChild(allBtn);
     vaultBox.appendChild(vQuick);
 
@@ -7576,7 +7603,7 @@
     vIn.onclick = () => {
       const amount = parseWon(vAmt.value);
       if (!amount) { showToast('예치할 금액을 1원 이상 숫자로 입력해 주세요'); return; }
-      if (asset <= 0) { showToast('거상 자산이 없어 예치할 수 없어요'); return; }
+      if (asset <= 0) { showToast(asset < 0 ? '거상 자산이 마이너스라 예치할 수 없어요 — 미션·용돈으로 먼저 채워요' : '거상 자산이 없어 예치할 수 없어요'); return; }
       if (amount > asset) { showToast(`거상 자산(${won(asset)})보다 많이 예치할 수 없어요`); return; }
       openConfirm('🏦 금고 예치', `거상 자산 ${won(asset)}에서 ${won(amount)}을 금고로 옮길까요? 금고 돈에는 세금이 매겨지지 않아요.`, () => {
         const r = vaultDeposit(childId, amount);
@@ -7724,7 +7751,8 @@
   function openExchangeModal(child) {
     if (!child || !child.id) return;
     exchangeModalTarget = child;
-    const asset = Math.max(0, Math.floor(Number(getProfile(child.id).asset || 0)));
+    const assetRaw = Math.floor(Number(getProfile(child.id).asset || 0));
+    const asset = Math.max(0, assetRaw);   // 신청 가능 금액 계산용(마이너스면 0)
     const pendingTotal = exchangePendingTotal(child.id);
     const available = Math.max(0, asset - pendingTotal);
 
@@ -7745,7 +7773,7 @@
       row.appendChild(b);
       info.appendChild(row);
     };
-    addRow('보유 거상 자산', won(asset));
+    addRow('보유 거상 자산', won(assetRaw), assetRaw < 0 ? 'minus' : '');
     if (pendingTotal > 0) addRow('대기 중인 환전 신청', '-' + won(pendingTotal));
     addRow('지금 신청 가능', won(available), available >= EXCHANGE_MIN ? 'avail' : '');
 
@@ -11298,13 +11326,13 @@ zoo:동물원`;
     note.className = 'finance-details settle-note-details';
     note.style.marginBottom = '10px';
     const noteSum = document.createElement('summary');
-    noteSum.innerHTML = '<span>이번 주(' + weekRangeText(weekNow) + ') 녹봉·기본급 정산 · 같은 주 1회 지급 · 세금은 별도</span>';
+    noteSum.innerHTML = '<span>이번 주(' + weekRangeText(weekNow) + ') 녹봉·기본급 정산 · 현금 지급 · 거상 자산 차감 · 세금은 별도</span>';
     note.appendChild(noteSum);
     const noteBody = document.createElement('div');
     noteBody.className = 'finance-note';
     noteBody.style.margin = '0';
     noteBody.style.borderRadius = '0 0 var(--radius-sm) var(--radius-sm)';
-    noteBody.textContent = `이번 주(${weekRangeText(weekNow)}) 신분 녹봉 + 주간 기본급을 한 번에 정산해요. 같은 주에는 한 번만 지급되고, 예외 재지급은 확인 2번을 거쳐요. 세금(거상 자산의 ${settings.taxRate}% 예상)은 자동으로 빠지지 않아요 — 아래 자녀별 🏛️ 세금 차감 버튼으로 따로 차감해요.`;
+    noteBody.textContent = `이번 주(${weekRangeText(weekNow)}) 신분 녹봉 + 주간 기본급을 한 번에 정산해요. 지급하면 '실제 현금 지급 완료'로 기록하고, 그만큼 거상 자산에서 차감해요(모자라면 마이너스 허용). 같은 주에는 한 번만 지급되고, 예외 재지급은 확인 2번을 거쳐요. 세금(거상 자산의 ${settings.taxRate}% 예상)은 자동으로 빠지지 않아요 — 아래 자녀별 🏛️ 세금 차감 버튼으로 따로 차감해요.`;
     note.appendChild(noteBody);
     card.appendChild(note);
 
@@ -11332,11 +11360,11 @@ zoo:동물원`;
         const sum = fresh.reduce((s, ch) => s + weeklySettleInfo(ch.id).remaining, 0);
         openConfirm(
           '💰 이번 주 용돈 정산 일괄 지급',
-          `${fresh.length}명에게 이번 주(${weekRangeText(weekNow)}) 정산을 한꺼번에 넣을까요?\n${lines}\n합계 ${won(sum)} · 이미 받은 몫은 건너뛰어요.\n※ 세금은 자동 차감이 아니에요 — 🏛️ 세금 차감 버튼으로 별도 차감해요.`,
+          `${fresh.length}명에게 이번 주(${weekRangeText(weekNow)}) 정산을 실제 현금 지급 완료로 기록하고, 거상 자산에서 차감할까요? (마이너스 허용)\n${lines}\n합계 ${won(sum)} · 이미 받은 몫은 건너뛰어요.\n※ 세금은 자동 차감이 아니에요 — 🏛️ 세금 차감 버튼으로 별도 차감해요.`,
           () => {
             const r = payWeeklySettlementAll();
             render();
-            if (r.ok) { burstCelebration(false); showToast(`💰 ${r.paid.length}명 이번 주 정산 완료 (${won(r.total)})`); }
+            if (r.ok) { burstCelebration(false); showToast(`💵 ${r.paid.length}명 현금 ${won(r.total)} 지급 완료 · 거상 자산에서 차감`); }
             else showToast('정산할 자녀가 없어요');
           }
         );
@@ -11413,9 +11441,11 @@ zoo:동물원`;
           const parts = [];
           if (!cur.salaryPaid && cur.salary > 0) parts.push(`· 신분 녹봉 ${won(cur.salary)}`);
           if (!cur.basePaid && cur.basePay > 0) parts.push(`· 주간 기본급 ${won(cur.basePay)}`);
+          const assetNow = Math.floor(Number(getProfile(ch.id).asset || 0));
+          const assetAfter = assetNow - cur.remaining;
           openConfirm(
             '💰 이번 주 용돈 정산 지급',
-            `${ch.name}에게 이번 주(${weekRangeText(cur.week)}) 정산 ${won(cur.remaining)}을 거상 자산에 넣을까요?\n${parts.join('\n')}\n같은 주에는 한 번만 지급돼요.\n※ 세금(${won(cur.estTax)})은 자동으로 빠지지 않아요 — 별도 차감이에요.`,
+            `${ch.name}에게 이번 주(${weekRangeText(cur.week)}) 정산 ${won(cur.remaining)}을 실제 현금으로 지급 완료로 기록하고, 거상 자산에서 차감할까요? (마이너스 허용)\n${parts.join('\n')}\n지급 후 거상 자산: ${won(assetNow)} → ${won(assetAfter)}${assetAfter < 0 ? ' (현금으로 받은 몫만큼 마이너스가 돼요)' : ''}\n같은 주에는 한 번만 지급돼요.\n※ 세금(${won(cur.estTax)})은 자동으로 빠지지 않아요 — 별도 차감이에요.`,
             () => {
               const res = payWeeklySettlement(ch.id, {});
               if (!res.ok) {
@@ -11425,7 +11455,7 @@ zoo:동물원`;
               }
               render();
               burstCelebration(false);
-              showToast(`💰 ${ch.name} 이번 주 정산 ${won(res.amount)} 지급! 거상 자산 ${won(res.asset)}`);
+              showToast(`💵 ${ch.name} 현금 ${won(res.amount)} 지급 완료 · 거상 자산 ${won(res.asset)}${res.asset < 0 ? ' (마이너스)' : ''}`);
             }
           );
         };
@@ -11447,17 +11477,17 @@ zoo:동물원`;
             const cur = weeklySettleInfo(ch.id);
             openConfirm(
               '🔁 이번 주 용돈 예외 재지급',
-              `${ch.name}은(는) 이번 주 정산을 이미 받았어요.\n그래도 녹봉+기본급 ${won(cur.total)}을 한 번 더 넣을까요?`,
+              `${ch.name}은(는) 이번 주 정산을 이미 받았어요.\n그래도 녹봉+기본급 ${won(cur.total)}을 현금으로 한 번 더 지급하고 거상 자산에서 차감할까요? (마이너스 허용)`,
               () => {
                 openConfirm(
                   '정말 한 번 더 지급할까요?',
-                  `보통은 주 1회만 지급해요. 이대로 지급하면 이번 주 용돈이 두 번 들어가요.\n지급 금액: ${won(cur.total)} (녹봉 ${won(cur.salary)} + 기본급 ${won(cur.basePay)})`,
+                  `보통은 주 1회만 지급해요. 이대로 지급하면 이번 주 용돈이 두 번 지급되고 거상 자산이 그만큼 더 차감돼요.\n지급 금액: ${won(cur.total)} (녹봉 ${won(cur.salary)} + 기본급 ${won(cur.basePay)})`,
                   () => {
                     const res = payWeeklySettlement(ch.id, { exception: true });
                     if (!res.ok) { showToast('지급하지 못했어요'); render(); return; }
                     render();
                     burstCelebration(false);
-                    showToast(`🔁 ${ch.name} 예외 재지급 ${won(res.amount)}! 거상 자산 ${won(res.asset)}`);
+                    showToast(`🔁 ${ch.name} 예외 재지급 ${won(res.amount)} · 거상 자산 ${won(res.asset)}${res.asset < 0 ? ' (마이너스)' : ''}`);
                   }
                 );
               }
@@ -12180,7 +12210,7 @@ zoo:동물원`;
       totalK.className = 'p-total-k';
       totalK.textContent = '총합';
       const total = document.createElement('div');
-      total.className = 'p-child-total';
+      total.className = 'p-child-total' + (asset + cash + vault < 0 ? ' minus' : '');
       total.textContent = money(asset + cash + vault);
       totalWrap.appendChild(totalK);
       totalWrap.appendChild(total);
@@ -12192,7 +12222,7 @@ zoo:동물원`;
       chips.className = 'p-child-chips';
       [['🪙 거상', asset, 'game'], ['💵 현금', cash, 'cash'], ['🏦 금고', vault, 'vault']].forEach(t => {
         const c = document.createElement('span');
-        c.className = 'p-chip ' + t[2];
+        c.className = 'p-chip ' + t[2] + (t[1] < 0 ? ' minus' : '');
         c.textContent = `${t[0]} ${money(t[1])}`;
         chips.appendChild(c);
       });
