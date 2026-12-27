@@ -3186,6 +3186,35 @@
   .p-child-total.minus { color: var(--accent); }
   .ex-modal-row b.minus { color: var(--accent); }
 
+  /* ── ⚖️ 부모 잔액 조정(2026-12-27) — 자녀 카드 액션 2×2 · 모달·실시간 미리보기 (기존 리스킨 토큰만 사용) ── */
+  .p-child-btns.p-child-btns-4 { flex-wrap: wrap; }
+  .p-child-btns.p-child-btns-4 .btn { flex: 1 1 calc(50% - 3px); }
+  .balance-adjust-btn { min-height: 44px; }
+  #balanceModal .modal { max-width: 372px; }
+  .bal-cur { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 10px; }
+  .bal-cur-k { font-size: var(--fs-xs); font-weight: 700; color: var(--text-muted); }
+  .bal-cur-v { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800; color: var(--text); }
+  .bal-cur-v.minus { color: var(--accent); }
+  .bal-mode-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .bal-mode-tab { flex: 1 1 0; min-height: 44px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 800; padding: 8px 6px; cursor: pointer; font-family: inherit; }
+  .bal-mode-tab.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-strong); box-shadow: 0 0 0 2px var(--brand-tint); }
+  .bal-sign-row { display: flex; gap: 6px; margin: 0 0 8px; }
+  .bal-sign-btn { flex: 1 1 0; min-height: 44px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; font-family: inherit; }
+  .bal-sign-btn.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-strong); }
+  #balanceModal input[type="text"] { margin-bottom: 8px; }
+  .bal-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .bal-quick .btn { flex: 1 1 auto; min-height: 44px; }
+  .bal-preview { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 8px; }
+  .bal-preview-k { font-size: var(--fs-2xs); font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+  .bal-preview-v { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: keep-all; }
+  .bal-preview-v .from { color: var(--text-muted); }
+  .bal-preview-v .to { color: var(--text); }
+  .bal-preview-v .to.minus { color: var(--accent); }
+  .bal-preview-v .diff { color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+  .bal-preview-v .arrow { color: var(--text-faint); }
+  .bal-preview-v.invalid { color: var(--text-faint); }
+  .bal-notice { font-size: var(--fs-xs); font-weight: 700; line-height: 1.45; color: var(--jade); background: var(--jade-soft); border: 1px solid var(--jade-line); border-radius: var(--radius-sm); padding: 8px 10px; margin: 0 0 8px; }
+
 </style>
 </head>
 <body>
@@ -3451,6 +3480,55 @@
     <div class="modal-actions">
       <button id="goalCancelBtn" class="btn btn-soft" type="button">닫기</button>
       <button id="goalSaveBtn" class="btn btn-accent" type="button">목표 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⚖️ 부모: 잔액 조정 Modal (EXP·신분 변동 없음 · 거상 자산만 · 마이너스 허용) -->
+<div id="balanceModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="balanceModalTitle">
+    <h3 id="balanceModalTitle">⚖️ 잔액 조정</h3>
+    <p id="balanceModalDesc">EXP·신분 변동 없이 거상 자산만 조정해요. 마이너스 잔액도 그대로 둘 수 있어요.</p>
+    <div class="bal-cur">
+      <span class="bal-cur-k">현재 거상 자산</span>
+      <b id="balanceCurrent" class="bal-cur-v">0원</b>
+    </div>
+    <div class="bal-mode-tabs" role="tablist" aria-label="잔액 조정 방식">
+      <button id="balanceModeDelta" class="bal-mode-tab active" type="button" role="tab" aria-selected="true" aria-pressed="true">＋/− 증감 입력</button>
+      <button id="balanceModeTarget" class="bal-mode-tab" type="button" role="tab" aria-selected="false" aria-pressed="false">🎯 목표 잔액으로</button>
+    </div>
+    <div id="balanceDeltaPane">
+      <div class="bal-sign-row">
+        <button id="balanceSignPlus" class="bal-sign-btn active" type="button" aria-pressed="true">＋ 늘리기</button>
+        <button id="balanceSignMinus" class="bal-sign-btn" type="button" aria-pressed="false">− 줄이기</button>
+      </div>
+      <input id="balanceDeltaInput" type="text" inputmode="numeric" autocomplete="off" placeholder="금액 (예: 3910, -500)">
+      <div id="balanceDeltaQuick" class="bal-quick">
+        <button class="btn btn-sm btn-soft bal-quick-btn" type="button" data-quick="1000">+1,000</button>
+        <button class="btn btn-sm btn-soft bal-quick-btn" type="button" data-quick="5000">+5,000</button>
+        <button class="btn btn-sm btn-soft bal-quick-btn" type="button" data-quick="-1000">-1,000</button>
+        <button id="balanceQuickZero" class="btn btn-sm btn-soft" type="button">0원으로 맞추기</button>
+      </div>
+    </div>
+    <div id="balanceTargetPane" style="display:none;">
+      <input id="balanceTargetInput" type="text" inputmode="text" autocomplete="off" placeholder="목표 최종 자산 (예: 0, 5000, -1000)">
+      <div id="balanceTargetQuick" class="bal-quick">
+        <button class="btn btn-sm btn-soft bal-target-btn" type="button" data-target="0">0원</button>
+        <button class="btn btn-sm btn-soft bal-target-btn" type="button" data-target="1000">1,000원</button>
+        <button class="btn btn-sm btn-soft bal-target-btn" type="button" data-target="5000">5,000원</button>
+        <button id="balanceTargetFlip" class="btn btn-sm btn-soft" type="button">± 부호 바꾸기</button>
+      </div>
+    </div>
+    <div class="bal-preview" aria-live="polite">
+      <div class="bal-preview-k">변경 미리보기</div>
+      <div id="balancePreview" class="bal-preview-v">금액을 입력해 주세요</div>
+    </div>
+    <input id="balanceReasonInput" type="text" maxlength="40" autocomplete="off" placeholder="사유 (선택 · 비우면 '부모님 잔액 조정')">
+    <div class="bal-notice" id="balanceNotice">EXP·신분 변동 없음 · 거상 자산만 조정돼요. (마이너스 허용)</div>
+    <div id="balanceErr" class="pin-err" style="display:none;"></div>
+    <div class="modal-actions">
+      <button id="balanceCancelBtn" class="btn btn-soft" type="button">취소</button>
+      <button id="balanceNextBtn" class="btn btn-accent" type="button">확인 단계로</button>
     </div>
   </div>
 </div>
@@ -5088,6 +5166,131 @@
   function taxCooldownToast(id) {
     const left = taxCooldownLeftMs(id);
     showToast(`⏳ 방금 세금을 차감했어요 · ${Math.max(1, Math.ceil(left / 1000))}초 후에 다시 할 수 있어요`);
+  }
+
+  // ⚖️ 부모 잔액 조정(2026-12-27) — EXP·신분 변동 없이 거상 자산만 조정한다(마이너스 허용 · 클램핑 없음)
+  //    · asset 외 p.exp · p.monthBonus · p.lastSalaryOn · p.lastSalaryAmount 는 절대 건드리지 않는다.
+  const ADJUST_MAX_ABS = 10000000;        // 한 번 조정 상한(오타 금액 차단)
+  const ADJUST_DEFAULT_REASON = '부모님 잔액 조정';
+  const ADJUST_REASON_MAX = 40;
+  const PARENT_BONUS_MAX = 100000;        // 칭찬 보상 1회 상한
+  const adjustBusy = {};                  // childId -> true: 잔액 조정 모달~확인~저장이 끝나기 전까지
+
+  // 금액 문자열 → 정수(콤마·공백·원·₩ 허용, +/- 부호 허용, 소수·문자·Infinity 거절)
+  function parseAdjustInt(raw) {
+    const t = String(raw == null ? '' : raw).trim().replace(/[,\s₩원]/g, '');
+    if (!t) return { ok: false, reason: 'empty' };
+    if (/^[+-]?(inf|infinity)$/i.test(t)) return { ok: false, reason: 'inf' };
+    if (/^[+-]?\d+\.\d+$/.test(t)) return { ok: false, reason: 'frac' };
+    if (!/^[+-]?\d+$/.test(t)) return { ok: false, reason: 'nan' };
+    const n = Number(t);
+    if (!Number.isFinite(n)) return { ok: false, reason: 'inf' };
+    if (!Number.isSafeInteger(n)) return { ok: false, reason: 'overflow' };
+    return { ok: true, value: n };
+  }
+
+  function validateBalanceAdjust(delta) {
+    const d = Number(delta);
+    if (!Number.isFinite(d)) return { ok: false, reason: 'nan' };
+    if (Math.floor(d) !== d) return { ok: false, reason: 'frac' };
+    if (d === 0) return { ok: false, reason: 'zero' };
+    if (Math.abs(d) > ADJUST_MAX_ABS) return { ok: false, reason: 'range', max: ADJUST_MAX_ABS };
+    return { ok: true, delta: d };
+  }
+
+  // 모드별 계획: 'delta' = 증감 입력(+, -) · 'target' = 목표 잔액으로 맞추기(차이 = target - current)
+  function balanceAdjustPlan(mode, current, rawInput, sign) {
+    const cur = Math.floor(Number(current) || 0);
+    const rawStr = String(rawInput == null ? '' : rawInput).trim();
+    const parsed = parseAdjustInt(rawStr);
+    if (!parsed.ok) return { ok: false, reason: parsed.reason, before: cur };
+    if (mode === 'target') {
+      const delta = parsed.value - cur;
+      if (!Number.isSafeInteger(delta)) return { ok: false, reason: 'overflow', before: cur };
+      return { ok: true, before: cur, delta: delta, after: parsed.value };
+    }
+    // 증감 모드: 입력에 부호(+/-)를 직접 적었으면 그 부호, 숫자만 적었으면 +/− 선택을 따른다
+    const delta = /^[+-]/.test(rawStr.replace(/\s+/g, ''))
+      ? parsed.value
+      : Math.abs(parsed.value) * (Number(sign) < 0 ? -1 : 1);
+    const after = cur + delta;
+    if (!Number.isSafeInteger(after)) return { ok: false, reason: 'overflow', before: cur };
+    return { ok: true, before: cur, delta: delta, after: after };
+  }
+
+  function applyBalanceAdjust(childId, delta, rawReason) {
+    const v = validateBalanceAdjust(delta);
+    if (!v.ok) return v;
+    const d = v.delta;
+    const p = getProfile(childId);
+    const before = Math.floor(Number(p.asset) || 0);
+    const after = before + d;
+    if (!Number.isSafeInteger(after)) return { ok: false, reason: 'overflow' };
+    const reason = String(rawReason == null ? '' : rawReason).replace(/\s+/g, ' ').trim().slice(0, ADJUST_REASON_MAX) || ADJUST_DEFAULT_REASON;
+    const exp0 = Number(p.exp || 0);
+    const mb0 = Number(p.monthBonus || 0);
+    const lso = p.lastSalaryOn;
+    const lsa = p.lastSalaryAmount;
+    p.asset = after;   // ⚠️ EXP·monthBonus·lastSalaryOn·lastSalaryAmount 는 변경하지 않는다
+    saveProfile(childId, p);
+    const led = getLedger(childId);
+    led.unshift({
+      title: (`[잔액 조정] ${reason}`).slice(0, LEDGER_TITLE_MAX),
+      note: `EXP 변동 없음 · ${won(before)} → ${won(after)} · ${todayStr()}`,
+      delta: d, cat: 'game', date: todayStr(), ts: Date.now()
+    });
+    saveLedger(childId, led);
+    const p2 = getProfile(childId);
+    const expUnchanged = Number(p2.exp || 0) === exp0 && Number(p2.monthBonus || 0) === mb0
+      && p2.lastSalaryOn === lso && p2.lastSalaryAmount === lsa;
+    return { ok: true, before: before, after: after, delta: d, reason: reason, exp: Number(p2.exp || 0), monthBonus: Number(p2.monthBonus || 0), expUnchanged: expUnchanged };
+  }
+
+  // 🎁 부모 칭찬 보상 — 거상 자산(+금액)만 지급 · EXP·신분 변동 없음(2026-12-27: 일하지 않은 EXP 상승 제거)
+  function applyParentBonus(childId, amount, rawReason) {
+    const amt = Math.floor(Number(amount) || 0);
+    if (!Number.isFinite(amt) || amt <= 0) return { ok: false, reason: 'amount' };
+    if (amt > PARENT_BONUS_MAX) return { ok: false, reason: 'too_much', max: PARENT_BONUS_MAX };
+    const reason = String(rawReason == null ? '' : rawReason).replace(/\s+/g, ' ').trim().slice(0, 40) || '부모님 칭찬';
+    const p = getProfile(childId);
+    const exp0 = Number(p.exp || 0);
+    p.asset = Number(p.asset || 0) + amt;
+    saveProfile(childId, p);
+    const led = getLedger(childId);
+    led.unshift({
+      title: (`[칭찬 보상] ${reason}`).slice(0, LEDGER_TITLE_MAX),
+      note: `부모님 보상 · EXP 변동 없음 · ${todayStr()}`,
+      delta: amt, cat: 'game', date: todayStr(), ts: Date.now()
+    });
+    saveLedger(childId, led);
+    const p2 = getProfile(childId);
+    return { ok: true, amount: amt, asset: Number(p2.asset || 0), exp: Number(p2.exp || 0), expUnchanged: Number(p2.exp || 0) === exp0, reason: reason };
+  }
+  // 🌟 자녀 '칭찬 요청' 승인 — 거상 자산만 지급(EXP 변동 없음)
+  function approveBonusRequest(childId, reqId, amount) {
+    const amt = Math.floor(Number(amount) || 0);
+    if (!Number.isFinite(amt) || amt <= 0) return { ok: false, reason: 'amount' };
+    if (amt > PARENT_BONUS_MAX) return { ok: false, reason: 'too_much', max: PARENT_BONUS_MAX };
+    const listNow = readKey(`gs_bonus_req_${childId}`, []);
+    const target = listNow.find(x => x.id === reqId);
+    if (!target || target.status !== 'pending') return { ok: false, reason: 'not_pending' };
+    target.status = 'approved';
+    target.amount = amt;
+    target.approvedOn = todayStr();
+    writeKey(`gs_bonus_req_${childId}`, listNow);
+    const p = getProfile(childId);
+    const exp0 = Number(p.exp || 0);
+    p.asset = Number(p.asset || 0) + amt;
+    saveProfile(childId, p);
+    const led = getLedger(childId);
+    led.unshift({
+      title: (`[특별보상] ${target.text == null ? '' : target.text}`).slice(0, LEDGER_TITLE_MAX),
+      note: `부모님 칭찬 보상 · EXP 변동 없음 · ${todayStr()}`,
+      delta: amt, cat: 'game', date: todayStr(), ts: Date.now()
+    });
+    saveLedger(childId, led);
+    const p2 = getProfile(childId);
+    return { ok: true, amount: amt, asset: Number(p2.asset || 0), exp: Number(p2.exp || 0), expUnchanged: Number(p2.exp || 0) === exp0 };
   }
 
   // 🪙 가계부 분류 — 저장된 cat이 없던 예전 기록은 제목으로 판별한다
@@ -7849,6 +8052,218 @@
     if (e.target && e.target.id === 'exchangeModal') closeExchangeModal();
   });
 
+  // ⚖️ 부모: 잔액 조정 모달 — EXP·신분 변동 없이 거상 자산만 조정(마이너스 허용)
+  //   · 연타 방지: 진입 클릭 즉시 adjustBusy[ch.id] = true · 버튼 disabled · aria-busy="true"
+  //   · 완료·취소·에러 어느 경우에도 finally 에서 해제한다.
+  let balanceModalChild = null;
+  let balanceLockBtn = null;
+  let balanceMode = 'delta';    // 'delta' | 'target'
+  let balanceSign = 1;          // +1 늘리기 / -1 줄이기
+
+  function balanceChildObj(id) {
+    return getChildren().find(c => c.id === id) || { id: id, name: id, gender: 'M' };
+  }
+  function balanceSignedText(n) { return (Number(n) > 0 ? '+' : '') + won(n); }
+  function balanceAdjustErrorText(res) {
+    const reason = res && res.reason;
+    if (reason === 'empty') return '조정할 금액(또는 목표 잔액)을 입력해 주세요';
+    if (reason === 'nan' || reason === 'inf') return '금액을 숫자로 입력해 주세요 (예: 3910, -500)';
+    if (reason === 'frac') return '금액은 1원 단위 정수로 입력해 주세요';
+    if (reason === 'zero') return '변경할 금액이 0원이에요 · 현재 잔액과 같아 조정할 내용이 없어요';
+    if (reason === 'range') return `한 번에 ${won(ADJUST_MAX_ABS)}까지만 조정할 수 있어요 · 금액을 확인해 주세요`;
+    if (reason === 'overflow') return '조정 결과가 너무 커요 · 금액을 확인해 주세요';
+    return '잔액을 조정하지 못했어요';
+  }
+  function balancePlanFromUi() {
+    const cur = balanceModalChild ? Math.floor(Number(getProfile(balanceModalChild).asset || 0)) : 0;
+    const raw = balanceMode === 'target'
+      ? document.getElementById('balanceTargetInput').value
+      : document.getElementById('balanceDeltaInput').value;
+    return balanceAdjustPlan(balanceMode, cur, raw, balanceSign);
+  }
+  function balanceRefreshCurrent() {
+    if (!balanceModalChild) return;
+    const cur = Math.floor(Number(getProfile(balanceModalChild).asset || 0));
+    const curEl = document.getElementById('balanceCurrent');
+    curEl.textContent = won(cur);
+    curEl.classList.toggle('minus', cur < 0);
+  }
+  function updateBalancePreview() {
+    const pv = document.getElementById('balancePreview');
+    if (!pv || !balanceModalChild) return;
+    const plan = balancePlanFromUi();
+    if (!plan.ok) {
+      pv.classList.add('invalid');
+      pv.textContent = plan.reason === 'empty'
+        ? (balanceMode === 'target' ? '목표 잔액을 입력해 주세요' : '조정할 금액을 입력해 주세요')
+        : balanceAdjustErrorText(plan);
+      return;
+    }
+    const v = validateBalanceAdjust(plan.delta);
+    pv.classList.remove('invalid');
+    if (!v.ok) {
+      pv.textContent = v.reason === 'zero' ? '변경 없음 (차이 0원)' : balanceAdjustErrorText(v);
+      return;
+    }
+    const toCls = 'to' + (plan.after < 0 ? ' minus' : '');
+    const diffTxt = balanceSignedText(plan.delta);
+    if (balanceMode === 'target') {
+      pv.innerHTML = `<span class="from">현재 ${won(plan.before)}</span> <span class="arrow">→</span> <span class="${toCls}">목표 ${won(plan.after)}</span> <span class="diff">(${plan.delta < 0 ? '차감 ' : '증가 '}${diffTxt})</span>`;
+    } else {
+      pv.innerHTML = `<span class="from">${won(plan.before)}</span> <span class="arrow">→</span> <span class="${toCls}">${won(plan.after)}</span> <span class="diff">(${diffTxt})</span>`;
+    }
+  }
+  function balanceSetMode(mode) {
+    balanceMode = mode === 'target' ? 'target' : 'delta';
+    const isTarget = balanceMode === 'target';
+    const md = document.getElementById('balanceModeDelta');
+    const mt = document.getElementById('balanceModeTarget');
+    md.classList.toggle('active', !isTarget); md.setAttribute('aria-selected', String(!isTarget)); md.setAttribute('aria-pressed', String(!isTarget));
+    mt.classList.toggle('active', isTarget); mt.setAttribute('aria-selected', String(isTarget)); mt.setAttribute('aria-pressed', String(isTarget));
+    document.getElementById('balanceDeltaPane').style.display = isTarget ? 'none' : '';
+    document.getElementById('balanceTargetPane').style.display = isTarget ? '' : 'none';
+    updateBalancePreview();
+  }
+  function balanceSetSign(sign) {
+    balanceSign = Number(sign) < 0 ? -1 : 1;
+    const p = document.getElementById('balanceSignPlus');
+    const m = document.getElementById('balanceSignMinus');
+    p.classList.toggle('active', balanceSign > 0); p.setAttribute('aria-pressed', String(balanceSign > 0));
+    m.classList.toggle('active', balanceSign < 0); m.setAttribute('aria-pressed', String(balanceSign < 0));
+    updateBalancePreview();
+  }
+  function balanceShowError(msg) {
+    const errEl = document.getElementById('balanceErr');
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+    showToast(msg);
+  }
+  function releaseBalanceLock(childId) {
+    if (childId) adjustBusy[childId] = false;
+    const b = balanceLockBtn;
+    balanceLockBtn = null;
+    try { if (b) { b.disabled = false; b.removeAttribute('aria-busy'); } } catch (_) {}
+  }
+  function closeBalanceAdjustModal() {
+    try { document.getElementById('balanceModal').classList.remove('open'); } catch (_) {}
+    const id = balanceModalChild;
+    balanceModalChild = null;
+    releaseBalanceLock(id);
+  }
+  function openBalanceAdjustModal(ch, btn) {
+    if (!isParentMode) { showToast('엄마·아빠 관리자 모드에서만 잔액을 조정할 수 있어요'); return; }
+    if (!ch || !ch.id) return;
+    if (adjustBusy[ch.id]) { showToast('잔액을 조정하고 있어요 · 잠시만 기다려 주세요'); return; }
+    // 🛡️ 클릭 즉시 잠금 — 모달·확인창·저장이 끝날 때까지 연타·다른 경로로 다시 들어오지 못한다
+    adjustBusy[ch.id] = true;
+    balanceLockBtn = btn || null;
+    if (balanceLockBtn) { balanceLockBtn.disabled = true; balanceLockBtn.setAttribute('aria-busy', 'true'); }
+    balanceModalChild = ch.id;
+    balanceSign = 1;
+    document.getElementById('balanceModalTitle').textContent = `⚖️ ${ch.name} 잔액 조정`;
+    document.getElementById('balanceDeltaInput').value = '';
+    document.getElementById('balanceTargetInput').value = '';
+    document.getElementById('balanceReasonInput').value = '';
+    document.getElementById('balanceErr').style.display = 'none';
+    document.getElementById('balanceErr').textContent = '';
+    const nextBtn = document.getElementById('balanceNextBtn');
+    nextBtn.disabled = false; nextBtn.removeAttribute('aria-busy');
+    balanceSetMode('delta');
+    balanceSetSign(1);
+    balanceRefreshCurrent();
+    updateBalancePreview();
+    document.getElementById('balanceModal').classList.add('open');
+    setTimeout(() => { try { document.getElementById('balanceDeltaInput').focus(); } catch (_) {} }, 70);
+  }
+  function submitBalanceAdjust() {
+    if (!balanceModalChild) return;
+    const ch = balanceChildObj(balanceModalChild);
+    const plan = balancePlanFromUi();
+    document.getElementById('balanceErr').style.display = 'none';
+    if (!plan.ok) { balanceShowError(balanceAdjustErrorText(plan)); return; }
+    const v = validateBalanceAdjust(plan.delta);
+    if (!v.ok) { balanceShowError(balanceAdjustErrorText(v)); return; }
+    const reason = String(document.getElementById('balanceReasonInput').value || '').replace(/\s+/g, ' ').trim().slice(0, ADJUST_REASON_MAX) || ADJUST_DEFAULT_REASON;
+    const before = plan.before, after = plan.after, delta = plan.delta;
+    const nextBtn = document.getElementById('balanceNextBtn');
+    nextBtn.disabled = true;
+    nextBtn.setAttribute('aria-busy', 'true');
+    try { document.getElementById('balanceModal').classList.remove('open'); } catch (_) {}
+    openConfirm(
+      '⚖️ 잔액 조정 확인',
+      `${ch.name}의 거상 자산을 조정할까요?\n변경 전 → 변경 후: ${won(before)} → ${won(after)} (차이 ${balanceSignedText(delta)})\n사유: ${reason}\nEXP·신분 변동 없음 · 거상 자산만 조정돼요. (마이너스 허용)`,
+      () => {
+        try {
+          const res = applyBalanceAdjust(ch.id, delta, reason);
+          if (!res.ok) { showToast(balanceAdjustErrorText(res)); balanceModalChild = null; return; }
+          balanceModalChild = null;
+          render();
+          burstCelebration(false);
+          showToast(`⚖️ ${ch.name} 잔액 조정 완료 · ${won(res.before)} → ${won(res.after)} (EXP 변동 없음)`);
+        } catch (e) {
+          balanceModalChild = null;
+          showToast('잔액을 조정하지 못했어요 · 잠시 후 다시 시도해 주세요');
+        } finally {
+          try { nextBtn.disabled = false; nextBtn.removeAttribute('aria-busy'); } catch (_) {}
+          releaseBalanceLock(ch.id);
+        }
+      },
+      () => {
+        // 확인창에서 취소 → 아무것도 바꾸지 않고 잠금 해제
+        balanceModalChild = null;
+        try { nextBtn.disabled = false; nextBtn.removeAttribute('aria-busy'); } catch (_) {}
+        releaseBalanceLock(ch.id);
+      }
+    );
+  }
+  document.getElementById('balanceModeDelta').onclick = () => balanceSetMode('delta');
+  document.getElementById('balanceModeTarget').onclick = () => balanceSetMode('target');
+  document.getElementById('balanceSignPlus').onclick = () => balanceSetSign(1);
+  document.getElementById('balanceSignMinus').onclick = () => balanceSetSign(-1);
+  document.getElementById('balanceDeltaInput').addEventListener('input', () => { document.getElementById('balanceErr').style.display = 'none'; updateBalancePreview(); });
+  document.getElementById('balanceTargetInput').addEventListener('input', () => { document.getElementById('balanceErr').style.display = 'none'; updateBalancePreview(); });
+  document.getElementById('balanceCancelBtn').onclick = closeBalanceAdjustModal;
+  document.getElementById('balanceNextBtn').onclick = submitBalanceAdjust;
+  document.getElementById('balanceModal').addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'balanceModal') closeBalanceAdjustModal();
+  });
+  document.querySelectorAll('#balanceDeltaQuick .bal-quick-btn').forEach(b => {
+    b.onclick = () => {
+      const v = Number(b.getAttribute('data-quick')) || 0;
+      document.getElementById('balanceDeltaInput').value = String(Math.abs(v));
+      balanceSetSign(v < 0 ? -1 : 1);
+      document.getElementById('balanceErr').style.display = 'none';
+      updateBalancePreview();
+    };
+  });
+  document.getElementById('balanceQuickZero').onclick = () => {
+    if (!balanceModalChild) return;
+    const cur = Math.floor(Number(getProfile(balanceModalChild).asset || 0));
+    const delta = -cur;
+    balanceSetMode('delta');
+    document.getElementById('balanceDeltaInput').value = String(Math.abs(delta));
+    balanceSetSign(delta < 0 ? -1 : 1);
+    document.getElementById('balanceErr').style.display = 'none';
+    updateBalancePreview();
+  };
+  document.querySelectorAll('#balanceTargetQuick .bal-target-btn').forEach(b => {
+    b.onclick = () => {
+      document.getElementById('balanceTargetInput').value = String(b.getAttribute('data-target'));
+      document.getElementById('balanceErr').style.display = 'none';
+      updateBalancePreview();
+    };
+  });
+  document.getElementById('balanceTargetFlip').onclick = () => {
+    const inp = document.getElementById('balanceTargetInput');
+    const cur = String(inp.value || '').trim().replace(/,/g, '');
+    if (/^[+-]?\d+$/.test(cur)) inp.value = String(-Number(cur));
+    else { try { inp.focus(); } catch (_) {} }
+    updateBalancePreview();
+  };
+  document.getElementById('balanceDeltaInput').onkeydown = (e) => { if (e.key === 'Enter') submitBalanceAdjust(); };
+  document.getElementById('balanceTargetInput').onkeydown = (e) => { if (e.key === 'Enter') submitBalanceAdjust(); };
+  document.getElementById('balanceReasonInput').onkeydown = (e) => { if (e.key === 'Enter') submitBalanceAdjust(); };
+
   // 🧭 자녀 모드 6탭 메뉴 — 화면 하단 고정 바(한 손 엄지 UI). 같은 동작을 두 곳에 두지 않는다.
   const CHILD_MENU = [
     { id: 'missions', label: '자산늘리기', icon: 'pouch', cta: true },
@@ -8525,7 +8940,7 @@
           if (r.status === 'approved') {
             right.style.color = 'var(--jade)';
             right.textContent = `+${won(r.amount || 0)}`;
-            meta.textContent = `${r.date} · 승인됨 (+30 EXP)`;
+            meta.textContent = `${r.date} · 승인됨 (EXP 변동 없음)`;
           } else if (r.status === 'rejected') {
             right.style.color = 'var(--text-muted)';
             right.textContent = '보류';
@@ -11941,7 +12356,7 @@ zoo:동물원`;
       } else if (it.kind === 'bonus') {
         const r = it.r;
         title.textContent = `🌟 ${ch.name} · ${r.text}`;
-        meta.textContent = `${r.date} · 칭찬 요청 · 승인 시 +30 EXP`;
+        meta.textContent = `${r.date} · 칭찬 요청 · 자산만 지급 (EXP 변동 없음)`;
         row.classList.add('col');
 
         const ctrl = document.createElement('div');
@@ -11972,36 +12387,16 @@ zoo:동물원`;
           const amount = parseWon(amtIn.value);
           if (!amount) { showToast('보상 금액은 1원 이상 숫자로 입력해 주세요'); return; }
           if (amount > 100000) { showToast(`보상은 한 번에 ${won(100000)}까지예요`); return; }
-          const listNow = readKey(`gs_bonus_req_${ch.id}`, []);
-          const target = listNow.find(x => x.id === r.id);
-          if (!target || target.status !== 'pending') return;
-          target.status = 'approved';
-          target.amount = amount;
-          target.approvedOn = todayStr();
-          writeKey(`gs_bonus_req_${ch.id}`, listNow);
-
-          const p = getProfile(ch.id);
-          const prevLevel = getRankForExp(p.exp, ch.gender).level;
-          p.asset = Number(p.asset || 0) + amount;
-          p.exp = Number(p.exp || 0) + 30;
-          saveProfile(ch.id, p);
-
-          const led = getLedger(ch.id);
-          led.unshift({
-            title: `[특별보상] ${r.text}`,
-            note: `부모님 칭찬 보상 · +30 EXP · ${todayStr()}`,
-            delta: amount,
-            cat: 'game',
-            date: todayStr(),
-            ts: Date.now()
-          });
-          saveLedger(ch.id, led);
-          const newRank = getRankForExp(p.exp, ch.gender);
+          // 🚫 일하지 않은 EXP 상승 제거(2026-12-27) — 칭찬 요청 승인은 거상 자산만 지급하고 EXP·신분은 그대로 둔다
+          const res = approveBonusRequest(ch.id, r.id, amount);
+          if (!res.ok) {
+            if (res.reason === 'not_pending') { render(); return; }
+            showToast(res.reason === 'too_much' ? `보상은 한 번에 ${won(res.max)}까지예요` : '보상 금액은 1원 이상 숫자로 입력해 주세요');
+            return;
+          }
           render();
-          burstCelebration(newRank.level > prevLevel);
-          showToast(newRank.level > prevLevel
-            ? `🎁 ${ch.name} ${won(amount)} 보상! [${newRank.info.name}] 진급` + outfitUnlockMessage(prevLevel, newRank.level)
-            : `🎁 ${ch.name}에게 ${won(amount)} 보상 지급 (+30 EXP)`);
+          burstCelebration(false);
+          showToast(`🎁 ${ch.name}에게 ${won(res.amount)} 보상 지급 (EXP 변동 없음)`);
         };
         const hold = document.createElement('button');
         hold.type = 'button';
@@ -12178,6 +12573,7 @@ zoo:동물원`;
 
       const row = document.createElement('div');
       row.className = 'p-child' + (open.child === ch.id ? ' open' : '') + (ch.id === activeChild.id ? ' selected' : '');
+      row.dataset.child = ch.id;
       const head = document.createElement('div');
       head.className = 'p-child-head';
       head.title = `${ch.name} 기준으로 보기`;
@@ -12236,7 +12632,7 @@ zoo:동물원`;
       row.appendChild(chips);
 
       const btns = document.createElement('div');
-      btns.className = 'p-child-btns';
+      btns.className = 'p-child-btns p-child-btns-4';
       const cashB = document.createElement('button');
       cashB.type = 'button';
       cashB.className = 'btn btn-soft btn-sm';
@@ -12257,8 +12653,17 @@ zoo:동물원`;
         setParentOpen(same ? '' : ch.id, same ? '' : 'pen');
         render();
       };
-      btns.appendChild(cashB);
+      // ⚖️ 잔액 조정 — EXP·신분 변동 없이 거상 자산만 조정(마이너스 허용)
+      const adjB = document.createElement('button');
+      adjB.type = 'button';
+      adjB.className = 'btn btn-soft btn-sm balance-adjust-btn';
+      adjB.dataset.child = ch.id;
+      adjB.textContent = '⚖️ 잔액 조정';
+      adjB.title = `${ch.name} 거상 자산 조정 (EXP·신분 변동 없음)`;
+      adjB.onclick = () => openBalanceAdjustModal(ch, adjB);
+      btns.appendChild(adjB);
       btns.appendChild(penB);
+      btns.appendChild(cashB);
       const pinB = document.createElement('button');
       pinB.type = 'button';
       pinB.className = 'btn btn-soft btn-sm';
@@ -12598,7 +13003,7 @@ zoo:동물원`;
     box.className = 'bank-box p-panel';
     const d = document.createElement('div');
     d.className = 'bank-desc';
-    d.textContent = `지금 거상 자산 ${won(asset)} · 벌금은 거상 자산에서 차감하고, 보상은 거상 자산에 더해요.`;
+    d.textContent = `지금 거상 자산 ${won(asset)} · 벌금은 거상 자산에서 차감하고, 보상은 거상 자산에 더해요. 보상·잔액 조정은 EXP·신분 변동 없음.`;
     box.appendChild(d);
 
     const amt = document.createElement('input');
@@ -12671,29 +13076,24 @@ zoo:동물원`;
       const amount = parseWon(amt.value);
       const reason = (memo.value || '').trim() || '부모님 칭찬';
       if (!amount) { showToast('보상 금액을 1원 이상 숫자로 입력해 주세요'); return; }
-      if (amount > 100000) { showToast(`보상은 한 번에 ${won(100000)}까지예요`); return; }
-      const p = getProfile(ch.id);
-      const prevLevel = getRankForExp(p.exp, ch.gender).level;
-      p.asset = Number(p.asset || 0) + amount;
-      p.exp = Number(p.exp || 0) + 30;
-      saveProfile(ch.id, p);
-      const led = getLedger(ch.id);
-      led.unshift({
-        title: `[칭찬 보상] ${reason}`,
-        note: `부모님 보상 +30 EXP · ${todayStr()}`,
-        delta: amount,
-        cat: 'game',
-        date: todayStr(),
-        ts: Date.now()
-      });
-      saveLedger(ch.id, led);
-      const nr = getRankForExp(p.exp, ch.gender);
-      setParentOpen(ch.id, 'pen');
-      render();
-      burstCelebration(nr.level > prevLevel);
-      showToast(nr.level > prevLevel
-        ? `🎁 ${ch.name} ${won(amount)} 보상! [${nr.info.name}] 진급` + outfitUnlockMessage(prevLevel, nr.level)
-        : `🎁 ${ch.name}에게 ${won(amount)} 보상 (+30 EXP)`);
+      if (amount > PARENT_BONUS_MAX) { showToast(`보상은 한 번에 ${won(PARENT_BONUS_MAX)}까지예요`); return; }
+      const before = Math.floor(Number(getProfile(ch.id).asset || 0));
+      openConfirm(
+        '🎁 칭찬 보상 지급',
+        `${ch.name}에게 [${reason}] 사유로 칭찬 보상 ${won(amount)}을 거상 자산에 더할까요?\n거상 자산: ${won(before)} → ${won(before + amount)}\nEXP·신분 변동 없음 · 거상 자산만 올라가요.`,
+        () => {
+          // 🚫 일하지 않은 EXP 상승 제거(2026-12-27) — 칭찬 보상은 거상 자산(+금액)만 지급
+          const res = applyParentBonus(ch.id, amount, reason);
+          if (!res.ok) {
+            showToast(res.reason === 'too_much' ? `보상은 한 번에 ${won(res.max)}까지예요` : '보상 금액은 1원 이상 숫자로 입력해 주세요');
+            return;
+          }
+          setParentOpen(ch.id, 'pen');
+          render();
+          burstCelebration(false);
+          showToast(`🎁 ${ch.name}에게 ${won(res.amount)} 보상 지급 (EXP 변동 없음)`);
+        }
+      );
     };
     row.appendChild(fineB);
     row.appendChild(bonusB);
