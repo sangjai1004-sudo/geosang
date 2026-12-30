@@ -167,8 +167,11 @@
       tok = tok.replace(/は([、。？！?!,.])?$/, 'わ$1');
       // 어말 조사 へ → え (예: どこへ → 도코에, こちらへ → 코치라에)
       tok = tok.replace(/へ([、。？！?!,.])?$/, 'え$1');
-      // 장음 축약: おう/おお → お, ゅう/ょう/よう → ゅ/ょ/よ, うう → う
-      tok = tok.replace(/ょう/g, 'ょ').replace(/ゅう/g, 'ゅ').replace(/よう/g, 'よ').replace(/おう/g, 'お').replace(/おお/g, 'お').replace(/うう/g, 'う');
+      // 장음 축약: おう/おお → お, ゅう/ょう/よう → ゅ/ょ/よ, 오행+う(こう·そう·どう 등) → 장음, うう → う
+      tok = tok.replace(/ょう/g, 'ょ').replace(/ゅう/g, 'ゅ').replace(/よう/g, 'よ')
+        .replace(/おう/g, 'お').replace(/おお/g, 'お')
+        .replace(/([こそとのほもよろごぞどぼぽ])う/g, '$1')
+        .replace(/うう/g, 'う');
       outTokens.push(convertToken(tok));
     }
     return outTokens.join(' ')
