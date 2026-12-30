@@ -10,6 +10,8 @@
 
   var D = window.JPT_DATA;
   var MEMORY_TIMEOUT_MS = 6000;
+  var GOOGLE_TIMEOUT_MS = 5000;
+  var GOOGLE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
 
   /* ---------- 공통 정규화 ---------- */
   function toHira(str) {
@@ -149,6 +151,10 @@
     s = toHira(s);
     // は(조사) 발음 처리
     s = s.replace(/こんにちは/g, 'こんにちわ').replace(/こんばんは/g, 'こんばんわ');
+    s = s.replace(/これは/g, 'これわ').replace(/それは/g, 'それわ').replace(/あれは/g, 'あれわ')
+      .replace(/ここは/g, 'ここわ').replace(/そこは/g, 'そこわ').replace(/あそこは/g, 'あそこわ');
+    // 가타카나 명사 뒤 조사 は (トイレは → トイレわ, カードは → カードわ)
+    s = s.replace(/([\u30A1-\u30F6ー])は/g, '$1わ');
     s = s.replace(/では/g, 'でわ').replace(/には/g, 'にわ').replace(/とは/g, 'とわ').replace(/のは/g, 'のわ');
     s = s.replace(/へは/g, 'えわ').replace(/へも/g, 'えも');
     // 외래어 오버라이드 (긴 것부터)
@@ -347,7 +353,7 @@
   }
 
   /* 내장 문장 매칭에서 남아도 되는 군더더기(인사·어미·부사) — 이 글자만 남으면 내장 결과를 써도 된다 */
-  var KO_LEFTOVER_OK = /^(요|욧|좀|여기|여기요|거기|저기|저기요|그거|이거|저거|빨리|잠깐|잠시|한번|부탁|부탁해요|부탁합니다|해요|해주세요|주세요|입니다|이에요|예요|그냥|혹시|실례지만)$/;
+  var KO_LEFTOVER_OK = /^(요|욧|좀|조금|여기|여기요|거기|저기|저기요|그거|이거|저거|빨리|잠깐|잠시|한번|부탁|부탁해요|부탁합니다|해요|해주세요|주세요|입니다|이에요|예요|그냥|혹시|실례지만)$/;
   var KO_STRICT_RATIO = 0.8;
 
   function koLeftover(n, k, idx) {
@@ -487,18 +493,62 @@
     return t;
   }
 
-  function translateJaToKoOnline(text) {
+  function translateMyMemory(text, pair) {
     var q = String(text || '').trim();
     if (!q) return Promise.reject(new Error('empty'));
-    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=ja|ko';
+    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=' + pair;
     return fetchWithTimeout(url, MEMORY_TIMEOUT_MS).then(parseMyMemory);
   }
 
-  function translateKoToJaOnline(text) {
+  /* ---------- Google Translate (gtx) — 1순위 온라인 엔진 ----------
+     응답: [[["번역문","원문",...], ...], null, "ko", ...] */
+  function parseGoogle(json) {
+    if (!Array.isArray(json) || !Array.isArray(json[0])) throw new Error('bad google response');
+    var out = '';
+    for (var i = 0; i < json[0].length; i++) {
+      var seg = json[0][i];
+      if (seg && typeof seg[0] === 'string') out += seg[0];
+    }
+    out = out.replace(/\s+/g, ' ').trim();
+    if (!out) throw new Error('empty google translation');
+    return out;
+  }
+
+  function translateGoogle(text, sl, tl) {
     var q = String(text || '').trim();
     if (!q) return Promise.reject(new Error('empty'));
-    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=ko|ja';
-    return fetchWithTimeout(url, MEMORY_TIMEOUT_MS).then(parseMyMemory);
+    var url = GOOGLE_ENDPOINT + '?client=gtx&sl=' + sl + '&tl=' + tl + '&dt=t&q=' + encodeURIComponent(q);
+    return fetchWithTimeout(url, GOOGLE_TIMEOUT_MS).then(parseGoogle);
+  }
+
+  /** 1순위 Google(gtx) → 실패/차단/타임아웃 시 2순위 MyMemory 자동 폴백. 결과에 엔진 이름을 함께 돌려준다. */
+  function translateWithFallback(text, sl, tl, pair) {
+    var q = String(text || '').trim();
+    if (!q) return Promise.reject(new Error('empty'));
+    return translateGoogle(q, sl, tl).then(function (t) {
+      return { text: t, engine: 'google' };
+    }).catch(function () {
+      return translateMyMemory(q, pair).then(function (t) {
+        return { text: t, engine: 'mymemory' };
+      });
+    });
+  }
+
+  function translateJaToKo(text) {
+    return translateWithFallback(text, 'ja', 'ko', 'ja|ko');
+  }
+
+  function translateKoToJa(text) {
+    return translateWithFallback(text, 'ko', 'ja', 'ko|ja');
+  }
+
+  // 하위 호환: 번역문 문자열만 돌려주는 기존 API
+  function translateJaToKoOnline(text) {
+    return translateJaToKo(text).then(function (r) { return r.text; });
+  }
+
+  function translateKoToJaOnline(text) {
+    return translateKoToJa(text).then(function (r) { return r.text; });
   }
 
   prepare();
@@ -513,8 +563,12 @@
     matchIntent: matchIntent,
     matchKoToJa: matchKoToJa,
     matchKoToJaPartial: matchKoToJaPartial,
+    translateJaToKo: translateJaToKo,
+    translateKoToJa: translateKoToJa,
     translateJaToKoOnline: translateJaToKoOnline,
     translateKoToJaOnline: translateKoToJaOnline,
-    MEMORY_TIMEOUT_MS: MEMORY_TIMEOUT_MS
+    translateGoogle: translateGoogle,
+    MEMORY_TIMEOUT_MS: MEMORY_TIMEOUT_MS,
+    GOOGLE_TIMEOUT_MS: GOOGLE_TIMEOUT_MS
   };
 })();

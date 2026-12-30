@@ -447,8 +447,31 @@
       micJa.setAttribute('aria-pressed', String(active));
       micJa.setAttribute('aria-label', active ? '일본어 듣기 정지' : '일본어 듣기 시작');
     }
-    if (micJaLabel) micJaLabel.textContent = active ? '듣는 중 · 탭해서 정지' : '탭해서 듣기';
+    if (micJaLabel) micJaLabel.innerHTML = active
+      ? '듣는 중<span class="mic-btn-sub">탭하면 정지</span>'
+      : '탭해서 듣기';
     if (micJaIcon) micJaIcon.setAttribute('href', active ? '#i-mic-off' : '#i-mic');
+  }
+
+  var JA_SILENCE_MS = 1600;
+  function clearJaSilence(r) {
+    if (r && r._jptSilenceTimer) { clearTimeout(r._jptSilenceTimer); r._jptSilenceTimer = null; }
+  }
+  /** 일본어 interim 결과가 1.6초 동안 멈추면 자동으로 확정 통역하고 세션을 정리한다.
+      (자동 이어듣기 ON이면 onend → scheduleJaRestart로 다음 듣기가 안전하게 재개된다) */
+  function armJaSilence(r, ms) {
+    if (!r) return;
+    clearJaSilence(r);
+    r._jptSilenceTimer = setTimeout(function () {
+      r._jptSilenceTimer = null;
+      if (r !== jaRecog || !jaWant) return;
+      var pending = String(r._jptInterim || '').trim();
+      if (!pending) return;
+      r._jptInterim = '';
+      hideHearing(jaHearing);
+      processJapanese(pending);
+      try { r.stop(); } catch (e) {}
+    }, ms);
   }
 
   function createJaRecog() {
@@ -476,9 +499,11 @@
     };
 
     r._jptInterim = '';
+    r._jptSilenceTimer = null;
     r.onresult = function (ev) {
       if (!ev || !ev.results) return;
       jaRestartFails = 0;
+      var gotFinal = false;
       var start = typeof ev.resultIndex === 'number' ? ev.resultIndex : 0;
       for (var i = start; i < ev.results.length; i++) {
         var res = ev.results[i];
@@ -486,6 +511,8 @@
         if (res.isFinal) {
           var fin = (res[0].transcript || '').trim();
           if (fin) {
+            gotFinal = true;
+            clearJaSilence(r);
             hideHearing(jaHearing);
             processJapanese(fin);
           }
@@ -501,7 +528,12 @@
         if (tt) interimParts.push(tt);
       }
       r._jptInterim = joinTranscript(interimParts);
-      if (r._jptInterim) showHearing(jaHearing, r._jptInterim);
+      if (r._jptInterim) {
+        showHearing(jaHearing, r._jptInterim);
+        if (!gotFinal) armJaSilence(r, JA_SILENCE_MS);
+      } else {
+        clearJaSilence(r);
+      }
     };
     r.onaudiostart = function () {
       if (!jaWant) return;
@@ -513,6 +545,7 @@
     };   
 
     r.onerror = function (ev) {
+      clearJaSilence(r);
       var code = ev && ev.error ? ev.error : 'unknown';
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         jaWant = false;
@@ -550,6 +583,7 @@
 
     r.onend = function () {
       jaListening = false;
+      clearJaSilence(r);
       hideHearing(jaHearing);
       // iOS Safari 보강: isFinal 없이 interim만 쌓인 채 세션이 끝나면 마지막 중간 결과를 번역한다
       if (jaRecog === r && r._jptInterim) {
@@ -649,6 +683,7 @@
     if (jaRestartTimer) { clearTimeout(jaRestartTimer); jaRestartTimer = null; }
     var pending = '';
     if (jaRecog) {
+      clearJaSilence(jaRecog);
       if (silent) {
         // 탭 전환·한국어 인식으로 넘어갈 때는 쌓인 중간 결과를 버린다
         jaRecog._jptInterim = '';
@@ -688,6 +723,24 @@
   var KO_HINT_LISTEN = '듣고 있어요. 하고 싶은 말을 말해 주세요.';
   var KO_HINT_NONE = '잘 못 들었어요. 마이크 가까이 말해 주시거나 아래에 입력해 주세요.';
   var koHintEl = $('#mic-ko-hint');
+  var KO_SILENCE_MS = 1400;
+  var KO_SPEECHEND_MS = 500;
+
+  function clearKoSilence(r) {
+    if (r && r._jptSilenceTimer) { clearTimeout(r._jptSilenceTimer); r._jptSilenceTimer = null; }
+  }
+  /** 한국어 interim 결과가 잠깐 멈추면(기본 1.4초, onspeechend 후에는 0.5초) 자동으로 확정·번역한다. */
+  function armKoSilence(r, ms) {
+    if (!r) return;
+    clearKoSilence(r);
+    r._jptSilenceTimer = setTimeout(function () {
+      r._jptSilenceTimer = null;
+      if (r !== koRecog || r._jptSent || r._jptDiscard || !koWant) return;
+      var latest = String(r._jptLatest || '').trim();
+      if (!latest) return;
+      koFinishSession(r, latest, 'silence');
+    }, ms);
+  }
 
   function setKoHint(text) {
     if (koHintEl) koHintEl.textContent = text;
@@ -701,7 +754,9 @@
       micKo.setAttribute('aria-pressed', String(active));
       micKo.setAttribute('aria-label', active ? '한국어 말하기 정지' : '한국어 말하기 시작');
     }
-    if (micKoLabel) micKoLabel.textContent = active ? '듣는 중 · 탭해서 정지' : '탭해서 말하기';
+    if (micKoLabel) micKoLabel.innerHTML = active
+      ? '듣는 중<span class="mic-btn-sub">탭하면 번역</span>'
+      : '탭해서 말하기';
   }
 
   /** 현재 한국어 인식 세션을 한 번만 번역 처리한다 (중복 번역 방지 플래그 포함) */
@@ -711,6 +766,7 @@
     if (!t) return false;
     r._jptSent = true;
     r._jptReason = reason || '';
+    clearKoSilence(r);
     koWant = false;
     koListening = false;
     if (koStartTimer) { clearTimeout(koStartTimer); koStartTimer = null; }
@@ -739,6 +795,7 @@
     r._jptDiscard = false;
     r._jptSpeech = false;
     r._jptStarted = false;
+    r._jptSilenceTimer = null;
 
     r.onstart = function () {
       if (r !== koRecog) return;
@@ -768,6 +825,8 @@
     r.onspeechend = function () {
       if (r !== koRecog || r._jptSent || !koWant) return;
       setKoHint('말씀이 끝난 것 같아요. 곧 번역할게요…');
+      // 말이 끝났다는 신호가 오면 더 짧게(0.5초) 기다렸다 바로 확정한다
+      if (String(r._jptLatest || '').trim()) armKoSilence(r, KO_SPEECHEND_MS);
     };
     r.onnomatch = function () {
       if (r !== koRecog) return;
@@ -792,14 +851,24 @@
       var combined = joinTranscript([joinTranscript(finals), joinTranscript(interims)]);
       if (combined) {
         r._jptLatest = combined;
-        if (!r._jptSent) showHearing(koHearing, combined);
+        if (!r._jptSent) {
+          showHearing(koHearing, combined);
+          // 듣는 중에도 입력창을 실시간으로 갱신 → "내 말 잘 들었구나" 바로 느끼게
+          if (koInput) koInput.value = combined;
+        }
       }
       if (hasFinal && combined && !r._jptSent) {
+        clearKoSilence(r);
         koFinishSession(r, combined, 'final');
+        return;
       }
+      // iOS/인앱 브라우저: isFinal도 onend도 없이 interim만 들어오다 멈춘다
+      // → 1.4초 동안 새 결과가 없으면 자동으로 지금까지의 문장을 확정·번역한다
+      if (combined && !r._jptSent) armKoSilence(r, KO_SILENCE_MS);
     };
     r.onerror = function (ev) {
       if (r !== koRecog) return;
+      clearKoSilence(r);
       var code = ev && ev.error ? ev.error : 'unknown';
       r._jptError = code;
       if (code === 'aborted' || code === 'no-speech') {
@@ -833,6 +902,7 @@
     r.onend = function () {
       if (r !== koRecog) return;
       koListening = false;
+      clearKoSilence(r);
       hideHearing(koHearing);
       if (r._jptSent || r._jptDiscard) {
         koWant = false;
@@ -875,6 +945,7 @@
     setKoHint('마이크를 준비하고 있어요…');
     var mySeq = ++koStartSeq;
     // 2) 이전 인스턴스는 버리고 매번 새 인스턴스로 시작 (iOS Safari 인스턴스 재사용 버그 회피)
+    if (koRecog) clearKoSilence(koRecog);
     koRecog = null;
     koStartTimer = setTimeout(function () {
       koStartTimer = null;
@@ -909,6 +980,7 @@
     if (koStartTimer) { clearTimeout(koStartTimer); koStartTimer = null; }
     var r = koRecog;
     if (r) {
+      clearKoSilence(r);
       if (silent) {
         // 탭 전환 등: 쌓인 문장은 버리고 조용히 정지
         r._jptDiscard = true;
@@ -936,14 +1008,28 @@
     else startKo();
   }
 
+  /** 입력창의 한국어 문장을 즉시 번역한다. 듣는 중이면 인식 세션을 먼저 깔끔히 끝낸다. */
+  function submitKorean() {
+    var v = koInput ? koInput.value : '';
+    if (koWant || koListening) {
+      var r = koRecog;
+      if ((!v || !String(v).trim()) && r && r._jptLatest) v = r._jptLatest;
+      stopKo(true);
+    }
+    translateKorean(v);
+  }
+
   /* ==========================================================================
      실시간 통역 처리
      ========================================================================== */
   var lastProc = { text: '', ts: 0 };
 
-  function srcChipHtml(source) {
+  function srcChipHtml(source, engine) {
     if (source === 'builtin') return '<span class="src-chip" data-src="builtin"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>내장 매칭 · 즉시</span>';
-    if (source === 'online') return '<span class="src-chip" data-src="online"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>실시간 번역 · MyMemory</span>';
+    if (source === 'online') {
+      var ename = engine === 'google' ? 'Google' : (engine === 'mymemory' ? 'MyMemory' : '온라인');
+      return '<span class="src-chip" data-src="online" data-engine="' + esc(engine || '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>실시간 번역 · ' + ename + '</span>';
+    }
     return '<span class="src-chip" data-src="offline"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>오프라인 · 번역 실패</span>';
   }
 
@@ -972,7 +1058,7 @@
   function renderLiveResult(res) {
     if (!liveResultEl) return;
     var html = '<article class="card result-card' + (res.error ? ' err' : '') + '">';
-    html += '<div class="result-head">' + srcChipHtml(res.source) + '<span class="result-time">' + formatClock(res.ts || Date.now()) + '</span></div>';
+    html += '<div class="result-head">' + srcChipHtml(res.source, res.engine) + '<span class="result-time">' + formatClock(res.ts || Date.now()) + '</span></div>';
     html += '<p class="result-ja">' + esc(res.ja) + '</p>';
     if (res.kana && kanaDiffers(res.ja, res.kana)) html += '<p class="result-kana">' + esc(res.kana) + '</p>';
     if (res.pron) html += '<p class="result-pron-line"><span>발음</span>' + esc(res.pron) + '</p>';
@@ -1084,8 +1170,9 @@
     }
     renderLivePending(text);
     renderRepliesLoading();
-    T.translateJaToKoOnline(text).then(function (ko) {
+    T.translateJaToKo(text).then(function (tr) {
       if (seq !== state.liveReqSeq) return;
+      var ko = tr.text;
       var reading = T.readJapanese(text);
       var res = {
         ja: text,
@@ -1094,6 +1181,7 @@
         approx: reading.approx,
         ko: ko,
         source: 'online',
+        engine: tr.engine,
         replies: D.fallbackReplies,
         ts: Date.now(),
         error: false
@@ -1174,7 +1262,7 @@
   function renderSayResult(res) {
     if (!sayResultEl) return;
     var html = '<article class="card say-result-card">';
-    html += '<div class="result-head">' + srcChipHtml(res.source) + '<span class="result-time">' + formatClock(res.ts || Date.now()) + '</span></div>';
+    html += '<div class="result-head">' + srcChipHtml(res.source, res.engine) + '<span class="result-time">' + formatClock(res.ts || Date.now()) + '</span></div>';
     html += '<p class="say-ja">' + esc(res.ja) + '</p>';
     if (res.kana && kanaDiffers(res.ja, res.kana)) html += '<p class="say-kana">' + esc(res.kana) + '</p>';
     html += '<div class="pron-box"><span class="pron-label">한국어 발음</span><p class="say-pron">' + esc(res.pron || '—') + '</p></div>';
@@ -1222,12 +1310,13 @@
       return;
     }
     renderSayPending(text);
-    T.translateKoToJaOnline(text).then(function (ja) {
+    T.translateKoToJa(text).then(function (tr) {
       if (seq !== state.sayReqSeq) return;
+      var ja = tr.text;
       var reading = T.readJapanese(ja);
       var res = {
         ja: ja, kana: reading.kana, pron: reading.pron,
-        ko: text, source: 'online', approx: reading.approx,
+        ko: text, source: 'online', engine: tr.engine, approx: reading.approx,
         unmapped: reading.unmapped, ts: Date.now()
       };
       finishSay(seq, res);
@@ -1636,6 +1725,7 @@
       var btn = ev.target && ev.target.closest ? ev.target.closest('[data-sample-ko]') : null;
       if (!btn) return;
       var s = btn.getAttribute('data-sample-ko');
+      if (koWant || koListening) stopKo(true);
       if (koInput) koInput.value = s;
       translateKorean(s);
     });
@@ -1644,12 +1734,13 @@
     if (micKo) micKo.addEventListener('click', toggleKoMic);
     if (koForm) koForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      translateKorean(koInput ? koInput.value : '');
+      // 듣는 중에 '일본어로 바꾸기'를 바로 눌러도 인식 세션을 깔끔히 끝내고 즉시 번역
+      submitKorean();
     });
     if (koInput) koInput.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
         ev.preventDefault();
-        translateKorean(koInput.value);
+        submitKorean();
       }
     });
 

@@ -260,7 +260,7 @@ input:focus-visible + .switch { outline: 2.5px solid var(--cyan); outline-offset
 
 .mic-btn {
   position: relative; z-index: 1; width: 126px; height: 126px; border-radius: 50%;
-  border: none; padding: 0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: none; padding: 0 12px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   background:
     radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.34), transparent 42%),
     linear-gradient(150deg, #0ea5e9 0%, #4f46e5 52%, #8b5cf6 100%);
@@ -269,7 +269,8 @@ input:focus-visible + .switch { outline: 2.5px solid var(--cyan); outline-offset
   -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
 .mic-btn svg { width: 42px; height: 42px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28)); }
-.mic-btn-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; opacity: 0.95; }
+.mic-btn-label { display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 100%; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; line-height: 1.2; text-align: center; opacity: 0.95; }
+.mic-btn-sub { font-size: 0.58rem; font-weight: 700; letter-spacing: 0; line-height: 1.15; opacity: 0.82; white-space: nowrap; }
 .mic-btn:hover { filter: brightness(1.08); }
 .mic-btn:active { transform: scale(0.94); }
 .stage.listening .mic-btn {
@@ -286,6 +287,7 @@ input:focus-visible + .switch { outline: 2.5px solid var(--cyan); outline-offset
 .mic-btn-sm { width: 100px; height: 100px; }
 .mic-btn-sm svg { width: 34px; height: 34px; }
 .mic-btn-sm .mic-btn-label { font-size: 0.64rem; }
+.mic-btn-sm .mic-btn-sub { font-size: 0.55rem; }
 
 .wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 20px; margin: 2px 0 6px; opacity: 0.45; transition: opacity 0.3s ease; }
 .wave span { width: 3px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, var(--cyan), var(--violet)); transition: transform 0.2s ease; }
