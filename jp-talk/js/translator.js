@@ -299,26 +299,68 @@
     }
   }
 
+  /* 인사·감탄사 위주의 가벼운 의도들 — 같은 문장에 더 구체적인 의도가 있으면 양보한다.
+     (예: "すみません、トイレはどこですか？" → 'すみません(미안)'이 아니라 'トイレ(화장실)'로) */
+  var SOFT_INTENT_IDS = {
+    hello: 1, sorry: 1, thanks: 1, please: 1, noProblem: 1, welcome: 1, onceMore: 1, slowly: 1
+  };
+
+  /**
+   * 일본어 → 한국어 내장 의도 매칭.
+   * - 문장 안의 키 일치로 의도를 찾되, 문장 길이 대비 키가 차지하는 비율(커버리지)을 우선한다.
+   * - 긴 문장 속 짧은 키(2~3글자) 하나가 전체를 덮어쓰지 않도록, 커버리지가
+   *   25% 미만이면서 키가 2글자 이하인 일치는 버린다.
+   */
   function matchIntent(text) {
     prepare();
     var n = normJa(text);
     if (!n) return null;
     var best = null;
-    var bestScore = 0;
+    var bestSoft = true;
+    var bestRatio = 0;
+    var bestLen = 0;
     for (var i = 0; i < D.intents.length; i++) {
       var it = D.intents[i];
+      var soft = !!SOFT_INTENT_IDS[it.id];
       for (var j = 0; j < it._normKeys.length; j++) {
         var k = it._normKeys[j];
-        if (k && n.indexOf(k) >= 0 && k.length > bestScore) {
-          bestScore = k.length;
+        if (!k || k.length < 2) continue;
+        if (n.indexOf(k) < 0) continue;
+        var ratio = k.length / n.length;
+        if (k.length <= 2 && ratio < 0.25) continue;
+        var better = false;
+        if (!best) better = true;
+        else if (bestSoft && !soft) better = true;
+        else if (bestSoft === soft) {
+          if (ratio > bestRatio + 0.0001) better = true;
+          else if (Math.abs(ratio - bestRatio) <= 0.0001 && k.length > bestLen) better = true;
+        }
+        if (better) {
           best = it;
+          bestSoft = soft;
+          bestRatio = ratio;
+          bestLen = k.length;
         }
       }
     }
-    if (best && bestScore >= 2) return best;
-    return null;
+    return best;
   }
 
+  /* 내장 문장 매칭에서 남아도 되는 군더더기(인사·어미·부사) — 이 글자만 남으면 내장 결과를 써도 된다 */
+  var KO_LEFTOVER_OK = /^(요|욧|좀|여기|여기요|거기|저기|저기요|그거|이거|저거|빨리|잠깐|잠시|한번|부탁|부탁해요|부탁합니다|해요|해주세요|주세요|입니다|이에요|예요|그냥|혹시|실례지만)$/;
+  var KO_STRICT_RATIO = 0.8;
+
+  function koLeftover(n, k, idx) {
+    return n.slice(0, idx) + n.slice(idx + k.length);
+  }
+
+  /**
+   * 한국어 → 일본어 내장 매칭 (엄격).
+   * 정규화한 문장과 키가 사실상 같은 문장(완전 일치)이거나, 문장 길이의 80% 이상을
+   * 키가 덮거나(남는 글자가 군더더기뿐)일 때만 내장 결과를 쓴다.
+   * 그 외(예: "안녕하세요 여기 화장실 어디예요?" 속 '안녕하세요')는 null을 돌려
+   * 전체 문장을 온라인 번역으로 보내도록 한다.
+   */
   function matchKoToJa(text) {
     prepare();
     var n = normKo(text);
@@ -329,14 +371,57 @@
       var m = D.koToJa[i];
       for (var j = 0; j < m._normKeys.length; j++) {
         var k = m._normKeys[j];
-        if (k && n.indexOf(k) >= 0 && k.length > bestScore) {
-          bestScore = k.length;
+        if (!k || k.length < 2) continue;
+        var idx = n.indexOf(k);
+        if (idx < 0) continue;
+        var ratio = k.length / n.length;
+        var strict = (n === k) || (ratio >= KO_STRICT_RATIO);
+        if (!strict) {
+          var leftover = koLeftover(n, k, idx);
+          if (k.length >= 3 && leftover && KO_LEFTOVER_OK.test(leftover)) strict = true;
+        }
+        if (!strict) continue;
+        // 완전 일치를 최우선, 그다음 커버리지 비율 → 키 길이
+        var score = (n === k ? 100 : 0) + ratio * 1000 + k.length;
+        if (score > bestScore) {
+          bestScore = score;
           best = m;
         }
       }
     }
-    if (best && bestScore >= 2) return best;
-    return null;
+    return best;
+  }
+
+  /**
+   * 온라인 번역 실패(오프라인) 시 참고용으로만 쓰는 부분 일치 후보.
+   * @returns {{entry:Object, key:string, ratio:number}|null}
+   */
+  function matchKoToJaPartial(text) {
+    prepare();
+    var n = normKo(text);
+    if (!n) return null;
+    var best = null;
+    var bestKey = '';
+    var bestScore = 0;
+    var bestRatio = 0;
+    for (var i = 0; i < D.koToJa.length; i++) {
+      var m = D.koToJa[i];
+      for (var j = 0; j < m._normKeys.length; j++) {
+        var k = m._normKeys[j];
+        if (!k || k.length < 2) continue;
+        if (n.indexOf(k) < 0) continue;
+        var ratio = k.length / n.length;
+        var score = ratio * 1000 + k.length;
+        if (score > bestScore) {
+          bestScore = score;
+          best = m;
+          bestKey = k;
+          bestRatio = ratio;
+        }
+      }
+    }
+    if (!best) return null;
+    return { entry: best, key: bestKey, ratio: bestRatio };
   }
 
   /* ---------- MyMemory 무료 번역 (6초 타임아웃) ---------- */
@@ -395,7 +480,9 @@
     t = decodeEntities(t).trim();
     if (!t) throw new Error('empty translation');
     if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT/i.test(t)) {
-      throw new Error('quota or invalid: ' + t.slice(0, 60));
+      var qe = new Error('quota or invalid: ' + t.slice(0, 60));
+      qe.code = 'QUOTA';
+      throw qe;
     }
     return t;
   }
@@ -425,6 +512,7 @@
     readJapanese: readJapanese,
     matchIntent: matchIntent,
     matchKoToJa: matchKoToJa,
+    matchKoToJaPartial: matchKoToJaPartial,
     translateJaToKoOnline: translateJaToKoOnline,
     translateKoToJaOnline: translateKoToJaOnline,
     MEMORY_TIMEOUT_MS: MEMORY_TIMEOUT_MS

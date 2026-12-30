@@ -413,6 +413,17 @@
     el.textContent = '';
     el.hidden = true;
   }
+  /** 발화 조각들을 자연스럽게 이어 붙인다 (조각 사이 공백이 없으면 한 칸 넣음) */
+  function joinTranscript(parts) {
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      var t = String(parts[i] == null ? '' : parts[i]);
+      if (!t) continue;
+      if (out && !/\s$/.test(out) && !/^\s/.test(t)) out += ' ';
+      out += t;
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
 
   /* ==========================================================================
      Web Speech API — 일본어 실시간 인식
@@ -464,27 +475,42 @@
       if (micHint) micHint.textContent = '듣고 있어요. 상대방의 일본어에 가까이 대 주세요.';
     };
 
+    r._jptInterim = '';
     r.onresult = function (ev) {
       if (!ev || !ev.results) return;
       jaRestartFails = 0;
-      var interim = '';
       var start = typeof ev.resultIndex === 'number' ? ev.resultIndex : 0;
       for (var i = start; i < ev.results.length; i++) {
         var res = ev.results[i];
         if (!res || !res[0]) continue;
-        var t = res[0].transcript || '';
         if (res.isFinal) {
-          var fin = t.trim();
+          var fin = (res[0].transcript || '').trim();
           if (fin) {
             hideHearing(jaHearing);
             processJapanese(fin);
           }
-        } else {
-          interim += t;
         }
       }
-      if (interim) showHearing(jaHearing, interim);
+      // 아직 최종 확정되지 않은 중간 결과는 따로 모아 둔다.
+      // (iOS Safari는 interim만 흘리고 isFinal 없이 onend로 끝나는 경우가 흔하다)
+      var interimParts = [];
+      for (var k = 0; k < ev.results.length; k++) {
+        var rr = ev.results[k];
+        if (!rr || !rr[0] || rr.isFinal) continue;
+        var tt = rr[0].transcript || '';
+        if (tt) interimParts.push(tt);
+      }
+      r._jptInterim = joinTranscript(interimParts);
+      if (r._jptInterim) showHearing(jaHearing, r._jptInterim);
     };
+    r.onaudiostart = function () {
+      if (!jaWant) return;
+      if (micHint) micHint.textContent = '상대방의 목소리를 듣고 있어요…';
+    };
+    r.onspeechstart = function () {
+      if (!jaWant) return;
+      if (micHint) micHint.textContent = '일본어가 들려요. 계속 듣고 있어요…';
+    };   
 
     r.onerror = function (ev) {
       var code = ev && ev.error ? ev.error : 'unknown';
@@ -525,6 +551,12 @@
     r.onend = function () {
       jaListening = false;
       hideHearing(jaHearing);
+      // iOS Safari 보강: isFinal 없이 interim만 쌓인 채 세션이 끝나면 마지막 중간 결과를 번역한다
+      if (jaRecog === r && r._jptInterim) {
+        var pending = r._jptInterim;
+        r._jptInterim = '';
+        if (pending) processJapanese(pending);
+      }
       // 오래 유지된 세션이면 실패 카운터 초기화, 짧게 끝났으면 실패 카운터 증가 (무한 재시작 루프 방지)
       var sessionDur = jaSessionStart ? Date.now() - jaSessionStart : 0;
       if (sessionDur > 4000) jaRestartFails = 0;
@@ -615,11 +647,22 @@
     jaWant = false;
     jaBlocked = '';
     if (jaRestartTimer) { clearTimeout(jaRestartTimer); jaRestartTimer = null; }
-    if (jaRecog) { try { jaRecog.stop(); } catch (e) {} }
+    var pending = '';
+    if (jaRecog) {
+      if (silent) {
+        // 탭 전환·한국어 인식으로 넘어갈 때는 쌓인 중간 결과를 버린다
+        jaRecog._jptInterim = '';
+      } else if (jaRecog._jptInterim) {
+        pending = jaRecog._jptInterim;
+        jaRecog._jptInterim = '';
+      }
+      try { jaRecog.stop(); } catch (e) {}
+    }
     hideHearing(jaHearing);
     updateJaMicUI();
     if (micHint) micHint.textContent = HINT_DEFAULT;
     if (!silent && statusState !== 'translating') setStatus('idle', '대기 중');
+    if (pending) processJapanese(pending);
   }
 
   function toggleJaMic() {
@@ -632,10 +675,23 @@
 
   /* ==========================================================================
      한국어 → 일본어 인식
+     - iOS Safari는 isFinal 없이 interim만 흘리고 onend로 끝나는 경우가 흔하고,
+       같은 SpeechRecognition 인스턴스를 재사용하면 2회차부터 먹통이 된다.
+       → 매번 새 인스턴스(createKoRecog)를 만들고, 누적 문장을 onend/정지 시점에 번역한다.
      ========================================================================== */
   var koRecog = null;
   var koWant = false;
   var koListening = false;
+  var koStartTimer = null;
+  var koStartSeq = 0;
+  var KO_HINT_DEFAULT = '한국어로 한 문장 말하면 자동으로 일본어로 바꿔 드려요.';
+  var KO_HINT_LISTEN = '듣고 있어요. 하고 싶은 말을 말해 주세요.';
+  var KO_HINT_NONE = '잘 못 들었어요. 마이크 가까이 말해 주시거나 아래에 입력해 주세요.';
+  var koHintEl = $('#mic-ko-hint');
+
+  function setKoHint(text) {
+    if (koHintEl) koHintEl.textContent = text;
+  }
 
   function updateKoMicUI() {
     var active = koWant;
@@ -648,6 +704,26 @@
     if (micKoLabel) micKoLabel.textContent = active ? '듣는 중 · 탭해서 정지' : '탭해서 말하기';
   }
 
+  /** 현재 한국어 인식 세션을 한 번만 번역 처리한다 (중복 번역 방지 플래그 포함) */
+  function koFinishSession(r, text, reason) {
+    if (!r || r !== koRecog || r._jptSent) return false;
+    var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    r._jptSent = true;
+    r._jptReason = reason || '';
+    koWant = false;
+    koListening = false;
+    if (koStartTimer) { clearTimeout(koStartTimer); koStartTimer = null; }
+    hideHearing(koHearing);
+    updateKoMicUI();
+    if (koInput) koInput.value = t;
+    setKoStatus('done', '번역 중');
+    setKoHint('듣고 있어요: “' + t + '” · 일본어로 바꾸고 있어요…');
+    try { r.stop(); } catch (e) {}
+    translateKorean(t);
+    return true;
+  }
+
   function createKoRecog() {
     if (!SR) return null;
     var r;
@@ -656,59 +732,131 @@
     r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 1;
+    r._jptLatest = '';
+    r._jptSent = false;
+    r._jptGotResult = false;
+    r._jptError = '';
+    r._jptDiscard = false;
+    r._jptSpeech = false;
+    r._jptStarted = false;
 
     r.onstart = function () {
-      if (!koWant) { try { r.stop(); } catch (e) {} return; }
+      if (r !== koRecog) return;
+      r._jptStarted = true;
+      if (!koWant) {
+        r._jptDiscard = true;
+        try { r.abort ? r.abort() : r.stop(); } catch (e) {}
+        return;
+      }
       koListening = true;
       updateKoMicUI();
       setKoStatus('listening', '한국어 듣는 중');
-      if ($('#mic-ko-hint')) $('#mic-ko-hint').textContent = '듣고 있어요. 하고 싶은 말을 말해 주세요.';
+      setKoHint(KO_HINT_LISTEN);
+    };
+    r.onaudiostart = function () {
+      if (r !== koRecog || !koWant) return;
+      koListening = true;
+      updateKoMicUI();
+      setKoStatus('listening', '한국어 듣는 중');
+      setKoHint('마이크로 소리를 듣고 있어요… 말씀하세요.');
+    };
+    r.onspeechstart = function () {
+      if (r !== koRecog || !koWant) return;
+      r._jptSpeech = true;
+      setKoHint('말씀 잘 듣고 있어요. 계속 말해 주세요.');
+    };
+    r.onspeechend = function () {
+      if (r !== koRecog || r._jptSent || !koWant) return;
+      setKoHint('말씀이 끝난 것 같아요. 곧 번역할게요…');
+    };
+    r.onnomatch = function () {
+      if (r !== koRecog) return;
+      r._jptNoMatch = true;
     };
     r.onresult = function (ev) {
-      if (!ev || !ev.results) return;
-      var interim = '';
-      var finalText = '';
-      var start = typeof ev.resultIndex === 'number' ? ev.resultIndex : 0;
-      for (var i = start; i < ev.results.length; i++) {
+      if (r !== koRecog || !ev || !ev.results) return;
+      r._jptGotResult = true;
+      var finals = [];
+      var interims = [];
+      var hasFinal = false;
+      // 결과 배열 전체(0부터)를 합쳐 지금까지 들린 문장을 만든다.
+      // iOS Safari는 resultIndex를 쓰지 않거나 중간 결과만 갱신하므로 전체 재구성이 안전하다.
+      for (var i = 0; i < ev.results.length; i++) {
         var res = ev.results[i];
         if (!res || !res[0]) continue;
         var t = res[0].transcript || '';
-        if (res.isFinal) finalText += t;
-        else interim += t;
+        if (!t) continue;
+        if (res.isFinal) { finals.push(t); hasFinal = true; }
+        else interims.push(t);
       }
-      if (interim) showHearing(koHearing, interim);
-      if (finalText.trim()) {
-        koWant = false;
-        koListening = false;
-        hideHearing(koHearing);
-        updateKoMicUI();
-        setKoStatus('done', '번역 중');
-        koInput.value = finalText.trim();
-        try { r.stop(); } catch (e) {}
-        translateKorean(finalText.trim());
+      var combined = joinTranscript([joinTranscript(finals), joinTranscript(interims)]);
+      if (combined) {
+        r._jptLatest = combined;
+        if (!r._jptSent) showHearing(koHearing, combined);
+      }
+      if (hasFinal && combined && !r._jptSent) {
+        koFinishSession(r, combined, 'final');
       }
     };
     r.onerror = function (ev) {
+      if (r !== koRecog) return;
       var code = ev && ev.error ? ev.error : 'unknown';
+      r._jptError = code;
+      if (code === 'aborted' || code === 'no-speech') {
+        // 정지 흐름 / 무음 종료 — 실제 마무리(누적 문장 번역 또는 안내)는 onend에서 한다
+        return;
+      }
       koWant = false;
       koListening = false;
       hideHearing(koHearing);
       updateKoMicUI();
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         setKoStatus('error', '마이크 권한 필요');
+        setKoHint('마이크 권한이 필요해요. 설정 → Safari → 마이크를 허용해 주세요.');
         showToast('마이크 권한이 막혀 있어요. 설정 → Safari → 마이크를 허용해 주세요');
-      } else if (code === 'no-speech') {
-        setKoStatus('idle', '대기 중');
-        showToast('말씀이 들리지 않았어요. 다시 탭해 주세요');
-      } else if (code !== 'aborted') {
+      } else if (code === 'audio-capture') {
+        setKoStatus('error', '마이크 없음');
+        setKoHint('마이크를 찾을 수 없어요. 이어폰·마이크 연결을 확인해 주세요.');
+        showToast('마이크를 찾을 수 없어요. 연결을 확인해 주세요');
+      } else if (code === 'language-not-supported') {
+        setKoStatus('error', '한국어 인식 미지원');
+        setKoHint('이 기기는 한국어 음성 인식을 지원하지 않아요. 아래에 직접 입력해 주세요.');
+      } else if (code === 'network') {
+        setKoStatus('error', '음성 인식 연결 오류');
+        setKoHint('음성 인식 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        showToast('음성 인식 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요');
+      } else {
         setKoStatus('error', '음성 인식 오류');
+        setKoHint('음성 인식에 문제가 생겼어요. 다시 탭하거나 아래에 입력해 주세요.');
       }
     };
     r.onend = function () {
+      if (r !== koRecog) return;
       koListening = false;
       hideHearing(koHearing);
-      if (koWant) koWant = false;
+      if (r._jptSent || r._jptDiscard) {
+        koWant = false;
+        updateKoMicUI();
+        return;
+      }
+      // iOS Safari 버그 보강: isFinal 없이 interim만 쌓인 채 onend로 끝나면 누적 문장을 자동 번역
+      var latest = String(r._jptLatest || '').trim();
+      if (latest) {
+        koFinishSession(r, latest, 'end');
+        return;
+      }
+      var wasWant = koWant;
+      koWant = false;
       updateKoMicUI();
+      if (!wasWant) return;
+      var code = r._jptError || '';
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'language-not-supported' || code === 'network') {
+        return; // onerror에서 이미 안내함
+      }
+      // 아무 문장도 못 들음 (no-speech·무음 종료·nomatch) → 친절 안내
+      setKoStatus('idle', '대기 중');
+      setKoHint(KO_HINT_NONE);
+      showToast(KO_HINT_NONE);
     };
     return r;
   }
@@ -716,29 +864,72 @@
   function startKo() {
     if (!SR) { showToast('이 브라우저에서는 마이크 음성 인식을 쓸 수 없어요. Safari에서 열어 주세요'); return; }
     if (koWant) return;
+    if (koStartTimer) { clearTimeout(koStartTimer); koStartTimer = null; }
+    // 1) 일본어 실시간 인식기·TTS가 마이크/오디오 세션을 잡고 있으면 먼저 정리 (iOS에서 마이크가 꼬이는 것 방지)
+    if (jaWant || jaListening || jaRestartTimer) stopJa(true);
+    cancelSpeech();
     koWant = true;
-    if (!koRecog) koRecog = createKoRecog();
-    if (!koRecog) { koWant = false; showToast('음성 인식을 시작하지 못했어요'); return; }
-    try {
-      koRecog.start();
-    } catch (e) {
-      if (!(e && e.name === 'InvalidStateError')) {
+    koListening = false;
+    updateKoMicUI();
+    setKoStatus('listening', '마이크 준비 중…');
+    setKoHint('마이크를 준비하고 있어요…');
+    var mySeq = ++koStartSeq;
+    // 2) 이전 인스턴스는 버리고 매번 새 인스턴스로 시작 (iOS Safari 인스턴스 재사용 버그 회피)
+    koRecog = null;
+    koStartTimer = setTimeout(function () {
+      koStartTimer = null;
+      if (mySeq !== koStartSeq || !koWant) return;
+      var r = createKoRecog();
+      if (!r) {
         koWant = false;
         updateKoMicUI();
         setKoStatus('error', '시작 실패');
         showToast('음성 인식을 시작하지 못했어요');
         return;
       }
-    }
-    updateKoMicUI();
-    setKoStatus('listening', '마이크 준비 중…');
+      koRecog = r;
+      try {
+        r.start();
+      } catch (e) {
+        if (!(e && e.name === 'InvalidStateError')) {
+          koWant = false;
+          koListening = false;
+          koRecog = null;
+          updateKoMicUI();
+          setKoStatus('error', '시작 실패');
+          showToast('음성 인식을 시작하지 못했어요');
+          return;
+        }
+      }
+    }, 120);
   }
   function stopKo(silent) {
     koWant = false;
-    if (koRecog) { try { koRecog.stop(); } catch (e) {} }
+    koStartSeq++;
+    if (koStartTimer) { clearTimeout(koStartTimer); koStartTimer = null; }
+    var r = koRecog;
+    if (r) {
+      if (silent) {
+        // 탭 전환 등: 쌓인 문장은 버리고 조용히 정지
+        r._jptDiscard = true;
+        r._jptLatest = '';
+        try { r.abort ? r.abort() : r.stop(); } catch (e) {}
+      } else if (!r._jptSent && String(r._jptLatest || '').trim()) {
+        // 말하는 도중 정지 버튼 → 지금까지 들린 중간 결과를 자동 번역
+        koFinishSession(r, r._jptLatest, 'manual-stop');
+        return;
+      } else {
+        r._jptDiscard = true;
+        try { r.stop(); } catch (e) {}
+      }
+    }
+    koListening = false;
     hideHearing(koHearing);
     updateKoMicUI();
-    if (!silent) setKoStatus('idle', '대기 중');
+    if (!silent) {
+      setKoStatus('idle', '대기 중');
+      setKoHint(KO_HINT_DEFAULT);
+    }
   }
   function toggleKoMic() {
     if (koWant) stopKo(false);
@@ -949,20 +1140,35 @@
       '</article>';
   }
 
-  function renderSayError(text, err) {
+  function renderSayError(text, err, candidate) {
     if (!sayResultEl) return;
-    var msg = (err && err.code === 'TIMEOUT')
+    var code = err && err.code;
+    var msg = code === 'TIMEOUT'
       ? '번역 서버 응답이 늦어 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.'
-      : '번역 서버에 연결하지 못했어요. 잠시 후 다시 시도하거나 상황 회화 탭을 이용해 주세요.';
-    sayResultEl.innerHTML =
-      '<article class="card say-result-card err">' +
+      : code === 'QUOTA'
+        ? '무료 번역 사용량이 잠시 초과됐어요. 잠시 후 다시 시도해 주세요.'
+        : '번역 서버에 연결하지 못했어요. 잠시 후 다시 시도하거나 상황 회화 탭을 이용해 주세요.';
+    var html = '<article class="card say-result-card err">' +
         '<div class="result-head"><span class="src-chip" data-src="offline"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>번역 실패</span></div>' +
         '<p class="say-ja" style="font-size:1.05rem;font-weight:700;color:var(--ink-2)">“' + esc(text) + '”</p>' +
-        '<p class="result-note" style="margin-top:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg><span>' + esc(msg) + '</span></p>' +
-        '<div class="result-actions">' +
+        '<p class="result-note" style="margin-top:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg><span>' + esc(msg) + '</span></p>';
+    // 오프라인일 때만: 내장 사전의 부분 일치 후보를 참고용으로 보여 준다 (전체 문장 번역이 아님을 명시)
+    if (candidate && candidate.entry) {
+      var ce = candidate.entry;
+      var cpron = ce.pron || T.kanaToHangul(ce.kana || '');
+      html += '<div class="say-partial" style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.18)">' +
+          '<p class="result-note"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg><span>오프라인이라 전체 문장 대신 <b>내장 사전에서 비슷한 문장</b>을 참고용으로 보여 드려요. 말한 문장과 뜻이 다를 수 있어요.</span></p>' +
+          '<p class="say-ja" style="margin-top:10px">' + esc(ce.ja) + '</p>' +
+          (ce.kana && kanaDiffers(ce.ja, ce.kana) ? '<p class="say-kana">' + esc(ce.kana) + '</p>' : '') +
+          '<div class="pron-box"><span class="pron-label">한국어 발음 · 참고</span><p class="say-pron">' + esc(cpron || '—') + '</p></div>' +
+          '<p class="say-meaning">비슷한 내장 표현: <b>' + esc(candidate.key || '') + '</b></p>' +
+        '</div>';
+    }
+    html += '<div class="result-actions">' +
           '<button type="button" class="btn soft sm" data-sact="say-retry"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg><span>다시 시도</span></button>' +
         '</div>' +
       '</article>';
+    sayResultEl.innerHTML = html;
   }
 
   function renderSayResult(res) {
@@ -1027,7 +1233,9 @@
       finishSay(seq, res);
     }).catch(function (err) {
       if (seq !== state.sayReqSeq) return;
-      renderSayError(text, err);
+      var cand = null;
+      try { cand = T.matchKoToJaPartial ? T.matchKoToJaPartial(text) : null; } catch (e) { cand = null; }
+      renderSayError(text, err, cand);
       setKoStatus('error', '번역 실패');
     });
   }
