@@ -1284,6 +1284,7 @@
     state.sayCurrent = res;
     renderSayResult(res);
     setKoStatus('done', '변환 완료');
+    setKoHint(KO_HINT_DEFAULT);
     addHistory({
       ja: res.ja, kana: res.kana || '', pron: res.pron || '', ko: res.ko,
       source: res.source, replies: []
@@ -1326,6 +1327,7 @@
       try { cand = T.matchKoToJaPartial ? T.matchKoToJaPartial(text) : null; } catch (e) { cand = null; }
       renderSayError(text, err, cand);
       setKoStatus('error', '번역 실패');
+      setKoHint('번역하지 못했어요. 잠시 후 다시 시도하거나 아래에 입력해 주세요.');
     });
   }
 
